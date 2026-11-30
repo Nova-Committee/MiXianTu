@@ -15,6 +15,7 @@ import com.sighs.apricityui.dom.expander.ContainerExpander;
 import com.sighs.apricityui.element.Container;
 import com.sighs.apricityui.element.Item;
 import com.sighs.apricityui.element.Slot;
+import com.sighs.apricityui.element.Svg;
 import com.sighs.apricityui.init.Document;
 import com.sighs.apricityui.init.Element;
 import com.sighs.apricityui.layout.Size;
@@ -55,6 +56,7 @@ public final class AuiThemeVerifyProbes {
     private static void themes(ProbeContext context) {
         Element.register("container", (document, _) -> new Container(document));
         Element.register("slot", (document, _) -> new Slot(document));
+        Element.register(Svg.TAG_NAME, (document, _) -> new Svg(document));
         int documents = Document.getAll().size();
         try {
             for (String page : List.of("information/information", "spirit_crafting/spirit_crafting", "rift/editor",
@@ -79,8 +81,36 @@ public final class AuiThemeVerifyProbes {
                             context.expect(page + " body ink " + theme, Text.getFontColor(document.body), ink);
                             context.expect(page + " canvas palette follows CSS " + theme, AuiStyles.palette(document.body).ink(), ink);
                             Element panel = document.getElementById("panel");
-                            context.check(page + " has themed corner art " + theme, Background.of(panel).getLayers().stream()
-                                    .anyMatch(layer -> layer.imagePath != null && layer.imagePath.contains("corner-tl.svg")));
+                            Background panelBackground = Background.of(panel);
+                            int canvas = AuiStyles.color(document.body, "--canvas");
+                            context.expect(page + " panel has its opaque base", Color.parse(panelBackground.color), canvas);
+                            context.check(page + " material texture has opaque stops", panelBackground.getLayers().stream()
+                                    .anyMatch(layer -> layer.gradient != null && layer.gradient.repeating()
+                                            && layer.gradient.stops().stream().allMatch(stop -> (stop.color >>> 24) == 255)
+                                            && layer.gradient.stops().stream().anyMatch(stop -> stop.color == canvas)));
+                            if (page.equals("information/information")) {
+                                Element preview = document.getElementById("preview");
+                                context.expect("preview keeps its opaque base", Color.parse(Background.of(preview).color),
+                                        AuiStyles.color(document.body, "--surface-deep"));
+                                for (String id : List.of("preview", "tab_info", "tab_technique", "tech_fill-0"))
+                                    context.check(id + " avoids the transparent gradient pass",
+                                            Background.of(document.getElementById(id)).getLayers().stream().noneMatch(layer -> layer.gradient != null));
+                            }
+                            var corners = panel.getChildren().stream()
+                                    .filter(child -> child.getClassList().contains("mxt-corner")).toList();
+                            context.expect(page + " has four shared corners " + theme, corners.size(), 4);
+                            int cornerColor = switch (theme) {
+                                case PARCHMENT -> 0xFF89631F;
+                                case JADE -> 0xFF756024;
+                                case INK_GOLD -> 0xFFB89A57;
+                            };
+                            for (Element corner : corners) {
+                                context.check("corner uses inline SVG", corner.getFirstElementChild() instanceof Svg);
+                                context.expect("corner stroke follows theme",
+                                        Color.parse(corner.querySelector("path").getComputedStyle().stroke), cornerColor);
+                                context.expect("corner art passes pointer input",
+                                        corner.querySelector("path").getComputedStyle().pointerEvents, "none");
+                            }
                             List<Rect> actual = new ArrayList<>();
                             try (GeometryQueryScope _ = GeometryQueryScope.open()) {
                                 geometry(panel, actual);

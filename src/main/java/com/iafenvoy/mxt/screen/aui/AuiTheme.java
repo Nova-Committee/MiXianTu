@@ -29,10 +29,11 @@ public enum AuiTheme {
     }
 
     public void apply(Document document) {
-        if (document.body != null && !this.id.equals(document.body.getAttribute("data-mxt-theme"))) {
+        if (document.body == null) return;
+        if (!this.id.equals(document.body.getAttribute("data-mxt-theme")))
             document.body.setAttribute("data-mxt-theme", this.id);
-            // Bindings resolve data colours immediately, before AUI's next style tick.
-            document.flushPendingStyleUpdates();
-        }
+        AuiOrnaments.mount(document);
+        // Bindings resolve data colours immediately, before AUI's next style tick.
+        document.flushPendingStyleUpdates();
     }
 }

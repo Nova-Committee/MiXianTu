@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
+  <path d="M5 11V5H11 M7 11V7H11 M9 11V9H11" fill="none" stroke="var(--ornament-gold)" stroke-opacity="0.7" stroke-width="1"/>
+  <path d="M5 5H7V7H5Z" fill="var(--ornament-accent)" opacity="0.6"/>
+</svg>

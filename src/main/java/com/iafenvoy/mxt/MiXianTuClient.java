@@ -32,7 +32,7 @@ public final class MiXianTuClient {
         FormationPonder.register();
         // The resource-bar HUD entries are the library's; the aura bars hang off the zone, so they are contributed.
         ResourceBarContributors.register(AuraZoneBarContributor.INSTANCE);
-        event.enqueueWork(MxtWheelContent::register);
+        MxtWheelContent.register();
         ClientScreenDispatcher.register(ProfilerOpenScreenData.STREAM_CODEC, ProfilerScreen::create);
     }
 

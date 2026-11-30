@@ -42,19 +42,7 @@ body[data-mxt-theme="ink-gold"] {
     --danger: #8a3e36;
     --danger-hover: #9d473f;
     --danger-shadow: #71312b;
-    --preview-sheen: rgba(74,169,157,0.12);
-    --progress-sheen: rgba(255,255,255,0.24);
-    --material-image: repeating-linear-gradient(0deg, rgba(190,160,99,0.018) 0px, rgba(190,160,99,0.018) 1px, transparent 1px, transparent 5px);
-    --corner-tl-image: url("/mxt/common/themes/ink-gold/corner-tl.svg");
-    --corner-tr-image: url("/mxt/common/themes/ink-gold/corner-tr.svg");
-    --corner-bl-image: url("/mxt/common/themes/ink-gold/corner-bl.svg");
-    --corner-br-image: url("/mxt/common/themes/ink-gold/corner-br.svg");
-    --landscape-image: url("/mxt/common/themes/ink-gold/landscape.svg");
-    --cloud-image: url("/mxt/common/themes/ink-gold/cloud-scroll.svg");
-    --preview-image: url("/mxt/common/themes/ink-gold/halo.svg");
-    --array-image: url("/mxt/common/themes/ink-gold/aura-array.svg");
-    --armor-helmet-image: url("/mxt/common/themes/ink-gold/helmet.svg");
-    --armor-chestplate-image: url("/mxt/common/themes/ink-gold/chestplate.svg");
-    --armor-leggings-image: url("/mxt/common/themes/ink-gold/leggings.svg");
-    --armor-boots-image: url("/mxt/common/themes/ink-gold/boots.svg");
+    --material-image: repeating-linear-gradient(0deg, #1b2129 0px, #1b2129 1px, var(--canvas) 1px, var(--canvas) 5px);
+    --ornament-gold: #b89a57;
+    --ornament-accent: #e0bd72;
 }

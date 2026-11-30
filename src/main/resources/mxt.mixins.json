@@ -8,6 +8,7 @@
     "MinecraftServerRuntimeAccessor"
   ],
   "client": [
+    "AbstractContainerScreenAccessor",
     "BossHealthOverlayMixin",
     "ClientInputAccessor"
   ],

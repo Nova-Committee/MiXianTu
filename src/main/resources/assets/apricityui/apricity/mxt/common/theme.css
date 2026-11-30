@@ -1,5 +1,3 @@
-/* TODO: Reuse shared SVGs when AUI adds its planned support for styling SVG colours from page CSS.
- * External SVGs currently rasterize independently, so themes use pre-coloured variants. */
 @import "themes/parchment.css";
 @import "themes/jade.css";
 @import "themes/ink-gold.css";
@@ -41,12 +39,38 @@ body {
     position: relative;
     box-sizing: border-box;
     background-color: var(--canvas);
-    background-image: var(--corner-tl-image), var(--corner-tr-image), var(--corner-bl-image), var(--corner-br-image), var(--ornament-image), var(--ornament-secondary-image), var(--material-image);
-    background-size: 12px 12px, 12px 12px, 12px 12px, 12px 12px, var(--ornament-size), var(--ornament-secondary-size), 100% 100%;
-    background-position: 0 0, 100% 0, 0 100%, 100% 100%, var(--ornament-position), var(--ornament-secondary-position), 0 0;
+    background-image: var(--ornament-image), var(--ornament-secondary-image), var(--material-image);
+    background-size: var(--ornament-size), var(--ornament-secondary-size), 100% 100%;
+    background-position: var(--ornament-position), var(--ornament-secondary-position), 0 0;
     background-repeat: no-repeat;
     box-shadow: inset 0 0 0 1px var(--edge), inset 0 0 0 3px var(--paper-rim), inset 0 0 0 4px var(--edge-light);
     border-radius: 2px;
+}
+
+.mxt-ornament {
+    position: absolute;
+}
+
+.mxt-ornament,
+.mxt-ornament * {
+    pointer-events: none;
+}
+
+.mxt-corner {
+    width: 12px;
+    height: 12px;
+}
+
+.mxt-corner.top-left { top: 0; left: 0; }
+.mxt-corner.top-right { top: 0; right: 0; transform: scaleX(-1); }
+.mxt-corner.bottom-left { bottom: 0; left: 0; transform: scaleY(-1); }
+.mxt-corner.bottom-right { bottom: 0; right: 0; transform: scale(-1, -1); }
+
+[data-mxt-ornament="landscape"] {
+    right: 0;
+    bottom: 0;
+    width: 96px;
+    height: 54px;
 }
 
 .subpanel {
@@ -217,7 +241,6 @@ slot:hover {
 
 .tab {
     background-color: var(--wood);
-    background-image: linear-gradient(180deg, var(--preview-sheen), transparent);
     color: var(--wood-ink);
     border-radius: 0;
 }
@@ -349,11 +372,10 @@ option {
     width: 0;
     height: 3px;
     background-color: var(--green);
-    background-image: linear-gradient(180deg, var(--progress-sheen), transparent);
     border-radius: 1px;
 }
 
-.tsep { background-image: linear-gradient(var(--edge-light) 50%, transparent 50%); }
+.tsep { box-shadow: inset 0 1px 0 0 var(--edge-light); }
 #techniques_empty { color: var(--ink-muted); }
 
 /* Paper and stroke colours belong to the drawing recipe, not the GUI theme. */

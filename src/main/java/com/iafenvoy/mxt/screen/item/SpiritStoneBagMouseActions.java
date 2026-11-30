@@ -1,6 +1,7 @@
 package com.iafenvoy.mxt.screen.item;
 
 import com.iafenvoy.mxt.item.SpiritStoneBagItem;
+import com.iafenvoy.mxt.mixin.AbstractContainerScreenAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.BundleMouseActions;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -22,7 +23,7 @@ public final class SpiritStoneBagMouseActions extends BundleMouseActions {
     public static void onScreenInit(ScreenEvent.Init.Post event) {
         // Container initialization clears the mouse actions, including when the screen is resized.
         if (event.getScreen() instanceof AbstractContainerScreen<?> screen)
-            screen.addItemSlotMouseAction(new SpiritStoneBagMouseActions(screen.getMinecraft()));
+            ((AbstractContainerScreenAccessor) screen).mxt$addItemSlotMouseAction(new SpiritStoneBagMouseActions(screen.getMinecraft()));
     }
 
     @Override

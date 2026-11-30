@@ -42,19 +42,8 @@ body {
     --danger: #9c2c2c;
     --danger-hover: #842525;
     --danger-shadow: #6d2020;
-    --preview-sheen: rgba(184,134,40,0.12);
-    --progress-sheen: rgba(255,255,255,0.24);
-    --material-image: repeating-linear-gradient(0deg, rgba(139,119,95,0.03) 0px, rgba(139,119,95,0.03) 1px, transparent 1px, transparent 4px);
-    --corner-tl-image: url("/mxt/common/ornaments/corner-tl.svg");
-    --corner-tr-image: url("/mxt/common/ornaments/corner-tr.svg");
-    --corner-bl-image: url("/mxt/common/ornaments/corner-bl.svg");
-    --corner-br-image: url("/mxt/common/ornaments/corner-br.svg");
-    --landscape-image: url("/mxt/common/themes/parchment/landscape.svg");
-    --cloud-image: url("/mxt/common/ornaments/cloud-scroll.svg");
-    --preview-image: url("/mxt/common/ornaments/jade-halo.svg");
-    --array-image: url("/mxt/spirit_crafting/ornaments/aura-array.svg");
-    --armor-helmet-image: url("/mxt/information/ornaments/helmet.svg");
-    --armor-chestplate-image: url("/mxt/information/ornaments/chestplate.svg");
-    --armor-leggings-image: url("/mxt/information/ornaments/leggings.svg");
-    --armor-boots-image: url("/mxt/information/ornaments/boots.svg");
+    /* AUI 1.3.2's gradient pass replaces pixels. Bake the fibre tint into opaque stops. */
+    --material-image: repeating-linear-gradient(0deg, #f3ede0 0px, #f3ede0 1px, var(--canvas) 1px, var(--canvas) 4px);
+    --ornament-gold: #89631f;
+    --ornament-accent: #9c2c2c;
 }

@@ -16,6 +16,7 @@ import com.sighs.apricityui.layout.Size;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
@@ -59,7 +60,7 @@ public final class ProfilerScreen extends AuiScreen {
     // The grant only ever opens; the screen leaves on its own once the server drops the subscription (permissions
     // arrive as an entity event, so the local check sees a revoked grant in the same tick) or it stops being ours.
     // Whether this side may see one is answered by the server that sends it and re-checked by authorized() every tick.
-    public static @Nullable ProfilerScreen create(ProfilerOpenScreenData data) {
+    public static @Nullable ProfilerScreen create(ProfilerOpenScreenData data, Screen parent) {
         // The dispatcher refuses a null, and its own message is the only thing worth reporting here: a grant with no
         // client player is not a state this side can be asked to draw.
         if (Minecraft.getInstance().player == null) return null;

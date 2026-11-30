@@ -42,19 +42,7 @@ body[data-mxt-theme="jade"] {
     --danger: #8c3e30;
     --danger-hover: #763327;
     --danger-shadow: #60291f;
-    --preview-sheen: rgba(91,145,110,0.15);
-    --progress-sheen: rgba(255,255,255,0.24);
-    --material-image: repeating-linear-gradient(135deg, rgba(65,117,88,0.025) 0px, rgba(65,117,88,0.025) 1px, transparent 1px, transparent 8px);
-    --corner-tl-image: url("/mxt/common/themes/jade/corner-tl.svg");
-    --corner-tr-image: url("/mxt/common/themes/jade/corner-tr.svg");
-    --corner-bl-image: url("/mxt/common/themes/jade/corner-bl.svg");
-    --corner-br-image: url("/mxt/common/themes/jade/corner-br.svg");
-    --landscape-image: url("/mxt/common/themes/jade/landscape.svg");
-    --cloud-image: url("/mxt/common/themes/jade/cloud-scroll.svg");
-    --preview-image: url("/mxt/common/themes/jade/halo.svg");
-    --array-image: url("/mxt/common/themes/jade/aura-array.svg");
-    --armor-helmet-image: url("/mxt/common/themes/jade/helmet.svg");
-    --armor-chestplate-image: url("/mxt/common/themes/jade/chestplate.svg");
-    --armor-leggings-image: url("/mxt/common/themes/jade/leggings.svg");
-    --armor-boots-image: url("/mxt/common/themes/jade/boots.svg");
+    --material-image: repeating-linear-gradient(135deg, #e5ebe0 0px, #e5ebe0 1px, var(--canvas) 1px, var(--canvas) 8px);
+    --ornament-gold: #756024;
+    --ornament-accent: #285d46;
 }

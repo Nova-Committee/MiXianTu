@@ -8,6 +8,7 @@ import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.screen.AuraDisplay;
 import com.iafenvoy.mxt.screen.aui.AuiElements;
+import com.iafenvoy.mxt.screen.aui.AuiTheme;
 import com.iafenvoy.mxt.screen.aui.AuiStyles;
 import com.iafenvoy.mxt.screen.gui.SpiritCraftingAuraRow;
 import com.iafenvoy.saturn.data.IconReference;
@@ -33,7 +34,7 @@ import com.sighs.apricityui.layout.Size;
 import com.sighs.apricityui.parser.HTML;
 import com.sighs.apricityui.render.GeometryQueryScope;
 import com.sighs.apricityui.style.Animation;
-import com.sighs.apricityui.style.Background;
+import com.sighs.apricityui.element.Svg;
 import com.sighs.apricityui.style.Style;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
@@ -133,6 +134,7 @@ public final class AuiGeometryVerifyProbes {
     private static void themeDetails(ProbeContext context) {
         Element.register("container", (document, _) -> new Container(document));
         Element.register("slot", (document, _) -> new Slot(document));
+        Element.register(Svg.TAG_NAME, (document, _) -> new Svg(document));
         int documents = Document.getAll().size();
         try {
             for (String page : List.of("information/information", "spirit_crafting/spirit_crafting")) {
@@ -151,15 +153,16 @@ public final class AuiGeometryVerifyProbes {
                         document.registerUaStylesheet(resource("apricityui/apricity/global.css"), "mxt_test/actual-global.css");
                         ContainerExpander.expand(document);
                         SlotContentRules.normalizeTemplate(document);
+                        AuiTheme.PARCHMENT.apply(document);
                         document.flushPendingStyleUpdates();
                         if (page.startsWith("information")) {
                             for (int index = 0; index < 4; index++) {
                                 Element frame = document.getElementById("equip-" + index).parentElement;
                                 document.commitRenderState();
                                 Element.DOMRect empty = frame.getBoundingClientRect();
+                                Element ornament = frame.querySelector(".mxt-ornament");
                                 context.check("empty armor slot has a silhouette " + index,
-                                        Background.of(frame).getLayers().stream().anyMatch(layer -> layer.imagePath != null
-                                                && layer.imagePath.startsWith("mxt/information/ornaments/")));
+                                        ornament.getFirstElementChild() instanceof Svg && "block".equals(ornament.getComputedStyle().display));
                                 AuiElements.setClass(frame, "empty", false);
                                 document.flushPendingStyleUpdates();
                                 document.commitRenderState();
@@ -168,9 +171,7 @@ public final class AuiGeometryVerifyProbes {
                                 close(context, "equipping keeps slot y", equipped.y, empty.y);
                                 close(context, "equipping keeps slot width", equipped.width, 24);
                                 close(context, "equipping keeps slot height", equipped.height, 24);
-                                context.check("equipped slot has no placeholder " + index,
-                                        Background.of(frame).getLayers().stream().noneMatch(layer -> layer.imagePath != null
-                                                && layer.imagePath.startsWith("mxt/information/ornaments/")));
+                                context.expect("equipped slot hides its silhouette " + index, ornament.getComputedStyle().display, "none");
                             }
                             AuiElements.setClass(document.getElementById("panel"), "page-technique", true);
                         }
