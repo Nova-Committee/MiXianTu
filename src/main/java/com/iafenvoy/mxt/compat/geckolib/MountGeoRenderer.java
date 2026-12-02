@@ -27,12 +27,12 @@ final class MountGeoRenderer extends GeoObjectRenderer<MountAnimatable, MountRen
 
     // Per vehicle, not per definition: two mounts in the air at once must not share one animation frame.
     @Override
-    public long getInstanceId(MountAnimatable animatable, @Nullable MountRenderContext context) {
+    public long getInstanceId(@NonNull MountAnimatable animatable, @Nullable MountRenderContext context) {
         return context == null ? animatable.hashCode() : context.vehicle().getId();
     }
 
     @Override
-    public void addRenderData(MountAnimatable animatable, @Nullable MountRenderContext context, GeoRenderState renderState, float partialTick) {
+    public void addRenderData(@NonNull MountAnimatable animatable, @Nullable MountRenderContext context, @NonNull GeoRenderState renderState, float partialTick) {
         if (context == null) return;
         renderState.addGeckolibData(MountAnimatable.MOTION, context.motion());
         renderState.addGeckolibData(MountAnimatable.CREW, context.crew());

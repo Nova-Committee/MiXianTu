@@ -32,7 +32,7 @@ import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.runtime.spirit.SpiritBurstService;
 import com.iafenvoy.mxt.runtime.wheel.MxtWheelSources;
-import com.iafenvoy.mxt.screen.wheel.content.MxtWheelContent;
+import com.iafenvoy.mxt.screen.wheel.MxtWheelContent;
 import com.iafenvoy.saturn.runtime.wheel.WheelEntryKinds;
 import com.iafenvoy.saturn.runtime.wheel.WheelSourceTypes;
 import com.iafenvoy.saturn.runtime.wheel.WheelSources;

@@ -14,7 +14,7 @@ import net.minecraft.resources.Identifier;
 import java.util.Locale;
 
 /**
- * Client-only controls for the mod's own overlays, one tab per feature; an entry's name stays short and its
+ * Client-only controls, one tab per feature; an entry's name stays short and its
  * tooltip carries the explanation, which also lives in both lang files ({@code config.mxt.client.*}), so
  * adding or renaming one means editing {@code zh_cn.json} and {@code en_us.json} too.
  */
@@ -28,6 +28,7 @@ public final class MxtClientConfig extends AutoInitConfigContainer {
     public final Tooltips tooltips = new Tooltips();
     public final Flames flames = new Flames();
     public final Effects effects = new Effects();
+    public final Compat compat = new Compat();
 
     private MxtClientConfig() {
         super(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "client"), "config.mxt.client", "./config/mxt/mxt-client.json");
@@ -121,6 +122,17 @@ public final class MxtClientConfig extends AutoInitConfigContainer {
 
         private Effects() {
             super("effects", "config.mxt.client.effects");
+        }
+    }
+
+    public static final class Compat extends AutoInitConfigCategoryBase {
+        public final BooleanEntry showYsmNotice = BooleanEntry.builder("config.mxt.client.compat.show_ysm_notice", true)
+                .key("show_ysm_notice")
+                .tooltip("config.mxt.client.compat.show_ysm_notice.tooltip")
+                .build();
+
+        private Compat() {
+            super("compat", "config.mxt.client.compat");
         }
     }
 

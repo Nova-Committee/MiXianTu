@@ -33,13 +33,7 @@ def testModJar = tasks.register('testModJar', Jar) {
 }
 
 repositories {
-    exclusiveContent {
-        forRepository { maven { url = "https://maven.createmod.net:6085/" } }
-        filter {
-            includeGroup "net.createmod.ponder"
-            includeGroup "net.createmod.catnip"
-        }
-    }
+    maven { url = "https://maven.createmod.net:6085/" }
     maven { url = "https://cursemaven.com" }
     maven { url = "https://jitpack.io" }
     maven { url = "https://maven.sighs.cc/repository/maven-public/" }

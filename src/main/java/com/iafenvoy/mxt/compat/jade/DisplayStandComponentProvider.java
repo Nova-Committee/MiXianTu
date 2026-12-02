@@ -40,7 +40,7 @@ public enum DisplayStandComponentProvider implements IComponentProvider<BlockAcc
     }
 
     @Override
-    public Element getIcon(BlockAccessor accessor, @NonNull IPluginConfig config, Element currentIcon) {
+    public Element getIcon(@NonNull BlockAccessor accessor, @NonNull IPluginConfig config, Element currentIcon) {
         return currentIcon;
     }
 

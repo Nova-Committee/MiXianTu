@@ -30,7 +30,7 @@ public final class RiftParticle extends PortalParticle {
         }
 
         @Override
-        public Particle createParticle(ColorParticleOption options, @NonNull ClientLevel level, double x, double y, double z,
+        public Particle createParticle(@NonNull ColorParticleOption options, @NonNull ClientLevel level, double x, double y, double z,
                                        double velocityX, double velocityY, double velocityZ, @NonNull RandomSource random) {
             return new RiftParticle(level, x, y, z, velocityX, velocityY, velocityZ, options, this.sprites.get(random));
         }

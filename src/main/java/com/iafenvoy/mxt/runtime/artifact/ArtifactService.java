@@ -206,7 +206,7 @@ public final class ArtifactService {
     // eighteen cells of which eight silently refuse to hold anything.
     private static int slotsOf(StorageAbilityType storage, FormulaContext context) {
         int declared = (int) Math.clamp(Math.floor(evaluate(storage.slots(), context)), 0.0D, MAX_STORAGE_ROWS * STORAGE_COLUMNS);
-        if (declared <= 0) return 0;
+        if (declared == 0) return 0;
         int rows = Math.clamp((declared + STORAGE_COLUMNS - 1) / STORAGE_COLUMNS, 0, MAX_STORAGE_ROWS);
         return rows * STORAGE_COLUMNS;
     }

@@ -67,7 +67,7 @@ public final class SpiritWispParticle extends SingleQuadParticle {
         }
 
         @Override
-        public Particle createParticle(SpiritWispParticleOptions options, @NonNull ClientLevel level, double x, double y, double z,
+        public Particle createParticle(@NonNull SpiritWispParticleOptions options, @NonNull ClientLevel level, double x, double y, double z,
                                        double velocityX, double velocityY, double velocityZ, @NonNull RandomSource random) {
             return new SpiritWispParticle(level, x, y, z, velocityX, velocityY, velocityZ, options, this.sprites.get(random));
         }

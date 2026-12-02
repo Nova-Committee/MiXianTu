@@ -52,7 +52,7 @@ final class SpiritShapedCategory extends AbstractRecipeCategory<RecipeHolder<Spi
     }
 
     @Override
-    public void draw(RecipeHolder<SpiritShapedRecipe> holder, @NonNull IRecipeSlotsView slots, @NonNull GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
+    public void draw(@NonNull RecipeHolder<SpiritShapedRecipe> holder, @NonNull IRecipeSlotsView slots, @NonNull GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
         this.arrow.draw(graphics, 76, 26);
     }
 

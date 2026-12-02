@@ -39,12 +39,12 @@ public class FlyingSwordRenderer extends EntityRenderer<FlyingSwordEntity, Flyin
     }
 
     @Override
-    public FlyingSwordRenderState createRenderState() {
+    public @NonNull FlyingSwordRenderState createRenderState() {
         return new FlyingSwordRenderState();
     }
 
     @Override
-    public void extractRenderState(FlyingSwordEntity entity, FlyingSwordRenderState state, float partialTicks) {
+    public void extractRenderState(@NonNull FlyingSwordEntity entity, @NonNull FlyingSwordRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         state.yRot = entity.getYRot(partialTicks);
         state.xRot = entity.getXRot(partialTicks);
@@ -92,7 +92,7 @@ public class FlyingSwordRenderer extends EntityRenderer<FlyingSwordEntity, Flyin
     // A carried item model can be several blocks wide while the collision box is a fraction of that, so culling on the
     // box would pop the mount out of view while it is still on screen.
     @Override
-    protected boolean affectedByCulling(FlyingSwordEntity entity) {
+    protected boolean affectedByCulling(@NonNull FlyingSwordEntity entity) {
         return false;
     }
 }

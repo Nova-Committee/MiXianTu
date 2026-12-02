@@ -37,7 +37,7 @@ public interface SpiritRecipe extends Recipe<SpiritCraftingInput> {
     ItemStackTemplate result();
 
     @Override
-    default @NonNull ItemStack assemble(SpiritCraftingInput input) {
+    default @NonNull ItemStack assemble(@NonNull SpiritCraftingInput input) {
         return this.result().create();
     }
 

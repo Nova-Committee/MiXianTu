@@ -41,13 +41,13 @@ public final class SoulRenderer extends EntityRenderer<SoulEntity, SoulRenderSta
     }
 
     @Override
-    public SoulRenderState createRenderState() {
+    public @NonNull SoulRenderState createRenderState() {
         return new SoulRenderState();
     }
 
     @Override
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public void extractRenderState(SoulEntity entity, SoulRenderState state, float partialTick) {
+    public void extractRenderState(@NonNull SoulEntity entity, @NonNull SoulRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         state.renderer = null;
         state.body = null;

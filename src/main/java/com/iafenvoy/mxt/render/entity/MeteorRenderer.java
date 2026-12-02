@@ -21,12 +21,12 @@ public class MeteorRenderer extends EntityRenderer<MeteorEntity, MeteorRenderSta
     }
 
     @Override
-    public MeteorRenderState createRenderState() {
+    public @NonNull MeteorRenderState createRenderState() {
         return new MeteorRenderState();
     }
 
     @Override
-    public void extractRenderState(MeteorEntity entity, MeteorRenderState state, float partialTicks) {
+    public void extractRenderState(@NonNull MeteorEntity entity, @NonNull MeteorRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         Vec3 velocity = entity.getDeltaMovement();
         if (velocity.lengthSqr() <= 1.0E-8D) velocity = entity.position().subtract(entity.oldPosition());

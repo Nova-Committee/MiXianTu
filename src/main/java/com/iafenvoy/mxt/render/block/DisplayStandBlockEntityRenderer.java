@@ -29,12 +29,12 @@ public final class DisplayStandBlockEntityRenderer implements BlockEntityRendere
     }
 
     @Override
-    public State createRenderState() {
+    public @NonNull State createRenderState() {
         return new State();
     }
 
     @Override
-    public void extractRenderState(DisplayStandBlockEntity entity, State state, float partialTick, @NonNull Vec3 cameraPosition,
+    public void extractRenderState(@NonNull DisplayStandBlockEntity entity, @NonNull State state, float partialTick, @NonNull Vec3 cameraPosition,
                                    CrumblingOverlay breakProgress) {
         BlockEntityRenderState.extractBase(entity, state, breakProgress);
         this.itemModelResolver.updateForTopItem(state.item, entity.displayedItem(), ItemDisplayContext.GROUND,

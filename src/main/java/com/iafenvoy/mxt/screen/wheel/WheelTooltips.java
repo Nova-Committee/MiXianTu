@@ -1,4 +1,4 @@
-package com.iafenvoy.mxt.screen.wheel.content;
+package com.iafenvoy.mxt.screen.wheel;
 
 import com.iafenvoy.mxt.data.cultivation.Element;
 import com.iafenvoy.saturn.util.DefinitionText;

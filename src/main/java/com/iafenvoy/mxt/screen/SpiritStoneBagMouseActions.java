@@ -1,4 +1,4 @@
-package com.iafenvoy.mxt.screen.item;
+package com.iafenvoy.mxt.screen;
 
 import com.iafenvoy.mxt.item.SpiritStoneBagItem;
 import com.iafenvoy.mxt.mixin.AbstractContainerScreenAccessor;

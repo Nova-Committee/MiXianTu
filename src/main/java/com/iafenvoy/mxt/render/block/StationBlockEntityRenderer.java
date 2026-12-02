@@ -28,12 +28,12 @@ public final class StationBlockEntityRenderer<T extends StationBlockEntity> impl
     }
 
     @Override
-    public State createRenderState() {
+    public @NonNull State createRenderState() {
         return new State();
     }
 
     @Override
-    public void extractRenderState(T entity, State state, float partialTick, @NonNull Vec3 cameraPosition, CrumblingOverlay breakProgress) {
+    public void extractRenderState(@NonNull T entity, @NonNull State state, float partialTick, @NonNull Vec3 cameraPosition, CrumblingOverlay breakProgress) {
         BlockEntityRenderState.extractBase(entity, state, breakProgress);
         this.itemModelResolver.updateForTopItem(state.item, entity.displayStack(), ItemDisplayContext.GROUND,
                 entity.getLevel(), null, (int) entity.getBlockPos().asLong());

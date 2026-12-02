@@ -15,7 +15,7 @@ import com.iafenvoy.mxt.runtime.world.AuraPool;
 import com.iafenvoy.mxt.runtime.world.AuraResult;
 import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.mxt.runtime.world.BlockAuraService;
-import com.iafenvoy.mxt.screen.resourcebar.AuraZoneBarContributor;
+import com.iafenvoy.mxt.screen.AuraZoneBarContributor;
 import com.iafenvoy.saturn.data.resource.ResourceBar;
 import com.iafenvoy.saturn.data.resource.ResourceBar.Anchor;
 import com.iafenvoy.saturn.data.resource.ResourceBar.ValueDisplay;

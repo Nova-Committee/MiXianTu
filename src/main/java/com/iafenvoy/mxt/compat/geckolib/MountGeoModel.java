@@ -28,7 +28,7 @@ final class MountGeoModel extends GeoModel<MountAnimatable> {
     }
 
     @Override
-    public @NonNull Identifier getAnimationResource(MountAnimatable animatable) {
+    public @NonNull Identifier getAnimationResource(@NonNull MountAnimatable animatable) {
         // Only asked when an animation is played, and no controller exists unless the definition names a file.
         return this.definition.animations().orElse(this.definition.model());
     }

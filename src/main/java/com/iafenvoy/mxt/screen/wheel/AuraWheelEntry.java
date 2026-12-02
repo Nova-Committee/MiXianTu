@@ -1,4 +1,4 @@
-package com.iafenvoy.mxt.screen.wheel.content;
+package com.iafenvoy.mxt.screen.wheel;
 
 import com.iafenvoy.mxt.attachment.SpiritBurstCooldownAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;

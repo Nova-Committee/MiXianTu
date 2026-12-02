@@ -25,18 +25,15 @@ public final class AuraHandlerUtil {
         return amount;
     }
 
-    public static double insert(AuraHandler target, Holder<Aura> aura, double amount, boolean exact, boolean simulate,
-                                @Nullable TransactionContext parent) {
+    public static double insert(AuraHandler target, Holder<Aura> aura, double amount, boolean exact, boolean simulate, @Nullable TransactionContext parent) {
         return change(target, aura, amount, exact, simulate, parent, true);
     }
 
-    public static double extract(AuraHandler source, Holder<Aura> aura, double amount, boolean exact, boolean simulate,
-                                 @Nullable TransactionContext parent) {
+    public static double extract(AuraHandler source, Holder<Aura> aura, double amount, boolean exact, boolean simulate, @Nullable TransactionContext parent) {
         return change(source, aura, amount, exact, simulate, parent, false);
     }
 
-    private static double change(AuraHandler handler, Holder<Aura> aura, double amount, boolean exact, boolean simulate,
-                                 @Nullable TransactionContext parent, boolean inserting) {
+    private static double change(AuraHandler handler, Holder<Aura> aura, double amount, boolean exact, boolean simulate, @Nullable TransactionContext parent, boolean inserting) {
         requireNonNegative(amount);
         if (amount == 0.0D) return 0.0D;
         try (Transaction transaction = Transaction.open(parent)) {
@@ -56,8 +53,7 @@ public final class AuraHandlerUtil {
      * Moves as much aura as both handlers allow. The transfer joins the supplied transaction or commits independently
      * when the parent is null. Returns the moved amount.
      */
-    public static double move(@Nullable AuraHandler from, @Nullable AuraHandler to, Holder<Aura> aura, double amount,
-                              @Nullable TransactionContext transaction) {
+    public static double move(@Nullable AuraHandler from, @Nullable AuraHandler to, Holder<Aura> aura, double amount, @Nullable TransactionContext transaction) {
         return move(from, to, aura, amount, false, false, transaction);
     }
 
@@ -75,17 +71,16 @@ public final class AuraHandlerUtil {
      * @return the smaller of the observed debit and credit, bounded by the request, or zero if the transfer failed
      * @throws IllegalArgumentException if the amount is negative or non-finite
      */
-    public static double move(@Nullable AuraHandler from, @Nullable AuraHandler to, Holder<Aura> aura, double amount,
-                              boolean exact, boolean simulate, @Nullable TransactionContext transaction) {
+    public static double move(@Nullable AuraHandler from, @Nullable AuraHandler to, Holder<Aura> aura, double amount, boolean exact, boolean simulate, @Nullable TransactionContext transaction) {
         requireNonNegative(amount);
-        if (amount == 0.0D || from == null || to == null || from == to
-                || Objects.equals(from.storageIdentity(aura), to.storageIdentity(aura))) return 0.0D;
+        if (amount == 0.0D || from == null || to == null || from == to || Objects.equals(from.storageIdentity(aura), to.storageIdentity(aura)))
+            return 0.0D;
 
         try (Transaction transfer = Transaction.open(transaction)) {
             double sourceBefore = from.getAmount(aura);
             double targetBefore = to.getAmount(aura);
-            if (!Double.isFinite(sourceBefore) || sourceBefore <= 0.0D
-                    || !Double.isFinite(targetBefore) || targetBefore < 0.0D) return 0.0D;
+            if (!Double.isFinite(sourceBefore) || sourceBefore <= 0.0D || !Double.isFinite(targetBefore) || targetBefore < 0.0D)
+                return 0.0D;
 
             double available;
             try (Transaction probe = Transaction.open(transfer)) {

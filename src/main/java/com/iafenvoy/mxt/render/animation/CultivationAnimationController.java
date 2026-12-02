@@ -1,6 +1,7 @@
 package com.iafenvoy.mxt.render.animation;
 
 import com.iafenvoy.mxt.MiXianTu;
+import com.iafenvoy.mxt.compat.ysm.YsmCultivationPlayback;
 import com.iafenvoy.mxt.mixin.ClientInputAccessor;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationMovementService;
@@ -33,6 +34,7 @@ public final class CultivationAnimationController extends PlayerAnimationControl
     private static final Identifier LAYER_ID = Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "cultivation");
     private static final Identifier ANIMATION_ID = Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "animation.mxt.cultivate");
     private static final Map<UUID, Boolean> LAST_MODE = new HashMap<>();
+    private final YsmCultivationPlayback ysm = new YsmCultivationPlayback();
     private boolean cultivating;
 
     public CultivationAnimationController(Avatar avatar) {
@@ -45,8 +47,8 @@ public final class CultivationAnimationController extends PlayerAnimationControl
 
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
-        if (event.getEntity() != Minecraft.getInstance().player || !isCultivating(event.getEntity())
-                || CultivationMovementService.isMovementAllowed(event.getEntity())) return;
+        if (event.getEntity() != Minecraft.getInstance().player || !isCultivating(event.getEntity()) || CultivationMovementService.isMovementAllowed(event.getEntity()))
+            return;
         event.getInput().keyPresses = Input.EMPTY;
         ((ClientInputAccessor) event.getInput()).mxt$setMoveVector(Vec2.ZERO);
         event.getEntity().setDeltaMovement(0.0D, event.getEntity().getDeltaMovement().y(), 0.0D);
@@ -63,8 +65,10 @@ public final class CultivationAnimationController extends PlayerAnimationControl
             boolean active = isCultivating(player);
             Boolean previous = LAST_MODE.put(player.getUUID(), active);
             if (previous == null || previous != active) player.refreshDimensions();
-            if (PlayerAnimationAccess.getPlayerAnimationLayer(player, LAYER_ID) instanceof CultivationAnimationController controller)
+            if (PlayerAnimationAccess.getPlayerAnimationLayer(player, LAYER_ID) instanceof CultivationAnimationController controller) {
                 controller.update(active);
+                controller.ysm.update(player, active && controller.isPlayingTriggeredAnimation() ? controller : null);
+            }
         }
     }
 

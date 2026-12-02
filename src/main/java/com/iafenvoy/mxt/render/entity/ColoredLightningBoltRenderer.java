@@ -31,12 +31,12 @@ public class ColoredLightningBoltRenderer extends EntityRenderer<ColoredLightnin
     }
 
     @Override
-    public ColoredLightningBoltRenderState createRenderState() {
+    public @NonNull ColoredLightningBoltRenderState createRenderState() {
         return new ColoredLightningBoltRenderState();
     }
 
     @Override
-    public void extractRenderState(ColoredLightningBolt entity, ColoredLightningBoltRenderState state, float partialTicks) {
+    public void extractRenderState(@NonNull ColoredLightningBolt entity, @NonNull ColoredLightningBoltRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         state.seed = entity.seed;
         state.color = entity.getColor();
@@ -46,7 +46,7 @@ public class ColoredLightningBoltRenderer extends EntityRenderer<ColoredLightnin
     }
 
     @Override
-    public void submit(ColoredLightningBoltRenderState state, @NonNull PoseStack poseStack, @NonNull SubmitNodeCollector collector, @NonNull CameraRenderState camera) {
+    public void submit(@NonNull ColoredLightningBoltRenderState state, @NonNull PoseStack poseStack, @NonNull SubmitNodeCollector collector, @NonNull CameraRenderState camera) {
         float[] reds = new float[SEAMS + 1];
         float[] greens = new float[SEAMS + 1];
         float[] blues = new float[SEAMS + 1];
@@ -146,7 +146,7 @@ public class ColoredLightningBoltRenderer extends EntityRenderer<ColoredLightnin
     }
 
     @Override
-    protected boolean affectedByCulling(ColoredLightningBolt entity) {
+    protected boolean affectedByCulling(@NonNull ColoredLightningBolt entity) {
         return false;
     }
 }

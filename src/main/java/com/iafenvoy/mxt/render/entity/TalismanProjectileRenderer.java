@@ -33,12 +33,12 @@ public class TalismanProjectileRenderer extends EntityRenderer<TalismanProjectil
     }
 
     @Override
-    public TalismanProjectileRenderState createRenderState() {
+    public @NonNull TalismanProjectileRenderState createRenderState() {
         return new TalismanProjectileRenderState();
     }
 
     @Override
-    public void extractRenderState(TalismanProjectileEntity entity, TalismanProjectileRenderState state, float partialTicks) {
+    public void extractRenderState(@NonNull TalismanProjectileEntity entity, @NonNull TalismanProjectileRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         this.itemModelResolver.updateForNonLiving(state.item, entity.getItem(), ItemDisplayContext.GROUND, entity);
         // Seeded by the entity's id, the trick a dropped item uses for its own bob: this runs once a frame, so the

@@ -1,4 +1,4 @@
-package com.iafenvoy.mxt.screen.resourcebar;
+package com.iafenvoy.mxt.screen;
 
 import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.data.aura.AuraZone;

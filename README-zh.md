@@ -72,6 +72,9 @@
 Reincarnation 为可选联动，安装后提供寿元、老化、转世与前世查询，数据包可通过突破成功行为调整寿元。转世数据保留由
 Reincarnation 的附件标签控制，默认清空。
 
+已接入的 Yes Steve Model 模型可随修炼切换打坐姿势。兼容提示可在「客户端设置 → 兼容性 → YSM 兼容提示」关闭。
+模型包接入方式见 [Yes Steve Model 兼容](https://docs.iafenvoy.com/docs/mod/mxt/player-guide/ysm)。
+
 ## 附属模组
 
 以下可选附属提供工作站方块与生产流程，均依赖 MiXianTu，彼此可独立安装。共享工具、材料、载体与产物保留在本体，附属物品统一加入

@@ -1,4 +1,4 @@
-package com.iafenvoy.mxt.screen.tooltip;
+package com.iafenvoy.mxt.screen;
 
 import com.iafenvoy.mxt.item.SpiritStoneBagItem;
 import net.minecraft.client.gui.Font;
@@ -52,7 +52,6 @@ public final class SpiritStoneBagTooltip extends ClientBundleTooltip {
         if (fillWidth > 0)
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, fill, barX + 1, barY, fillWidth, BAR_HEIGHT);
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BAR_BORDER, barX, barY, barWidth, BAR_HEIGHT);
-        graphics.centeredText(font, Component.translatable("item.mxt.spirit_stone_bag.capacity", this.count, capacity),
-                barX + barWidth / 2, barY + 3, -1);
+        graphics.centeredText(font, Component.translatable("item.mxt.spirit_stone_bag.capacity", this.count, capacity), barX + barWidth / 2, barY + 3, -1);
     }
 }

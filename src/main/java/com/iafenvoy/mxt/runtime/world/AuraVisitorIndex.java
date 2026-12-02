@@ -19,7 +19,7 @@ public final class AuraVisitorIndex {
 
     public int update(UUID player, SectionPos center, ObjIntConsumer<SectionPos> changes) {
         SectionPos previous = this.players.put(player, center);
-        if (center.equals(previous)) return 0;
+        if (Objects.equals(center, previous)) return 0;
         return (previous == null ? 0 : this.change(previous, center, -1, changes)) + this.change(center, previous, 1, changes);
     }
 

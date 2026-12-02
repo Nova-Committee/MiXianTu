@@ -3,7 +3,7 @@ package com.iafenvoy.mxt.probe.cultivation;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.registry.MxtItems;
-import com.iafenvoy.mxt.screen.item.SpiritStoneBagMouseActions;
+import com.iafenvoy.mxt.screen.SpiritStoneBagMouseActions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.BundleMouseActions;
 import net.minecraft.client.gui.Font;

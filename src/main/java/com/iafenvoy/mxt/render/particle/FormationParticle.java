@@ -31,7 +31,7 @@ public final class FormationParticle extends NoRenderParticle {
 
     public static final class Provider implements ParticleProvider<FormationParticleOptions> {
         @Override
-        public Particle createParticle(FormationParticleOptions options, @NonNull ClientLevel level, double x, double y,
+        public Particle createParticle(@NonNull FormationParticleOptions options, @NonNull ClientLevel level, double x, double y,
                                        double z, double velocityX, double velocityY, double velocityZ, @NonNull RandomSource random) {
             return new FormationParticle(level, x, y, z, options);
         }

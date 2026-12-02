@@ -27,12 +27,12 @@ public class SwordAuraRenderer extends EntityRenderer<SwordAuraEntity, SwordAura
     }
 
     @Override
-    public SwordAuraRenderState createRenderState() {
+    public @NonNull SwordAuraRenderState createRenderState() {
         return new SwordAuraRenderState();
     }
 
     @Override
-    public void extractRenderState(SwordAuraEntity entity, SwordAuraRenderState state, float partialTicks) {
+    public void extractRenderState(@NonNull SwordAuraEntity entity, @NonNull SwordAuraRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         Vec3 velocity = entity.getDeltaMovement();
         if (velocity.lengthSqr() <= 1.0E-8D) velocity = entity.position().subtract(entity.oldPosition());

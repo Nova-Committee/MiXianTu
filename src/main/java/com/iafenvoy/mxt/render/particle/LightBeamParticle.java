@@ -38,7 +38,7 @@ public final class LightBeamParticle extends Particle {
 
     public static final class Provider implements ParticleProvider<LightBeamParticleOptions> {
         @Override
-        public Particle createParticle(LightBeamParticleOptions options, @NonNull ClientLevel level, double x, double y,
+        public Particle createParticle(@NonNull LightBeamParticleOptions options, @NonNull ClientLevel level, double x, double y,
                                        double z, double velocityX, double velocityY, double velocityZ,
                                        @NonNull RandomSource random) {
             return new LightBeamParticle(level, x, y, z, options, random.nextFloat() * 64.0F, random.nextLong());

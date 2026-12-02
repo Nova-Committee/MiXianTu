@@ -88,6 +88,10 @@ Reincarnation is optional and provides lifespan, aging, reincarnation and past-l
 lifespan through breakthrough success actions. Reincarnation's attachment tags determine which data survives
 reincarnation. By default, that data is cleared.
 
+Supported Yes Steve Model packs can switch to the meditation pose during cultivation. To hide the notice shown
+when you join a world, turn off **Client Settings → Compatibility → YSM Compatibility Notice**.
+For model pack setup, see [Yes Steve Model Compatibility](https://docs.iafenvoy.com/docs/mod/mxt/player-guide/ysm).
+
 ## Addons
 
 The following optional addons provide workstation blocks and production workflows. Each requires MiXianTu and can be

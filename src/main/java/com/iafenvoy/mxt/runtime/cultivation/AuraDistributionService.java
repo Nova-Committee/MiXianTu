@@ -326,7 +326,7 @@ public final class AuraDistributionService {
                 if (weight == 0.0D) weight = 1.0D;
                 double share = remaining * weight / totalWeight;
                 double missing = request(requests, index) - result.get(index);
-                double amount = Math.min(Math.max(0.0D, missing), share);
+                double amount = Math.clamp(missing, 0.0D, share);
                 result.set(index, result.get(index) + amount);
                 distributed += amount;
                 if (amount + 1.0E-9D >= missing) fulfilled.add(index);

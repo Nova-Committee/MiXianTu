@@ -43,7 +43,7 @@ final class SpiritShapelessCategory extends AbstractRecipeCategory<RecipeHolder<
     }
 
     @Override
-    public void draw(RecipeHolder<SpiritShapelessRecipe> holder, @NonNull IRecipeSlotsView slots, @NonNull GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
+    public void draw(@NonNull RecipeHolder<SpiritShapelessRecipe> holder, @NonNull IRecipeSlotsView slots, @NonNull GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
         this.arrow.draw(graphics, 76, 26);
     }
 

@@ -96,7 +96,7 @@ public final class AuiThemeVerifyProbes {
                                     context.check(id + " avoids the transparent gradient pass",
                                             Background.of(document.getElementById(id)).getLayers().stream().noneMatch(layer -> layer.gradient != null));
                             }
-                            var corners = panel.getChildren().stream()
+                            List<Element> corners = panel.getChildren().stream()
                                     .filter(child -> child.getClassList().contains("mxt-corner")).toList();
                             context.expect(page + " has four shared corners " + theme, corners.size(), 4);
                             int cornerColor = switch (theme) {

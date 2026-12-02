@@ -14,6 +14,7 @@ import com.iafenvoy.mxt.probe.cultivation.CultivationProbes;
 import com.iafenvoy.mxt.probe.cultivation.IdentityProbes;
 import com.iafenvoy.mxt.probe.cultivation.SpiritStoneBagProbes;
 import com.iafenvoy.mxt.probe.cultivation.SpiritStoneBagTooltipProbes;
+import com.iafenvoy.mxt.probe.cultivation.YsmCultivationProbes;
 import com.iafenvoy.mxt.probe.formation.FormationProbes;
 import com.iafenvoy.mxt.probe.herb.HerbProbes;
 import com.iafenvoy.mxt.probe.item.IdentificationProbes;
@@ -63,6 +64,7 @@ public final class ProbeTests {
             FormationProbes::probes,
             FormationPreviewVerifyProbes::probes,
             PonderConfigVerifyProbes::probes,
+            YsmNoticeProbes::probes,
             PillProbes::probes,
             ArtifactProbes::probes,
             DamageProbes::probes,
@@ -72,6 +74,7 @@ public final class ProbeTests {
             PerchProbes::probes,
             ProgressionProbes::probes,
             CultivationProbes::probes,
+            YsmCultivationProbes::probes,
             SpiritStoneBagProbes::probes,
             IdentityProbes::probes,
             HerbProbes::probes,

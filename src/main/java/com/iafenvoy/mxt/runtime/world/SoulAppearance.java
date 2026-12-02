@@ -10,6 +10,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ResolvableProfile;
+import org.jspecify.annotations.NonNull;
 
 import java.util.*;
 
@@ -18,7 +19,7 @@ public record SoulAppearance(Identifier entityType, Optional<ResolvableProfile> 
                              Map<EquipmentSlot, ItemStack> equipment, float width, float height, float scale) {
     public static final StreamCodec<RegistryFriendlyByteBuf, SoulAppearance> STREAM_CODEC = new StreamCodec<>() {
         @Override
-        public SoulAppearance decode(RegistryFriendlyByteBuf input) {
+        public @NonNull SoulAppearance decode(RegistryFriendlyByteBuf input) {
             Identifier type = input.readIdentifier();
             Optional<ResolvableProfile> profile = input.readBoolean() ? Optional.of(ResolvableProfile.STREAM_CODEC.decode(input)) : Optional.empty();
             int count = input.readVarInt();

@@ -60,7 +60,7 @@ final class SoulModelCollector implements SubmitNodeCollector {
     }
 
     @Override
-    public <S> void submitModel(@NonNull Model<? super S> model, S state, @NonNull PoseStack pose, @NonNull RenderType type, int light, int overlay,
+    public <S> void submitModel(@NonNull Model<? super S> model, @NonNull S state, @NonNull PoseStack pose, @NonNull RenderType type, int light, int overlay,
                                 int tint, @Nullable TextureAtlasSprite sprite, int outline, @Nullable CrumblingOverlay crumbling) {
         Identifier texture = model == this.body && this.texture != null ? this.texture : WHITE;
         this.delegate.submitModel(model, state, pose, RenderTypes.entityTranslucent(texture), 15728880,
