@@ -16,6 +16,7 @@ import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.formation.FormationInstance;
 import com.iafenvoy.mxt.runtime.world.AuraPool;
+import com.iafenvoy.mxt.runtime.world.AuraQueryCache;
 import com.iafenvoy.mxt.runtime.world.AuraResult;
 import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.mxt.runtime.world.BlockAuraService;
@@ -107,6 +108,7 @@ public final class AuraDistributionService {
             if (credit == null) return Map.of();
             Map<Holder<Aura>, Double> taken = new LinkedHashMap<>();
             credit.sources().forEach((slot, amounts) -> withdraw(level, slot, amounts, taken));
+            if (!taken.isEmpty()) AuraQueryCache.invalidateResults(level);
             return taken;
         }
     }

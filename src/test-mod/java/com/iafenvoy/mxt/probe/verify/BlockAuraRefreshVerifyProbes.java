@@ -10,17 +10,24 @@ import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.registry.MxtAttachments;
+import com.iafenvoy.mxt.registry.MxtBlocks;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
+import com.iafenvoy.mxt.registry.cache.RegistryCaches;
 import com.iafenvoy.mxt.runtime.world.AuraChunkTicker;
 import com.iafenvoy.mxt.runtime.world.AuraPool;
 import com.iafenvoy.mxt.runtime.world.AuraVisitorIndex;
+import com.iafenvoy.mxt.runtime.world.BlockAuraService;
 import com.iafenvoy.saturn.util.dispatcher.TickDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -37,6 +44,7 @@ public final class BlockAuraRefreshVerifyProbes {
     public static List<Probe> probes() {
         return List.of(
                 Probe.of("verify/aura_refresh/timing", BlockAuraRefreshVerifyProbes::timing),
+                Probe.of("verify/aura_refresh/source_index", BlockAuraRefreshVerifyProbes::sourceIndex),
                 Probe.of("verify/aura_refresh/budget", BlockAuraRefreshVerifyProbes::budget),
                 Probe.of("verify/aura_refresh/lifecycle", BlockAuraRefreshVerifyProbes::lifecycle),
                 Probe.of("verify/aura_refresh/clear", BlockAuraRefreshVerifyProbes::clear),
@@ -47,6 +55,50 @@ public final class BlockAuraRefreshVerifyProbes {
                 Probe.of("verify/aura_maintenance/visitors", BlockAuraRefreshVerifyProbes::visitors),
                 Probe.of("verify/aura_maintenance/visitor_model", BlockAuraRefreshVerifyProbes::visitorModel)
         );
+    }
+
+    private static void sourceIndex(ProbeContext context) {
+        try (Fixture fixture = new Fixture(context)) {
+            LevelChunk chunk = new LevelChunk(fixture.level, new ChunkPos(-100, 100));
+            LevelChunkSection section = chunk.getSection(0);
+            int y = chunk.getMinY();
+            int sectionY = chunk.getMinSectionY();
+            int x = chunk.getPos().getMinBlockX();
+            int z = chunk.getPos().getMinBlockZ();
+            BlockState ore = MxtBlocks.SPIRIT_STONE_ORE.get().defaultBlockState();
+            BlockState stone = Blocks.STONE.defaultBlockState();
+            section.setBlockState(2, 0, 3, ore);
+            section.setBlockState(9, 7, 15, stone);
+            AuraChunkTicker.onChunkLoad(new ChunkEvent.Load(chunk, false));
+            AuraChunkAttachment attachment = chunk.getData(MxtAttachments.AURA_CHUNK);
+            long version = RegistryCaches.blockAuraVersion();
+            BitSet loaded = attachment.blockAuraPositions(sectionY, version);
+            context.check("load eagerly indexes the sole source", loaded != null && loaded.cardinality() == 1);
+            BlockPos original = new BlockPos(x + 2, y, z + 3);
+            BlockPos moved = new BlockPos(x + 9, y + 7, z + 15);
+            context.expect("initial position in world coordinates", sourcePositions(chunk, sectionY), List.of(original));
+
+            chunk.setBlockState(original, stone, Block.UPDATE_NONE);
+            chunk.setBlockState(moved, ore, Block.UPDATE_NONE);
+            context.expect("live chunk writes move the indexed source", sourcePositions(chunk, sectionY), List.of(moved));
+            context.check("live writes reuse the same position mask", loaded == attachment.blockAuraPositions(sectionY, version));
+
+            section.setBlockState(2, 0, 3, ore);
+            BlockAuraService.rebuild(chunk, sectionY);
+            context.expect("section rebuild picks up raw section changes", sourcePositions(chunk, sectionY), List.of(original, moved));
+            Holder<Aura> spirit = context.require(MxtResourceKeys.AURA, "spirit_power");
+            context.expect("positions and aggregate are rebuilt from the same states",
+                    attachment.sectionAura(sectionY).getOrDefault(spirit, AuraValue.ZERO).amount(), 10.0D);
+
+            AuraChunkTicker.onChunkUnload(new ChunkEvent.Unload(chunk));
+            context.expect("unload releases the position mask", attachment.blockAuraPositions(sectionY, version), null);
+        }
+    }
+
+    private static List<BlockPos> sourcePositions(LevelChunk chunk, int sectionY) {
+        List<BlockPos> positions = new ArrayList<>();
+        BlockAuraService.visitSources(chunk.getLevel(), chunk, sectionY, (x, y, z, definitions) -> positions.add(new BlockPos(x, y, z)));
+        return positions;
     }
 
     private static void timing(ProbeContext context) {

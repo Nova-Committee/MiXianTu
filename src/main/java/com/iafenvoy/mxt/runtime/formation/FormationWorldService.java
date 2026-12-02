@@ -8,6 +8,7 @@ import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.resulting.failures.FormationWorldFailure;
+import com.iafenvoy.mxt.runtime.world.AuraQueryCache;
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
@@ -67,6 +68,7 @@ public final class FormationWorldService {
             FormationInstance instance = activated.getData().orElseThrow();
             if (!world.put(controller, instance))
                 throw new IllegalStateException("Formation controller became occupied during activation");
+            AuraQueryCache.invalidateFormationZones(level);
             // Stamped before the opening beat, so a display module that animates from the moment of raising measures from
             // this one rather than from whenever its own first beat happens to land.
             instance.activated(level.getGameTime());
@@ -85,6 +87,7 @@ public final class FormationWorldService {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.FORMATION)) {
             FormationInstance instance = level.getData(MxtAttachments.FORMATION_WORLD).remove(controller).orElse(null);
             if (instance == null) return false;
+            AuraQueryCache.invalidateFormationZones(level);
             Formation definition = MxtDatapackRegistries.get(level.registryAccess(), MxtResourceKeys.FORMATION, instance.formation())
                     .orElse(null);
             FormationEntityActions.releaseTracked(level, controller, instance, definition);

@@ -335,7 +335,8 @@ public final class ProfilerScreen extends AuiScreen {
             if (!changed) return;
             Canvas chart = (Canvas) cell.part(3);
             AuiStyles.Palette palette = AuiStyles.palette(chart);
-            chart.renderOperation(graphics -> ProfilerChart.draw(graphics, row.producer, row.source, row.ceiling, palette));
+            chart.renderOperation(graphics -> ProfilerChart.draw(graphics, chart.getBitmapWidth(), chart.getBitmapHeight(),
+                    row.producer, row.source, row.ceiling, palette));
         }
     }
 }

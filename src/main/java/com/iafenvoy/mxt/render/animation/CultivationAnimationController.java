@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec2;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent.Post;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 
 import java.util.HashMap;
@@ -55,7 +55,7 @@ public final class CultivationAnimationController extends PlayerAnimationControl
     }
 
     @SubscribeEvent
-    public static void onClientTick(Post event) {
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) {
             LAST_MODE.clear();
@@ -66,8 +66,8 @@ public final class CultivationAnimationController extends PlayerAnimationControl
             Boolean previous = LAST_MODE.put(player.getUUID(), active);
             if (previous == null || previous != active) player.refreshDimensions();
             if (PlayerAnimationAccess.getPlayerAnimationLayer(player, LAYER_ID) instanceof CultivationAnimationController controller) {
-                controller.update(active);
-                controller.ysm.update(player, active && controller.isPlayingTriggeredAnimation() ? controller : null);
+                boolean usesModelAnimation = controller.ysm.update(player, active);
+                controller.update(active && !usesModelAnimation);
             }
         }
     }

@@ -5,6 +5,7 @@
   "mixins": [
     "EntityMountRemovalMixin",
     "EntityPerchMixin",
+    "LevelChunkAuraSourceMixin",
     "MinecraftServerRuntimeAccessor"
   ],
   "client": [

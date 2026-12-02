@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import org.slf4j.Logger;
 
@@ -131,9 +132,10 @@ public final class AuraQueryCache {
                 poolsNanos / 1000L / queries, sourceNanos / 1000L / queries);
     }
 
-    // Opens the next tick window and drops everything computed under the previous one; called once per
-    // level tick, at the very end.
+    // The first query opens the window. LevelTick.Post also advances idle levels.
     public static void advance(ServerLevel level, long gameTime) {
+        Long previous = EPOCH.get(level);
+        if (previous != null && previous == gameTime) return;
         EPOCH.put(level, gameTime);
         STATIC.remove(level);
         FORMATION.remove(level);
@@ -149,8 +151,13 @@ public final class AuraQueryCache {
         if (!value) clear();
     }
 
-    static void invalidateResults(ServerLevel level) {
-        RESULT.remove(level);
+    public static void invalidateResults(Level level) {
+        if (level instanceof ServerLevel server) RESULT.remove(server);
+    }
+
+    public static void invalidateFormationZones(ServerLevel level) {
+        FORMATION.remove(level);
+        invalidateResults(level);
     }
 
     static void clear() {
@@ -339,14 +346,18 @@ public final class AuraQueryCache {
         zones.computeIfAbsent(location, ignored -> new HashMap<>()).put(zone, pools);
     }
 
-    // True when the key still belongs to the level's current tick window.
     private static boolean current(ServerLevel level, AuraLocation location) {
-        Long epoch = EPOCH.get(level);
-        return epoch != null && epoch == location.gameTime();
+        return current(level, location.gameTime());
     }
 
-    static OptionalDouble availability(ServerLevel level, AvailabilityKey key) {
-        if (!enabled) return OptionalDouble.empty();
+    private static boolean current(ServerLevel level, long gameTime) {
+        if (gameTime != level.getGameTime()) return false;
+        advance(level, gameTime);
+        return true;
+    }
+
+    static OptionalDouble availability(ServerLevel level, long gameTime, AvailabilityKey key) {
+        if (!enabled || !current(level, gameTime)) return OptionalDouble.empty();
         Map<AvailabilityKey, Double> cache = AVAILABILITY.get(level);
         Double cached = cache == null ? null : cache.get(key);
         if (cached == null) {
@@ -357,8 +368,8 @@ public final class AuraQueryCache {
         return OptionalDouble.of(cached);
     }
 
-    static void cacheAvailability(ServerLevel level, AvailabilityKey key, double value) {
-        if (!enabled) return;
+    static void cacheAvailability(ServerLevel level, long gameTime, AvailabilityKey key, double value) {
+        if (!enabled || !current(level, gameTime)) return;
         Map<AvailabilityKey, Double> cache = AVAILABILITY.get(level);
         if (cache == null || cache.size() >= MAX_ENTRIES) {
             cache = new HashMap<>();

@@ -72,6 +72,10 @@ public final class RegistryCaches {
     public static void init() {
     }
 
+    public static long blockAuraVersion() {
+        return BLOCK_AURA_CACHE.version;
+    }
+
     @SubscribeEvent
     public static void onIntegratedServerAboutToStart(ServerAboutToStartEvent event) {
         // Opening a singleplayer world fires a client logout after the initial tag load.
@@ -79,6 +83,8 @@ public final class RegistryCaches {
     }
 
     private static final class BlockAuraCache extends ReverseMappingListCache<Block, BlockAura> {
+        private volatile long version;
+
         private BlockAuraCache() {
             super(MxtResourceKeys.BLOCK_AURA,
                     aura -> RegistryCodecs.resolve(aura.value().blocks(), BuiltInRegistries.BLOCK).map(Holder::value).toList());
@@ -86,6 +92,12 @@ public final class RegistryCaches {
 
         private void restore(RegistryAccess access) {
             this.rebuild(access);
+        }
+
+        @Override
+        protected void clear() {
+            super.clear();
+            this.version++;
         }
     }
 

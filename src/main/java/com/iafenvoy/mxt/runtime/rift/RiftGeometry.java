@@ -182,8 +182,9 @@ public final class RiftGeometry {
                     if (low > 0 || high < 0) return Double.POSITIVE_INFINITY;
                 } else {
                     double t0 = low / velocity, t1 = high / velocity;
-                    enter = Math.clamp(t0, enter, t1);
-                    exit = Math.clamp(t0, t1, exit);
+                    // Negative velocity reverses the two contact times on this axis.
+                    enter = Math.max(enter, Math.min(t0, t1));
+                    exit = Math.min(exit, Math.max(t0, t1));
                     if (enter > exit) return Double.POSITIVE_INFINITY;
                 }
             }

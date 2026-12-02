@@ -32,6 +32,8 @@ public final class AuraChunkAttachment {
     private final Int2ObjectMap<Map<Holder<Aura>, AuraPool>> auras;
     // Runtime-only; never saved.
     private final Map<SectionPos, Integer> auraVisitors = new LinkedHashMap<>();
+    private @Nullable Int2ObjectMap<BitSet> blockAuraPositions;
+    private long blockAuraPositionVersion;
     private long regenerationTick = -1L;
 
     public AuraChunkAttachment() {
@@ -79,6 +81,27 @@ public final class AuraChunkAttachment {
     public Map<Holder<Aura>, AuraValue> sectionAura(int sectionY) {
         BlockAuraSectionCache cache = this.blockAuraSections.get(sectionY);
         return cache == null ? Map.of() : cache.aura();
+    }
+
+    public @Nullable BitSet blockAuraPositions(int sectionY, long version) {
+        return this.blockAuraPositions == null || this.blockAuraPositionVersion != version
+                ? null : this.blockAuraPositions.get(sectionY);
+    }
+
+    public void setBlockAuraPositions(int sectionY, long version, @Nullable BitSet positions) {
+        if (positions == null) {
+            if (this.blockAuraPositions != null) this.blockAuraPositions.remove(sectionY);
+            return;
+        }
+        if (this.blockAuraPositions == null || this.blockAuraPositionVersion != version) {
+            this.blockAuraPositions = new Int2ObjectOpenHashMap<>(1);
+            this.blockAuraPositionVersion = version;
+        }
+        this.blockAuraPositions.put(sectionY, positions);
+    }
+
+    public void clearBlockAuraPositions() {
+        this.blockAuraPositions = null;
     }
 
     public Map<Holder<Aura>, AuraPool> pools(int sectionY) {

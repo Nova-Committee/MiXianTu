@@ -158,7 +158,10 @@ public final class AuraService {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.AURA)) {
             if (costs.values().stream().anyMatch(value -> !Double.isFinite(value) || value < 0.0D)) return false;
             LevelChunk chunk = loadedChunk(level, pos);
-            return chunk != null && chunk.getData(MxtAttachments.AURA_CHUNK).consume(SectionPos.blockToSectionCoord(pos.getY()), costs);
+            if (chunk == null || !chunk.getData(MxtAttachments.AURA_CHUNK).consume(SectionPos.blockToSectionCoord(pos.getY()), costs))
+                return false;
+            if (!costs.isEmpty()) AuraQueryCache.invalidateResults(level);
+            return true;
         }
     }
 
@@ -167,8 +170,10 @@ public final class AuraService {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.AURA)) {
             if (amounts.values().stream().anyMatch(value -> !Double.isFinite(value))) return;
             LevelChunk chunk = loadedChunk(level, pos);
-            if (chunk != null)
+            if (chunk != null && !amounts.isEmpty()) {
                 chunk.getData(MxtAttachments.AURA_CHUNK).change(SectionPos.blockToSectionCoord(pos.getY()), amounts);
+                AuraQueryCache.invalidateResults(level);
+            }
         }
     }
 
@@ -328,7 +333,7 @@ public final class AuraService {
                             && Math.abs(sectionY - querySectionY) <= BLOCK_EXACT_RADIUS
                             && Math.abs(dz) <= BLOCK_EXACT_RADIUS;
                     if (exact) {
-                        BlockAuraService.visitSources(level, sourceChunk, sectionY, (x, y, z, definitions) -> {
+                        BlockAuraService.visitSources(sourceChunk, sourceAttachment, sectionY, (x, y, z, definitions) -> {
                             double falloff = 1.0D / Math.max(1.0D, distanceSquared(x, y, z, query));
                             for (Holder<BlockAura> definition : definitions)
                                 accumulate(weighted, definition.value().aura(), availability, falloff);
@@ -429,7 +434,7 @@ public final class AuraService {
         Map<Holder<Aura>, Double> result = new LinkedHashMap<>();
         List<Holder<Aura>> missing = new ArrayList<>();
         for (Holder<Aura> aura : aggregate.keySet()) {
-            OptionalDouble cached = AuraQueryCache.availability(level, new AvailabilityKey(attachment, section.y(), aura));
+            OptionalDouble cached = AuraQueryCache.availability(level, gameTime, new AvailabilityKey(attachment, section.y(), aura));
             if (cached.isEmpty()) {
                 missing.add(aura);
                 continue;
@@ -445,7 +450,7 @@ public final class AuraService {
             for (Holder<Aura> aura : missing) {
                 AuraPool pool = environment.get(aura);
                 double environmental = pool == null ? 0.0D : pool.amount() / level.getSectionsCount();
-                AuraQueryCache.cacheAvailability(level, new AvailabilityKey(attachment, section.y(), aura), environmental);
+                AuraQueryCache.cacheAvailability(level, gameTime, new AvailabilityKey(attachment, section.y(), aura), environmental);
                 double value = availability(attachment, section, aura, environmental);
                 if (value > 0.0D) result.put(aura, value);
             }

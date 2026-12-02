@@ -31,6 +31,7 @@ import com.iafenvoy.mxt.runtime.progression.ProgressionService;
 import com.iafenvoy.mxt.runtime.resulting.failures.CultivationFailure;
 import com.iafenvoy.mxt.runtime.resulting.failures.CurseFailure;
 import com.iafenvoy.mxt.runtime.resulting.failures.ProgressionFailure;
+import com.iafenvoy.mxt.runtime.world.AuraQueryCache;
 import com.iafenvoy.mxt.runtime.world.AuraResult;
 import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.mxt.runtime.world.AuraWorldAttachment.Area;
@@ -666,10 +667,14 @@ public final class MxtKubeJsApi {
     public static String addAuraBox(Level level, Identifier zone, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int priority) {
         if (!(level instanceof ServerLevel server) || MxtDatapackRegistries.get(level.registryAccess(), MxtResourceKeys.AURA_ZONE, zone).isEmpty())
             throw new IllegalArgumentException("Aura areas require a loaded server aura_zone");
-        return server.getData(MxtAttachments.AURA_WORLD).add(new Area(zone, new Shape(minX, minY, minZ, maxX, maxY, maxZ), priority));
+        String id = server.getData(MxtAttachments.AURA_WORLD).add(new Area(zone, new Shape(minX, minY, minZ, maxX, maxY, maxZ), priority));
+        AuraQueryCache.invalidateResults(server);
+        return id;
     }
 
     public static boolean removeAuraArea(Level level, String id) {
-        return level instanceof ServerLevel server && server.getData(MxtAttachments.AURA_WORLD).remove(id);
+        if (!(level instanceof ServerLevel server) || !server.getData(MxtAttachments.AURA_WORLD).remove(id)) return false;
+        AuraQueryCache.invalidateResults(server);
+        return true;
     }
 }

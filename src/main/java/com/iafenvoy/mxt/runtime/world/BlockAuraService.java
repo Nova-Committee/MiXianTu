@@ -14,13 +14,17 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.objects.Reference2IntLinkedOpenHashMap;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.BitSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +34,8 @@ import java.util.Map;
  * cache: they take their share of the same stock through {@code AuraDistributionService}, like a cultivator.
  */
 public final class BlockAuraService {
+    private static final int SECTION_VOLUME = 16 * 16 * 16;
+
     /**
      * One section only, for a sub-chunk that went stale.
      */
@@ -55,11 +61,32 @@ public final class BlockAuraService {
     private static void rebuild(LevelChunk chunk, AuraChunkAttachment attachment, int sectionY) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.AURA_BLOCK_CACHE)) {
             int sectionIndex = sectionY - chunk.getMinSectionY();
-            Map<Holder<Aura>, AuraValue> aura = registry(chunk.getLevel().registryAccess()).size() == 0 || sectionIndex < 0
-                    || sectionIndex >= chunk.getSectionsCount()
-                    ? Map.of() : sectionAura(chunk.getSection(sectionIndex));
+            LevelChunkSection section = sectionIndex >= 0 && sectionIndex < chunk.getSectionsCount()
+                    ? chunk.getSection(sectionIndex) : null;
+            BitSet positions = null;
+            Map<Holder<Aura>, AuraValue> aura = Map.of();
+            if (section != null && hasSources(section)) {
+                positions = new BitSet(SECTION_VOLUME);
+                aura = collectAura(section, positions);
+            }
+            attachment.setBlockAuraPositions(sectionY, RegistryCaches.blockAuraVersion(), positions);
+            if (!aura.isEmpty() || !attachment.sectionAura(sectionY).isEmpty())
+                AuraQueryCache.invalidateResults(chunk.getLevel());
             attachment.setSectionAura(sectionY, aura);
         }
+    }
+
+    // Includes moves and snapshot rollback, which do not necessarily fire a placement or break event.
+    public static void updateSourcePosition(LevelChunk chunk, BlockPos pos, BlockState previous, BlockState current) {
+        if (previous.getBlock() == current.getBlock() || !(chunk.getLevel() instanceof ServerLevel level)) return;
+        if (!level.getServer().isSameThread()) return;
+        boolean source = RegistryCaches.BLOCK_AURA.containsKey(current.getBlock());
+        if (!source && !RegistryCaches.BLOCK_AURA.containsKey(previous.getBlock())) return;
+        AuraChunkAttachment attachment = chunk.getExistingData(MxtAttachments.AURA_CHUNK).orElse(null);
+        if (attachment == null) return;
+        BitSet positions = attachment.blockAuraPositions(SectionPos.blockToSectionCoord(pos.getY()), RegistryCaches.blockAuraVersion());
+        if (positions != null) positions.set((pos.getY() & 15) << 8 | (pos.getZ() & 15) << 4 | pos.getX() & 15, source);
+        AuraQueryCache.invalidateResults(level);
     }
 
     /**
@@ -72,20 +99,45 @@ public final class BlockAuraService {
             Map<Holder<Aura>, AuraValue> departed = blockAura(previous), arrived = blockAura(current);
             if (departed.isEmpty() && arrived.isEmpty()) return;
             chunk.getData(MxtAttachments.AURA_CHUNK).changeBlock(SectionPos.blockToSectionCoord(pos.getY()), departed, arrived);
+            AuraQueryCache.invalidateResults(level);
         }
     }
 
-    // The palette rejects a section before any cell is read, and counts make the aggregate exact without
-    // positions: merging the same value n times is the same as scaling it once.
-    private static Map<Holder<Aura>, AuraValue> sectionAura(LevelChunkSection section) {
-        if (section.hasOnlyAir() || !section.maybeHas(state -> RegistryCaches.BLOCK_AURA.containsKey(state.getBlock())))
-            return Map.of();
+    private static boolean hasSources(LevelChunkSection section) {
+        return !section.hasOnlyAir() && section.maybeHas(state -> RegistryCaches.BLOCK_AURA.containsKey(state.getBlock()));
+    }
+
+    private static Map<Holder<Aura>, AuraValue> collectAura(LevelChunkSection section, @Nullable BitSet positions) {
         Map<Holder<Aura>, AuraValue> total = new LinkedHashMap<>();
-        section.getStates().count((state, count) -> {
+        PalettedContainer.CountConsumer<BlockState> aggregate = (state, count) -> {
             for (Holder<BlockAura> definition : definitions(state))
                 definition.value().aura().forEach((aura, value) -> total.merge(aura, value.scale(count), AuraValue::merge));
-        });
+        };
+        if (positions == null) section.getStates().count(aggregate);
+        else {
+            Reference2IntLinkedOpenHashMap<BlockState> counts = new Reference2IntLinkedOpenHashMap<>();
+            scanPositions(section, positions, counts);
+            counts.reference2IntEntrySet().forEach(entry -> aggregate.accept(entry.getKey(), entry.getIntValue()));
+        }
         return total.isEmpty() ? Map.of() : total;
+    }
+
+    private static void scanPositions(LevelChunkSection section, BitSet positions,
+                                      @Nullable Reference2IntLinkedOpenHashMap<BlockState> counts) {
+        if (section.getStates().bitsPerEntry() == 0) {
+            BlockState state = section.getBlockState(0, 0, 0);
+            if (RegistryCaches.BLOCK_AURA.containsKey(state.getBlock())) {
+                positions.set(0, SECTION_VOLUME);
+                if (counts != null) counts.put(state, SECTION_VOLUME);
+            }
+            return;
+        }
+        for (int cell = 0; cell < SECTION_VOLUME; cell++) {
+            BlockState state = section.getBlockState(cell & 15, cell >> 8, cell >> 4 & 15);
+            if (!RegistryCaches.BLOCK_AURA.containsKey(state.getBlock())) continue;
+            positions.set(cell);
+            if (counts != null) counts.addTo(state, 1);
+        }
     }
 
     @FunctionalInterface
@@ -93,31 +145,32 @@ public final class BlockAuraService {
         void accept(int x, int y, int z, List<Holder<BlockAura>> definitions);
     }
 
-    /**
-     * The positions the exact contribution still needs. They are read from the live section instead of the save,
-     * so they cannot go stale; they are visited rather than collected, so no position object is allocated.
-     */
     public static void visitSources(Level level, LevelChunk chunk, int sectionY, SourceVisitor visitor) {
+        if (registry(level.registryAccess()).size() == 0) return;
+        visitSources(chunk, chunk.getData(MxtAttachments.AURA_CHUNK), sectionY, visitor);
+    }
+
+    static void visitSources(LevelChunk chunk, AuraChunkAttachment attachment, int sectionY, SourceVisitor visitor) {
         int sectionIndex = sectionY - chunk.getMinSectionY();
-        if (registry(level.registryAccess()).size() == 0 || sectionIndex < 0 || sectionIndex >= chunk.getSectionsCount())
-            return;
+        if (sectionIndex < 0 || sectionIndex >= chunk.getSectionsCount()) return;
         LevelChunkSection section = chunk.getSection(sectionIndex);
-        if (section.hasOnlyAir() || !section.maybeHas(state -> RegistryCaches.BLOCK_AURA.containsKey(state.getBlock())))
-            return;
-        // A one-value section answers every cell with the same definitions, so only the positions are walked.
+        long version = RegistryCaches.blockAuraVersion();
+        BitSet positions = attachment.blockAuraPositions(sectionY, version);
+        if (positions == null) {
+            boolean hasSources = hasSources(section);
+            positions = new BitSet(hasSources ? SECTION_VOLUME : 0);
+            if (hasSources) scanPositions(section, positions, null);
+            attachment.setBlockAuraPositions(sectionY, version, positions);
+        }
+        if (positions.isEmpty()) return;
         List<Holder<BlockAura>> uniform = section.getStates().bitsPerEntry() == 0 ? definitions(section.getBlockState(0, 0, 0)) : List.of();
         int baseX = chunk.getPos().getMinBlockX();
         int baseY = SectionPos.sectionToBlockCoord(sectionY);
         int baseZ = chunk.getPos().getMinBlockZ();
-        // y outermost and x innermost matches the palette index (y << 8) | (z << 4) | x, so storage is read in
-        // order instead of with a stride of a whole y layer.
-        for (int y = 0; y < 16; y++) {
-            for (int z = 0; z < 16; z++) {
-                for (int x = 0; x < 16; x++) {
-                    List<Holder<BlockAura>> found = uniform.isEmpty() ? definitions(section.getBlockState(x, y, z)) : uniform;
-                    if (!found.isEmpty()) visitor.accept(baseX + x, baseY + y, baseZ + z, found);
-                }
-            }
+        for (int cell = positions.nextSetBit(0); cell >= 0; cell = positions.nextSetBit(cell + 1)) {
+            int x = cell & 15, y = cell >> 8, z = cell >> 4 & 15;
+            List<Holder<BlockAura>> found = uniform.isEmpty() ? definitions(section.getBlockState(x, y, z)) : uniform;
+            if (!found.isEmpty()) visitor.accept(baseX + x, baseY + y, baseZ + z, found);
         }
     }
 
@@ -134,14 +187,13 @@ public final class BlockAuraService {
         int baseZ = chunk.getPos().getMinBlockZ();
         for (int i = 0, highest = chunk.getHighestFilledSectionIndex(); i <= highest; i++) {
             LevelChunkSection section = chunk.getSection(i);
-            if (section.hasOnlyAir() || !section.maybeHas(state -> RegistryCaches.BLOCK_AURA.containsKey(state.getBlock())))
-                continue;
+            if (!hasSources(section)) continue;
             int baseY = SectionPos.sectionToBlockCoord(minSectionY + i);
             if (!sphereReaches(center, baseX, baseY, baseZ, radiusSquared)) continue;
             int sectionY = minSectionY + i;
             Map<Holder<Aura>, Double> totals = sections.computeIfAbsent(sectionY, ignored -> new LinkedHashMap<>());
             if (sphereCovers(center, baseX, baseY, baseZ, radiusSquared)) {
-                sectionAura(section).forEach((aura, value) -> totals.merge(aura, value.amount(), Double::sum));
+                collectAura(section, null).forEach((aura, value) -> totals.merge(aura, value.amount(), Double::sum));
                 continue;
             }
             List<Holder<BlockAura>> uniform = section.getStates().bitsPerEntry() == 0 ? definitions(section.getBlockState(0, 0, 0)) : List.of();

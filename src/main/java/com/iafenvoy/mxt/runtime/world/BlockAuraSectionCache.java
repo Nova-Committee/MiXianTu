@@ -9,8 +9,7 @@ import net.minecraft.core.Holder;
 import java.util.Map;
 
 /**
- * Persistent aggregate for one vertical chunk section. The per-block positions are not stored: the exact
- * contribution reads them from the live section instead.
+ * Persistent aggregate for one vertical chunk section. Source positions live in the chunk's runtime index.
  */
 public record BlockAuraSectionCache(Map<Holder<Aura>, AuraValue> aura) {
     public static final Codec<BlockAuraSectionCache> CODEC = RecordCodecBuilder.create(i -> i.group(

@@ -138,6 +138,7 @@ public final class AuraPool {
             @Override
             protected void revertToSnapshot(Double original) {
                 AuraPool.this.amount = original;
+                AuraQueryCache.invalidateResults(chunk.getLevel());
             }
 
             @Override
@@ -147,6 +148,7 @@ public final class AuraPool {
         };
         this.amountJournal.updateSnapshots(transaction);
         this.amount = next;
+        AuraQueryCache.invalidateResults(chunk.getLevel());
     }
 
     public void setMaximum(double maximum) {

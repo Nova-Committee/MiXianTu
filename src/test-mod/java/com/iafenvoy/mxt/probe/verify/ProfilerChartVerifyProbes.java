@@ -54,6 +54,14 @@ public final class ProfilerChartVerifyProbes {
         draw(reused, partial);
         draw(fresh, partial);
         expect(context, "a shorter window clears unused history", Arrays.equals(pixels(reused), pixels(fresh)), true);
+
+        BufferedImage scaled = new BufferedImage(Profiler.WINDOW_TICKS * 4, 32 * 4, BufferedImage.TYPE_INT_ARGB);
+        draw(scaled, peak);
+        int right = scaled.getWidth() - 1;
+        expect(context, "the last peak reaches the right edge at GUI scale 4", scaled.getRGB(right, 20), 0xFF436650);
+        draw(scaled, idle);
+        expect(context, "redraw clears the peak at the right edge", scaled.getRGB(right, 20), 0xFFF1E8D6);
+        expect(context, "the baseline reaches the bottom right", scaled.getRGB(right, scaled.getHeight() - 1), 0xFF756553);
     }
 
     private static List<LongList> rows(int count, long... row) {
@@ -87,7 +95,8 @@ public final class ProfilerChartVerifyProbes {
         Graphics2D graphics = image.createGraphics();
         try {
             graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            ProfilerChart.draw(graphics, window.producers().getFirst(), SaturnProfilerSources.COST, 4D,
+            ProfilerChart.draw(graphics, image.getWidth(), image.getHeight(),
+                    window.producers().getFirst(), SaturnProfilerSources.COST, 4D,
                     new AuiStyles.Palette(0xFF3A322A, 0xFF756553, 0xFFF1E8D6, 0xFFE8DDCA, 0xFF6B5848,
                             0xFF436650, 0xFFB88628, 0xFF9C2C2C, 0xFF7C6882));
         } finally {

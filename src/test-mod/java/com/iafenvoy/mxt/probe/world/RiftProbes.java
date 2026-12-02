@@ -137,6 +137,10 @@ public final class RiftProbes {
         c.check("front", Double.isFinite(mesh.contact(new AABB(.2, .2, -.1, .8, .8, .1), Vec3.ZERO)));
         c.check("cutout does not trigger", !Double.isFinite(mesh.contact(new AABB(1.8, 1.8, -.1, 2.2, 2.2, .1), Vec3.ZERO)));
         close(c, "swept time", mesh.contact(new AABB(.2, .2, -10, .8, .8, -9), new Vec3(0, 0, 20)), (9 - .025) / 20);
+        AABB reverseStart = new AABB(.2, .2, 9, .8, .8, 10);
+        close(c, "reverse swept time", mesh.contact(reverseStart, new Vec3(0, 0, -20)), (9 - .025) / 20);
+        c.expect("moving away", mesh.contact(reverseStart, new Vec3(0, 0, 1)), Double.POSITIVE_INFINITY);
+        c.expect("contact after the tick", mesh.contact(reverseStart, new Vec3(0, 0, -1)), Double.POSITIVE_INFINITY);
         RiftPlacement sloped = new RiftPlacement(Vec3.ZERO, new Vec3(1, 1, 1), new Vec3(1, 0, 0)).normalized().result().orElseThrow();
         RiftGeometry.Mesh diagonal = RiftGeometry.mesh(RiftShape.DEFAULT, sloped, RiftGeometry.triangulate(RiftShape.DEFAULT).result().orElseThrow());
         Vec3 inside = sloped.world(new RiftVertex(0, 1));

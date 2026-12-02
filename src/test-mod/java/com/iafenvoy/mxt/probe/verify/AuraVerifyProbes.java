@@ -13,15 +13,21 @@ import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.mxt.runtime.world.AuraZonePriorityProbe;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.codec.RegistryCodecs;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Re-checks the aura zone priority selection, the behaviour with no other observable entry point.
@@ -35,7 +41,36 @@ public final class AuraVerifyProbes {
 
     public static List<Probe> probes() {
         return List.of(Probe.of("verify/aura_priority", AuraVerifyProbes::auraPriority),
+                Probe.of("verify/aura_query_cache", AuraVerifyProbes::cacheWindow),
                 Probe.of("verify/external_api/aura_query_snapshot", AuraVerifyProbes::snapshot));
+    }
+
+    private static void cacheWindow(ProbeContext context) {
+        ServerLevel level = context.level();
+        BlockPos pos = context.playerSpot();
+        class BeforeMaintenance implements Consumer<LevelTickEvent.Post> {
+            private long tick = level.getGameTime();
+            private AuraResult previous = AuraService.getPositionAura(level, pos);
+            private int samples;
+
+            @Override
+            public void accept(LevelTickEvent.Post event) {
+                if (event.getLevel() != level || level.getGameTime() == this.tick) return;
+                this.tick = level.getGameTime();
+                AuraResult first = AuraService.getPositionAura(level, pos);
+                context.check("a new game tick discards the previous result", first != this.previous);
+                context.check("queries share a result before aura maintenance", first == AuraService.getPositionAura(level, pos));
+                this.previous = first;
+                this.samples++;
+            }
+        }
+        BeforeMaintenance listener = new BeforeMaintenance();
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, listener);
+        context.after(4L, () -> {
+            NeoForge.EVENT_BUS.unregister(listener);
+            context.check("observed at least two advancing world ticks", listener.samples >= 2);
+            context.done();
+        });
     }
 
     private static void snapshot(ProbeContext context) {

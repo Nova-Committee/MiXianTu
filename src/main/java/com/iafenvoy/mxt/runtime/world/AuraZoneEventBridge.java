@@ -69,8 +69,7 @@ public final class AuraZoneEventBridge {
         }
     }
 
-    // Runs at the very end of the level tick, after AuraChunkTicker has regenerated this tick's chunk stock, so
-    // every query made during the next tick sees one consistent snapshot.
+    // Synchronize the player view after chunk stock and visitor shares have been updated.
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLevelTick(Post event) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.AURA)) {

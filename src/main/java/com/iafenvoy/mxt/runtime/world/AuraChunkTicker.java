@@ -2,6 +2,7 @@ package com.iafenvoy.mxt.runtime.world;
 
 import com.google.common.collect.*;
 import com.iafenvoy.mxt.MiXianTu;
+import com.iafenvoy.mxt.attachment.AuraChunkAttachment;
 import com.iafenvoy.mxt.config.MxtServerConfig;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
@@ -156,6 +157,8 @@ public final class AuraChunkTicker {
     private static void forget(ServerLevel level, LevelChunk chunk) {
         LOADED.remove(level, chunk);
         PENDING.remove(level, chunk);
+        chunk.getExistingData(MxtAttachments.AURA_CHUNK).ifPresent(AuraChunkAttachment::clearBlockAuraPositions);
+        AuraQueryCache.invalidateResults(level);
         RefreshState refresh = REFRESH.get(level);
         if (refresh != null) {
             refresh.forget(chunk);
