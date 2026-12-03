@@ -11,7 +11,8 @@
   "client": [
     "AbstractContainerScreenAccessor",
     "BossHealthOverlayMixin",
-    "ClientInputAccessor"
+    "ClientInputAccessor",
+    "YsmMountPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -2,14 +2,20 @@ package com.iafenvoy.mxt.probe.artifact;
 
 import com.google.gson.JsonObject;
 import com.iafenvoy.mxt.api.MountVehicle;
+import com.iafenvoy.mxt.compat.ysm.YsmMountPose;
 import com.iafenvoy.mxt.data.ability.type.MountAbilityType;
 import com.iafenvoy.mxt.entity.FlyingSwordEntity;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
+import com.iafenvoy.mxt.registry.MxtEntityTypes;
 import com.iafenvoy.mxt.runtime.artifact.FlightService;
 import com.iafenvoy.mxt.testmod.ProbeMount;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.List;
 
@@ -23,7 +29,22 @@ public final class ArtifactMountProbes {
 
     public static List<Probe> probes() {
         return List.of(
-                Probe.of("artifact/mount/vehicle_contract", ArtifactMountProbes::vehicleContract));
+                Probe.of("artifact/mount/vehicle_contract", ArtifactMountProbes::vehicleContract),
+                Probe.of("artifact/mount/ysm_pose", ArtifactMountProbes::ysmPose));
+    }
+
+    private static void ysmPose(ProbeContext context) {
+        FlyingSwordEntity mount = new FlyingSwordEntity(MxtEntityTypes.FLYING_SWORD.get(), context.level());
+        mount.setVisual(new ItemStack(Items.IRON_SWORD));
+        context.check("sword fixture declares a standing mount", mount.mountDefinition().isPresent() && !mount.shouldRiderSit());
+        context.expect("YSM skips its seated clip for a standing mount", YsmMountPose.seatedVehicle(mount), null);
+        mount.setVisual(new ItemStack(Items.HEART_OF_THE_SEA));
+        context.check("skiff fixture declares a seated mount", mount.shouldRiderSit());
+        context.expect("YSM keeps seated flight mounts", YsmMountPose.seatedVehicle(mount), mount);
+        Entity pig = EntityType.PIG.create(context.level(), EntitySpawnReason.COMMAND);
+        context.check("ordinary vehicle fixture exists", pig != null);
+        context.expect("YSM keeps ordinary mounts", YsmMountPose.seatedVehicle(pig), pig);
+        context.expect("YSM keeps the unmounted case", YsmMountPose.seatedVehicle(null), null);
     }
 
     // The contract behind the field: the named type has to implement MountVehicle. The framework's own does, the
