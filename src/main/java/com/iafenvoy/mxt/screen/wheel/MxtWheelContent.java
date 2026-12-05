@@ -5,7 +5,7 @@ import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.quality.ItemQuality;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
 import com.iafenvoy.mxt.runtime.creature.ContractBells;
 import com.iafenvoy.mxt.runtime.item.QualityService;
@@ -40,7 +40,7 @@ public final class MxtWheelContent {
                 ContractBells.selection(player).map(selection -> selection.orders().stream()
                         .<WheelMenuEntry>map(ContractWheelEntry::new).toList()).orElse(List.of()));
         AbilityWheelTooltips.register(Identifier.fromNamespaceAndPath("mxt", "ability"), (player, ability, carrier, lines) -> {
-            AbilityAffinity affinity = RegistryCaches.ABILITY_AFFINITY.of(ability);
+            AbilityAffinity affinity = MxtRegistryCaches.ABILITY_AFFINITY.of(ability);
             if (affinity != null && !affinity.isEmpty())
                 lines.add(Component.translatable("wheel.mxt.tooltip.element", WheelTooltips.elements(affinity.elements())));
             if (WheelSources.sources(player, ability).stream().anyMatch(Sources::isGranted))

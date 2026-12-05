@@ -7,7 +7,7 @@ import com.iafenvoy.mxt.registry.MxtDataComponents;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtItems;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.saturn.data.AttributeEntry;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
@@ -111,7 +111,7 @@ public final class ItemBindingService {
     }
 
     public static Optional<WeaponBinding> weapon(Provider access, ItemStack stack) {
-        if (!RegistryCaches.WEAPON_BINDINGS.mayMatch(stack)) return Optional.empty();
+        if (!MxtRegistryCaches.WEAPON_BINDINGS.mayMatch(stack)) return Optional.empty();
         return ItemMatcher.find(MxtDatapackRegistries.holders(access, MxtResourceKeys.WEAPON_BINDING).map(Reference::value), stack);
     }
 
@@ -120,7 +120,7 @@ public final class ItemBindingService {
     public static PillResolution resolvePill(Provider access, ItemStack stack) {
         if (stack.isEmpty()) return PillResolution.none();
         PillComponent component = stack.get(MxtDataComponents.PILL);
-        Optional<Reference<PillBinding>> matched = RegistryCaches.PILL_BINDINGS.mayMatch(stack)
+        Optional<Reference<PillBinding>> matched = MxtRegistryCaches.PILL_BINDINGS.mayMatch(stack)
                 ? ItemMatcher.find(MxtDatapackRegistries.holders(access, MxtResourceKeys.PILL_BINDING), Reference::value, stack)
                 : Optional.empty();
         Holder<PillBinding> identity = matched.orElse(null);
@@ -138,7 +138,7 @@ public final class ItemBindingService {
     public static Optional<TechniqueBinding> technique(Provider access, ItemStack stack) {
         if (stack.isEmpty()) return Optional.empty();
         // A stack naming its own technique is answered by that technique, not by which table claims the item.
-        if (stack.get(MxtDataComponents.TECHNIQUE) == null && !RegistryCaches.TECHNIQUE_BINDINGS.mayMatch(stack))
+        if (stack.get(MxtDataComponents.TECHNIQUE) == null && !MxtRegistryCaches.TECHNIQUE_BINDINGS.mayMatch(stack))
             return Optional.empty();
         return technique(MxtDatapackRegistries.holders(access, MxtResourceKeys.TECHNIQUE_BINDING), stack);
     }
@@ -214,7 +214,7 @@ public final class ItemBindingService {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.ITEM)) {
             if (holder.level().isClientSide()) return;
             ItemStack stack = holder.getMainHandItem();
-            if (!RegistryCaches.WEAPON_BINDINGS.mayMatch(stack)) return;
+            if (!MxtRegistryCaches.WEAPON_BINDINGS.mayMatch(stack)) return;
             ResolvedBindings bindings = resolve(holder.level().registryAccess(), stack);
             if (!QualityService.canUse(holder, stack, bindings)) return;
             FormulaContext context = FormulaContext.of(holder);
@@ -226,7 +226,7 @@ public final class ItemBindingService {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.ITEM)) {
             if (holder.level().isClientSide()) return;
             ItemStack stack = holder.getMainHandItem();
-            if (!RegistryCaches.WEAPON_BINDINGS.mayMatch(stack)) return;
+            if (!MxtRegistryCaches.WEAPON_BINDINGS.mayMatch(stack)) return;
             ResolvedBindings bindings = resolve(holder.level().registryAccess(), stack);
             if (!QualityService.canUse(holder, stack, bindings)) return;
             FormulaContext context = FormulaContext.of(holder, Map.of(
@@ -241,7 +241,7 @@ public final class ItemBindingService {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.ITEM)) {
             if (holder.level().isClientSide()) return;
             ItemStack stack = holder.getMainHandItem();
-            if (!RegistryCaches.WEAPON_BINDINGS.mayMatch(stack)) return;
+            if (!MxtRegistryCaches.WEAPON_BINDINGS.mayMatch(stack)) return;
             ResolvedBindings bindings = resolve(holder.level().registryAccess(), stack);
             if (!QualityService.canUse(holder, stack, bindings)) return;
             FormulaContext context = FormulaContext.of(holder);
@@ -274,13 +274,13 @@ public final class ItemBindingService {
     // Public because it is one of the readings ItemElements takes when it asks what an item is made of; resolve()
     // wraps it for callers that want several binding kinds at once.
     public static Optional<ItemBinding> binding(Provider access, ItemStack stack) {
-        if (!RegistryCaches.ITEM_BINDINGS.mayMatch(stack)) return Optional.empty();
+        if (!MxtRegistryCaches.ITEM_BINDINGS.mayMatch(stack)) return Optional.empty();
         return ItemMatcher.find(MxtDatapackRegistries.holders(access, MxtResourceKeys.ITEM_BINDING).map(Reference::value), stack);
     }
 
     private static void refreshWeapon(LivingEntity entity, EquipmentSlot slot) {
         ItemStack stack = entity.getItemBySlot(slot);
-        if (!RegistryCaches.WEAPON_BINDINGS.mayMatch(stack)) return;
+        if (!MxtRegistryCaches.WEAPON_BINDINGS.mayMatch(stack)) return;
         ResolvedBindings bindings = resolve(entity.level().registryAccess(), stack);
         bindings.weapon().ifPresent(weapon -> {
             ItemAttributeModifiers baseline = baselineModifiers(stack, weapon);

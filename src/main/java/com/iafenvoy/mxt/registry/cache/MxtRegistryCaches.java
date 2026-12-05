@@ -1,7 +1,6 @@
 package com.iafenvoy.mxt.registry.cache;
 
 import com.iafenvoy.mxt.data.aura.Aura;
-import com.iafenvoy.mxt.data.aura.BlockAura;
 import com.iafenvoy.mxt.data.creature.CreatureProfile;
 import com.iafenvoy.mxt.data.cultivation.Element;
 import com.iafenvoy.mxt.data.cultivation.ElementReaction;
@@ -16,18 +15,12 @@ import com.iafenvoy.mxt.data.quality.ItemQuality;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.registry.RegistryPrecedence;
 import com.iafenvoy.saturn.data.resource.Resource;
-import com.iafenvoy.saturn.data.trigger.TriggerRule;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.registry.cache.*;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.chain.Chain;
-import com.iafenvoy.saturn.util.codec.RegistryCodecs;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
@@ -35,70 +28,36 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import java.util.*;
 
 @EventBusSubscriber
-public final class RegistryCaches {
-    public static final RealmChainCache REALM_CHAIN = new RealmChainCache().validateOrder(RealmStage::aura, Objects::equals)
-            .validateChain(ladder -> ladder.nodes().stream().map(node -> node.value().aura()).distinct().count() == 1);
-    public static final ChainCache<Progression> PROGRESSION_CHAIN = new ChainCache<>(MxtResourceKeys.PROGRESSION).callback(RegistryCaches::validateTechniqueLevels);
+public final class MxtRegistryCaches {
+    public static final RealmChainCache REALM_CHAIN = new RealmChainCache().validateOrder(RealmStage::aura, Objects::equals).validateChain(ladder -> ladder.nodes().stream().map(node -> node.value().aura()).distinct().count() == 1);
+    public static final ChainCache<Progression> PROGRESSION_CHAIN = new ChainCache<>(MxtResourceKeys.PROGRESSION).callback(MxtRegistryCaches::validateTechniqueLevels);
     // A ladder is allowed to name itself only once and inherit that name downwards, so two tiers on one line may
     // not write different names; the link check only catches the conflicting pair, and the whole-line rule below
     // is what actually keeps a misnamed ladder out of the index.
-    public static final ChainCache<ItemQuality> QUALITY_CHAIN = new ChainCache<>(MxtResourceKeys.ITEM_QUALITY)
-            .validateOrder(ItemQuality::quality, RegistryCaches::inheritsName)
-            .validateChain(RegistryCaches::oneLadderName);
-    public static final ReverseMappingListCache<Identifier, TriggerRule> TRIGGER_RULES_BY_SIGNAL = new ReverseMappingListCache<>(SaturnResourceKeys.TRIGGER, rule -> List.of(rule.value().trigger().signalType()));
-    private static final BlockAuraCache BLOCK_AURA_CACHE = new BlockAuraCache();
-    public static final ReverseMappingListCache<Block, BlockAura> BLOCK_AURA = BLOCK_AURA_CACHE;
+    public static final ChainCache<ItemQuality> QUALITY_CHAIN = new ChainCache<>(MxtResourceKeys.ITEM_QUALITY).validateOrder(ItemQuality::quality, MxtRegistryCaches::inheritsName).validateChain(MxtRegistryCaches::oneLadderName);
+    public static final BlockAuraCache BLOCK_AURA = new BlockAuraCache();
     public static final ReverseMappingCache<Holder<Resource>, Aura> RESOURCE_AURA = new ReverseMappingCache<>(MxtResourceKeys.AURA, aura -> aura.value().resource());
-    public static final FormulaNameCache<Resource> RESOURCE_NAMES = com.iafenvoy.saturn.registry.cache.RegistryCaches.RESOURCE_NAMES;
     public static final FormulaNameCache<Element> ELEMENT_NAMES = new FormulaNameCache<>(MxtResourceKeys.ELEMENT, "element");
-    public static final FormulaNameCache<Attribute> ATTRIBUTE_NAMES = com.iafenvoy.saturn.registry.cache.RegistryCaches.ATTRIBUTE_NAMES;
     public static final OrderCache<ElementReaction> ELEMENT_REACTION_ORDER = new OrderCache<>(MxtResourceKeys.ELEMENT_REACTION, Comparator.<Holder.Reference<ElementReaction>>comparingInt(h -> h.value().priority()).reversed().thenComparing(h -> h.key().identifier()));
-    public static final OrderCache<CreatureProfile> CREATURE_PROFILE_ORDER = new OrderCache<>(MxtResourceKeys.CREATURE_PROFILE,
-            RegistryPrecedence.order(CreatureProfile::priority));
+    public static final OrderCache<CreatureProfile> CREATURE_PROFILE_ORDER = new OrderCache<>(MxtResourceKeys.CREATURE_PROFILE, RegistryPrecedence.order(CreatureProfile::priority));
     public static final HeatSourceCache HEAT_SOURCE = new HeatSourceCache();
     public static final DamageElementsCache DAMAGE_ELEMENTS = new DamageElementsCache();
-    public static final AbilityAffinityCache ABILITY_AFFINITY = AbilityAffinityCache.of();
-    // Change is made greedily, so the set it is made from is checked when the pack loads.
-    public static final CurrencyChangeCache CURRENCY_CHANGE = CurrencyChangeCache.of();
+    public static final AbilityAffinityCache ABILITY_AFFINITY = new AbilityAffinityCache();
     // The four binding tables a stack may claim; each answers "could anything in here match" without a scan.
     public static final ItemMatcherCache<ItemBinding> ITEM_BINDINGS = new ItemMatcherCache<>(MxtResourceKeys.ITEM_BINDING);
     public static final ItemMatcherCache<WeaponBinding> WEAPON_BINDINGS = new ItemMatcherCache<>(MxtResourceKeys.WEAPON_BINDING);
     public static final ItemMatcherCache<PillBinding> PILL_BINDINGS = new ItemMatcherCache<>(MxtResourceKeys.PILL_BINDING);
     public static final ItemMatcherCache<TechniqueBinding> TECHNIQUE_BINDINGS = new ItemMatcherCache<>(MxtResourceKeys.TECHNIQUE_BINDING);
 
-    // Constructs every cache above into RegistryCache's rebuild list. That event only rebuilds what is already
-    // registered there, and nothing else touches this class before a world loads, so a run without this call leaves
-    // all of them empty for the whole session.
     public static void init() {
-    }
-
-    public static long blockAuraVersion() {
-        return BLOCK_AURA_CACHE.version;
+        // Change is made greedily, so the set it is made from is checked when the pack loads.
+        CurrencyChangeCache.of();
     }
 
     @SubscribeEvent
     public static void onIntegratedServerAboutToStart(ServerAboutToStartEvent event) {
         // Opening a singleplayer world fires a client logout after the initial tag load.
-        if (!event.getServer().isDedicatedServer()) BLOCK_AURA_CACHE.restore(event.getServer().registryAccess());
-    }
-
-    private static final class BlockAuraCache extends ReverseMappingListCache<Block, BlockAura> {
-        private volatile long version;
-
-        private BlockAuraCache() {
-            super(MxtResourceKeys.BLOCK_AURA,
-                    aura -> RegistryCodecs.resolve(aura.value().blocks(), BuiltInRegistries.BLOCK).map(Holder::value).toList());
-        }
-
-        private void restore(RegistryAccess access) {
-            this.rebuild(access);
-        }
-
-        @Override
-        protected void clear() {
-            super.clear();
-            this.version++;
-        }
+        if (!event.getServer().isDedicatedServer()) BLOCK_AURA.restore(event.getServer().registryAccess());
     }
 
     // One link of a ladder may leave the name out and inherit it from the tier below, so the rule only refuses a

@@ -12,7 +12,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MxtItemConditions {
     public static final DeferredRegister<MapCodec<? extends ItemCondition>> REGISTRY = DeferredRegister.create(SaturnRegistries.ITEM_CONDITION_TYPE, MiXianTu.MOD_ID);
 
-
     public static final DeferredHolder<MapCodec<? extends ItemCondition>, MapCodec<OwnedByItemCondition>> OWNED_BY = REGISTRY.register("owned_by", () -> OwnedByItemCondition.CODEC);
     public static final DeferredHolder<MapCodec<? extends ItemCondition>, MapCodec<ArtifactEnergyRangeItemCondition>> ENERGY_RANGE = REGISTRY.register("energy_range", () -> ArtifactEnergyRangeItemCondition.CODEC);
     public static final DeferredHolder<MapCodec<? extends ItemCondition>, MapCodec<SpiritStorageNotFullCondition>> SPIRIT_STORAGE_NOT_FULL = REGISTRY.register("spirit_storage_not_full", () -> SpiritStorageNotFullCondition.CODEC);

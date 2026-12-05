@@ -1,7 +1,7 @@
 package com.iafenvoy.mxt.data.condition.builtin.entity;
 
 import com.iafenvoy.mxt.data.progression.Progression;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.progression.ProgressionOwners;
 import com.iafenvoy.mxt.runtime.progression.ProgressionService;
 import com.iafenvoy.saturn.data.condition.EntityCondition;
@@ -45,7 +45,7 @@ public record ProgressionEntityCondition(Holder<Progression> level, CompareOpera
 
     // Both bounds come from the indexed chain, so a level of another chain satisfies neither.
     private boolean reached(Holder<Progression> current) {
-        return RegistryCaches.PROGRESSION_CHAIN.compare(this.comparison, current, this.level);
+        return MxtRegistryCaches.PROGRESSION_CHAIN.compare(this.comparison, current, this.level);
     }
 
     @Override

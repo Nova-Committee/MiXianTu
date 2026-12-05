@@ -10,7 +10,7 @@ import com.iafenvoy.mxt.event.CultivationBreakEvent.Post;
 import com.iafenvoy.mxt.event.CultivationBreakEvent.Pre;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtCriteriaTriggers;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.resulting.MessageFailure;
 import com.iafenvoy.mxt.runtime.resulting.failures.CultivationFailure;
@@ -151,7 +151,7 @@ public final class CultivationService {
             // The validated chain answers one rung at a time in either direction. Without one - no server, or
             // before a world is loaded - the realm's own next_realm answers instead; a chain the walk refused does
             // not, because advancing along a line nobody validated is what the refusal is about.
-            return RegistryCaches.REALM_CHAIN.next(current).orElse(null);
+            return MxtRegistryCaches.REALM_CHAIN.next(current).orElse(null);
         }
         return aura.value().firstRealm().filter(value -> Objects.equals(value.value().aura(), aura)).orElse(null);
     }
@@ -270,7 +270,7 @@ public final class CultivationService {
 
     // Administrative, validated through the server cache rather than by traversing the registry here.
     public static boolean setRealm(CultivationAttachment spirit, Holder<RealmStage> target) {
-        Holder<Aura> aura = RegistryCaches.REALM_CHAIN.chainOf(target).map(Chain::first).flatMap(RegistryCaches.REALM_CHAIN::getAuraByRealm).orElse(null);
+        Holder<Aura> aura = MxtRegistryCaches.REALM_CHAIN.chainOf(target).map(Chain::first).flatMap(MxtRegistryCaches.REALM_CHAIN::getAuraByRealm).orElse(null);
         if (aura == null) return false;
         spirit.setRealmStage(target);
         spirit.setCultivationProgress(aura, 0.0D);

@@ -15,7 +15,7 @@ import com.iafenvoy.mxt.data.quality.QualityRequirement;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.registry.*;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.item.QualityRequirements;
 import com.iafenvoy.mxt.runtime.item.QualityService;
 import com.iafenvoy.saturn.util.HolderHelper;
@@ -169,13 +169,13 @@ public final class QualityProbes {
                 "low_indexed=false top_indexed=false low_next=none");
         // A realm line that climbs from one aura into another is not one ladder either.
         leg(context, "domain_gate_realm_aura",
-                QualityLadders.cache().size() > 0 && RegistryCaches.REALM_CHAIN.chainOf(
+                QualityLadders.cache().size() > 0 && MxtRegistryCaches.REALM_CHAIN.chainOf(
                         context.require(MxtResourceKeys.REALM_STAGE, "cross_aura_low")).isEmpty()
-                        && RegistryCaches.REALM_CHAIN.chainOf(context.require(MxtResourceKeys.REALM_STAGE,
+                        && MxtRegistryCaches.REALM_CHAIN.chainOf(context.require(MxtResourceKeys.REALM_STAGE,
                         "cross_aura_high")).isEmpty(),
-                "low_indexed=" + RegistryCaches.REALM_CHAIN.chainOf(context.require(MxtResourceKeys.REALM_STAGE,
+                "low_indexed=" + MxtRegistryCaches.REALM_CHAIN.chainOf(context.require(MxtResourceKeys.REALM_STAGE,
                         "cross_aura_low")).isPresent()
-                        + " high_indexed=" + RegistryCaches.REALM_CHAIN.chainOf(context.require(MxtResourceKeys.REALM_STAGE,
+                        + " high_indexed=" + MxtRegistryCaches.REALM_CHAIN.chainOf(context.require(MxtResourceKeys.REALM_STAGE,
                         "cross_aura_high")).isPresent(),
                 "low_indexed=false high_indexed=false");
     }

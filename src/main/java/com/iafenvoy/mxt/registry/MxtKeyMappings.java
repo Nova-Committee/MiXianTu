@@ -1,7 +1,6 @@
 package com.iafenvoy.mxt.registry;
 
 import com.iafenvoy.mxt.MiXianTu;
-import com.iafenvoy.mxt.network.MxtServerKeys;
 import com.iafenvoy.mxt.screen.information.InformationPanelScreen;
 import com.iafenvoy.saturn.runtime.keybind.KeyMappingHolder;
 import com.mojang.blaze3d.platform.InputConstants;

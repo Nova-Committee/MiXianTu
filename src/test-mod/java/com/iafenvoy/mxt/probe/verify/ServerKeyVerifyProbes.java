@@ -1,6 +1,6 @@
 package com.iafenvoy.mxt.probe.verify;
 
-import com.iafenvoy.mxt.network.MxtServerKeys;
+import com.iafenvoy.mxt.registry.MxtServerKeys;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.registry.MxtAttachments;

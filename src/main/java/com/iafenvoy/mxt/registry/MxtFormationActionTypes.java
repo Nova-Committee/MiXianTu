@@ -25,7 +25,4 @@ public final class MxtFormationActionTypes {
     public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<ActivateFormationAction>> ACTIVATE = REGISTRY.register("activate", () -> ActivateFormationAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<TickFormationAction>> TICK = REGISTRY.register("tick", () -> TickFormationAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<InactivateFormationAction>> INACTIVATE = REGISTRY.register("inactivate", () -> InactivateFormationAction.CODEC);
-
-    private MxtFormationActionTypes() {
-    }
 }

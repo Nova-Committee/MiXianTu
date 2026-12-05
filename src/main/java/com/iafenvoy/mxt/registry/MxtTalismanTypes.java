@@ -16,7 +16,4 @@ public final class MxtTalismanTypes {
     public static final DeferredHolder<MapCodec<? extends TalismanType>, MapCodec<AreaTalismanType>> AREA = REGISTRY.register("area", () -> AreaTalismanType.CODEC);
     public static final DeferredHolder<MapCodec<? extends TalismanType>, MapCodec<CrosshairTalismanType>> CROSSHAIR = REGISTRY.register("crosshair", () -> CrosshairTalismanType.CODEC);
     public static final DeferredHolder<MapCodec<? extends TalismanType>, MapCodec<ThrownTalismanType>> THROWN = REGISTRY.register("thrown", () -> ThrownTalismanType.CODEC);
-
-    private MxtTalismanTypes() {
-    }
 }

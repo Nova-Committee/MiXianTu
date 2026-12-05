@@ -3,7 +3,7 @@ package com.iafenvoy.mxt.util.formula;
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.registry.MxtAttachments;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationRanks;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationService;
 import com.iafenvoy.saturn.data.resource.Resource;
@@ -33,7 +33,7 @@ public final class RealmVariable implements FormulaVariable {
         Holder<Resource> resource = context.resource();
         if (resource == null || !(context.caster() instanceof LivingEntity caster)) return Double.NaN;
         CultivationAttachment spirit = caster.getData(MxtAttachments.CULTIVATION);
-        Holder<Aura> aura = RegistryCaches.RESOURCE_AURA.get(resource).orElse(null);
+        Holder<Aura> aura = MxtRegistryCaches.RESOURCE_AURA.get(resource).orElse(null);
         if (key.equals("minor_stage"))
             return aura == null ? Double.NaN : CultivationService.minorStage(aura, spirit, context);
         int rank = aura == null ? -1 : CultivationRanks.realmRank(spirit, aura);

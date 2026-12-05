@@ -1,6 +1,6 @@
 package com.iafenvoy.mxt.data.resource.builtin;
 
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.data.resource.ResourceValueProvider;
@@ -15,7 +15,7 @@ public enum RegenResourceValueProvider implements ResourceValueProvider {
 
     @Override
     public double resolve(ResourceHolderAttachment holder, Holder<Resource> resource, FormulaContext context) {
-        return RegistryCaches.RESOURCE_AURA.get(resource).map(Holder::value).map(aura -> aura.regen().evaluate(context)).orElse(0.0D);
+        return MxtRegistryCaches.RESOURCE_AURA.get(resource).map(Holder::value).map(aura -> aura.regen().evaluate(context)).orElse(0.0D);
     }
 
     @Override

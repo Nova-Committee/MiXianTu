@@ -14,7 +14,7 @@ import com.iafenvoy.mxt.registry.MxtCreativeModeTabs;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtItems;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.alchemy.AlchemyHeatService;
 import com.iafenvoy.mxt.runtime.talisman.BrushPigmentService;
 import com.mojang.serialization.JsonOps;
@@ -136,8 +136,8 @@ public final class WorkstationBoundaryProbes {
         BlockPos pos = context.at(8, 1, 8);
         BlockState previous = level.getBlockState(pos);
         try {
-            HeatSource tagged = RegistryCaches.HEAT_SOURCE.get(Blocks.REDSTONE_BLOCK);
-            HeatSource override = RegistryCaches.HEAT_SOURCE.get(Blocks.LAPIS_BLOCK);
+            HeatSource tagged = MxtRegistryCaches.HEAT_SOURCE.get(Blocks.REDSTONE_BLOCK);
+            HeatSource override = MxtRegistryCaches.HEAT_SOURCE.get(Blocks.LAPIS_BLOCK);
             assert tagged != null;
             assert override != null;
             context.expect("tag claim cached", tagged.maxTemperature(), 150.0D);

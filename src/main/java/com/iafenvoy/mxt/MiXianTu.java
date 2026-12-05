@@ -5,9 +5,9 @@ import com.iafenvoy.jupiter.ServerConfigManager.PermissionChecker;
 import com.iafenvoy.mxt.compat.CuriosIntegration;
 import com.iafenvoy.mxt.config.MxtServerConfig;
 import com.iafenvoy.mxt.data.PickerCategories;
-import com.iafenvoy.mxt.network.MxtServerKeys;
+import com.iafenvoy.mxt.registry.MxtServerKeys;
 import com.iafenvoy.mxt.registry.*;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.MxtAbilityHooks;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.wheel.MxtWheelSources;
@@ -84,7 +84,7 @@ public final class MiXianTu {
 
     @SubscribeEvent
     public static void onInit(FMLCommonSetupEvent event) {
-        RegistryCaches.init();
+        MxtRegistryCaches.init();
         CuriosIntegration.registerPredicates();
         PickerCategories.register();
     }

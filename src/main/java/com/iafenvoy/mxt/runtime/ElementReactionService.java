@@ -4,7 +4,7 @@ import com.iafenvoy.mxt.attachment.ElementAttachment;
 import com.iafenvoy.mxt.data.cultivation.Element;
 import com.iafenvoy.mxt.data.cultivation.ElementReaction;
 import com.iafenvoy.mxt.registry.MxtAttachments;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
 import com.iafenvoy.saturn.util.MiscUtil;
@@ -93,7 +93,7 @@ public final class ElementReactionService {
     public static Holder<ElementReaction> match(Entity entity, FormulaContext context) {
         ElementAttachment attachment = entity.getExistingData(MxtAttachments.ELEMENT_ATTACHMENT).orElse(null);
         if (attachment == null || attachment.isEmpty()) return null;
-        return RegistryCaches.ELEMENT_REACTION_ORDER.stream()
+        return MxtRegistryCaches.ELEMENT_REACTION_ORDER.stream()
                 .filter(holder -> satisfied(holder.value(), attachment, entity, context))
                 .findFirst().orElse(null);
     }

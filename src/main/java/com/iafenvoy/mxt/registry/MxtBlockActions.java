@@ -12,6 +12,5 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MxtBlockActions {
     public static final DeferredRegister<MapCodec<? extends BlockAction>> REGISTRY = DeferredRegister.create(SaturnRegistries.BLOCK_ACTION_TYPE, MiXianTu.MOD_ID);
 
-
     public static final DeferredHolder<MapCodec<? extends BlockAction>, MapCodec<ChangeAuraBlockAction>> CHANGE_AURA = REGISTRY.register("change_aura", () -> ChangeAuraBlockAction.CODEC);
 }

@@ -2,7 +2,7 @@ package com.iafenvoy.mxt.runtime.alchemy;
 
 import com.iafenvoy.mxt.api.AlchemyHeatSource;
 import com.iafenvoy.mxt.data.alchemy.HeatSource;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.saturn.util.MiscUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -46,6 +46,6 @@ public final class AlchemyHeatService {
     }
 
     private static @Nullable HeatSource find(Block block) {
-        return RegistryCaches.HEAT_SOURCE.get(block);
+        return MxtRegistryCaches.HEAT_SOURCE.get(block);
     }
 }

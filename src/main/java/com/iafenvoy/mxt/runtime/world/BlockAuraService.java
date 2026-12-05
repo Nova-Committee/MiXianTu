@@ -6,7 +6,7 @@ import com.iafenvoy.mxt.data.aura.AuraValue;
 import com.iafenvoy.mxt.data.aura.BlockAura;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
@@ -69,7 +69,7 @@ public final class BlockAuraService {
                 positions = new BitSet(SECTION_VOLUME);
                 aura = collectAura(section, positions);
             }
-            attachment.setBlockAuraPositions(sectionY, RegistryCaches.blockAuraVersion(), positions);
+            attachment.setBlockAuraPositions(sectionY, MxtRegistryCaches.BLOCK_AURA.getVersion(), positions);
             if (!aura.isEmpty() || !attachment.sectionAura(sectionY).isEmpty())
                 AuraQueryCache.invalidateResults(chunk.getLevel());
             attachment.setSectionAura(sectionY, aura);
@@ -80,11 +80,11 @@ public final class BlockAuraService {
     public static void updateSourcePosition(LevelChunk chunk, BlockPos pos, BlockState previous, BlockState current) {
         if (previous.getBlock() == current.getBlock() || !(chunk.getLevel() instanceof ServerLevel level)) return;
         if (!level.getServer().isSameThread()) return;
-        boolean source = RegistryCaches.BLOCK_AURA.containsKey(current.getBlock());
-        if (!source && !RegistryCaches.BLOCK_AURA.containsKey(previous.getBlock())) return;
+        boolean source = MxtRegistryCaches.BLOCK_AURA.containsKey(current.getBlock());
+        if (!source && !MxtRegistryCaches.BLOCK_AURA.containsKey(previous.getBlock())) return;
         AuraChunkAttachment attachment = chunk.getExistingData(MxtAttachments.AURA_CHUNK).orElse(null);
         if (attachment == null) return;
-        BitSet positions = attachment.blockAuraPositions(SectionPos.blockToSectionCoord(pos.getY()), RegistryCaches.blockAuraVersion());
+        BitSet positions = attachment.blockAuraPositions(SectionPos.blockToSectionCoord(pos.getY()), MxtRegistryCaches.BLOCK_AURA.getVersion());
         if (positions != null) positions.set((pos.getY() & 15) << 8 | (pos.getZ() & 15) << 4 | pos.getX() & 15, source);
         AuraQueryCache.invalidateResults(level);
     }
@@ -104,7 +104,7 @@ public final class BlockAuraService {
     }
 
     private static boolean hasSources(LevelChunkSection section) {
-        return !section.hasOnlyAir() && section.maybeHas(state -> RegistryCaches.BLOCK_AURA.containsKey(state.getBlock()));
+        return !section.hasOnlyAir() && section.maybeHas(state -> MxtRegistryCaches.BLOCK_AURA.containsKey(state.getBlock()));
     }
 
     private static Map<Holder<Aura>, AuraValue> collectAura(LevelChunkSection section, @Nullable BitSet positions) {
@@ -126,7 +126,7 @@ public final class BlockAuraService {
                                       @Nullable Reference2IntLinkedOpenHashMap<BlockState> counts) {
         if (section.getStates().bitsPerEntry() == 0) {
             BlockState state = section.getBlockState(0, 0, 0);
-            if (RegistryCaches.BLOCK_AURA.containsKey(state.getBlock())) {
+            if (MxtRegistryCaches.BLOCK_AURA.containsKey(state.getBlock())) {
                 positions.set(0, SECTION_VOLUME);
                 if (counts != null) counts.put(state, SECTION_VOLUME);
             }
@@ -134,7 +134,7 @@ public final class BlockAuraService {
         }
         for (int cell = 0; cell < SECTION_VOLUME; cell++) {
             BlockState state = section.getBlockState(cell & 15, cell >> 8, cell >> 4 & 15);
-            if (!RegistryCaches.BLOCK_AURA.containsKey(state.getBlock())) continue;
+            if (!MxtRegistryCaches.BLOCK_AURA.containsKey(state.getBlock())) continue;
             positions.set(cell);
             if (counts != null) counts.addTo(state, 1);
         }
@@ -154,7 +154,7 @@ public final class BlockAuraService {
         int sectionIndex = sectionY - chunk.getMinSectionY();
         if (sectionIndex < 0 || sectionIndex >= chunk.getSectionsCount()) return;
         LevelChunkSection section = chunk.getSection(sectionIndex);
-        long version = RegistryCaches.blockAuraVersion();
+        long version = MxtRegistryCaches.BLOCK_AURA.getVersion();
         BitSet positions = attachment.blockAuraPositions(sectionY, version);
         if (positions == null) {
             boolean hasSources = hasSources(section);
@@ -239,7 +239,7 @@ public final class BlockAuraService {
     }
 
     private static List<Holder<BlockAura>> definitions(BlockState state) {
-        return RegistryCaches.BLOCK_AURA.get(state.getBlock());
+        return MxtRegistryCaches.BLOCK_AURA.get(state.getBlock());
     }
 
     private static Registry<BlockAura> registry(RegistryAccess access) {

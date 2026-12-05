@@ -130,7 +130,7 @@
 - **垂直上限**：`getHighestFilledSectionIndex()` 以上的段直接跳过。实际地表的阵法，上半球往往整段是空气，真实数字会明显低于表里；两种形状同样受益。
 - **区块枚举范围**：方形 chunk 环对两者相同，不计入差异。
 - **完整段也不是免费**：调色板 `count()` 一次 O(调色板项)，本目录只给段数，不给加权成本。
-- **每格还有一次哈希查表**（`RegistryCaches.BLOCK_AURA`），两形状常数因子相同。
+- **每格还有一次哈希查表**（`MxtRegistryCaches.BLOCK_AURA`），两形状常数因子相同。
 - **`drawsEnvironment` 打开时的额外一段**：阵心所在整段的解析环境灵气（`AuraDistributionService.ambientSupply`）与 `radius` 无关，两种形状一样多一段，不参与比较。
 
 ## 复现

@@ -3,7 +3,7 @@ package com.iafenvoy.mxt.runtime.damage;
 import com.iafenvoy.mxt.data.cultivation.DamageTypeClaim;
 import com.iafenvoy.mxt.data.cultivation.Element;
 import com.iafenvoy.mxt.registry.cache.DamageElementsCache;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.cultivation.Elements;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.mojang.datafixers.util.Either;
@@ -33,7 +33,7 @@ public final class DamageElements {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static Set<Holder<Element>> of(Holder<DamageType> type) {
-        return RegistryCaches.DAMAGE_ELEMENTS.get().get(type).stream().map(DamageElementsCache.Claim::element).collect(Collectors.toSet());
+        return MxtRegistryCaches.DAMAGE_ELEMENTS.get().get(type).stream().map(DamageElementsCache.Claim::element).collect(Collectors.toSet());
     }
 
     // The single rule the pipeline and the damage condition both read, so a condition can never disagree with
@@ -45,13 +45,13 @@ public final class DamageElements {
     // strike(...) with the origin and the amounts kept: the reduction step wants the elements, the buildup step
     // also wants how much of each this kind of hit leaves.
     public static Strike reading(Optional<Holder<DamageType>> type, @Nullable Entity attacker) {
-        List<DamageElementsCache.Claim> claimed = type.map(t -> RegistryCaches.DAMAGE_ELEMENTS.get().get(t)).orElse(List.of());
+        List<DamageElementsCache.Claim> claimed = type.map(t -> MxtRegistryCaches.DAMAGE_ELEMENTS.get().get(t)).orElse(List.of());
         return claimed.isEmpty() ? roots(attacker) : of(claimed);
     }
 
     // What the reduction and attachment steps of the incoming event read.
     public static Strike reading(DamageSource source, HolderLookup.Provider provider) {
-        List<DamageElementsCache.Claim> claimed = RegistryCaches.DAMAGE_ELEMENTS.get().get(source.typeHolder());
+        List<DamageElementsCache.Claim> claimed = MxtRegistryCaches.DAMAGE_ELEMENTS.get().get(source.typeHolder());
         if (!claimed.isEmpty()) return of(claimed);
         return roots(source.getEntity());
     }

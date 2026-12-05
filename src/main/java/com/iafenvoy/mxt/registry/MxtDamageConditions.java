@@ -12,6 +12,5 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MxtDamageConditions {
     public static final DeferredRegister<MapCodec<? extends DamageCondition>> REGISTRY = DeferredRegister.create(SaturnRegistries.DAMAGE_CONDITION_TYPE, MiXianTu.MOD_ID);
 
-
     public static final DeferredHolder<MapCodec<? extends DamageCondition>, MapCodec<ElementDamageCondition>> ELEMENT = REGISTRY.register("element", () -> ElementDamageCondition.CODEC);
 }

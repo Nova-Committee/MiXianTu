@@ -4,7 +4,7 @@ import com.iafenvoy.mxt.attachment.CreatureSpiritAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.creature.CreatureProfile;
 import com.iafenvoy.mxt.registry.MxtAttachments;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.world.AuraResult;
 import com.iafenvoy.mxt.runtime.world.AuraService;
@@ -60,7 +60,7 @@ public final class CreatureProfileService {
     private static @Nullable Selection select(ServerLevel level, Mob creature, @Nullable Consumer<Rejection> rejected) {
         FormulaContext context = null;
         AuraResult aura = null;
-        for (Holder<CreatureProfile> candidate : RegistryCaches.CREATURE_PROFILE_ORDER.get()) {
+        for (Holder<CreatureProfile> candidate : MxtRegistryCaches.CREATURE_PROFILE_ORDER.get()) {
             CreatureProfile profile = candidate.value();
             if (!RegistryCodecs.matches(profile.entities(), BuiltInRegistries.ENTITY_TYPE, creature.getType()))
                 continue;

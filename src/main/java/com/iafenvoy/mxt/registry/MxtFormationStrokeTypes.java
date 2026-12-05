@@ -16,7 +16,4 @@ public final class MxtFormationStrokeTypes {
 
     public static final DeferredHolder<MapCodec<? extends FormationStroke>, MapCodec<FormationStroke.Circle>> CIRCLE = REGISTRY.register("circle", () -> FormationStroke.Circle.CODEC);
     public static final DeferredHolder<MapCodec<? extends FormationStroke>, MapCodec<FormationStroke.Polyline>> POLYLINE = REGISTRY.register("polyline", () -> FormationStroke.Polyline.CODEC);
-
-    private MxtFormationStrokeTypes() {
-    }
 }

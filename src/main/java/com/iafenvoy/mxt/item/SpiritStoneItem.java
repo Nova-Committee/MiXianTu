@@ -88,8 +88,12 @@ public class SpiritStoneItem extends Item implements UseItemAuraAccess {
     }
 
     public static void setStoredPerItem(ItemStack stack, Holder<Aura> aura, double stored) {
-        SpiritStorageComponent storage = stored == 0.0D ? SpiritStorageComponent.EMPTY_PER_ITEM
-                : SpiritStorageComponent.EMPTY_PER_ITEM.with(aura, stored);
+        SpiritStorageComponent storage = stored == 0.0D ? SpiritStorageComponent.EMPTY_PER_ITEM : SpiritStorageComponent.EMPTY_PER_ITEM.with(aura, stored);
         stack.set(MxtDataComponents.SPIRIT_STORAGE, storage);
+    }
+
+    public static ItemStack setEmpty(ItemStack stack){
+        stack.set(MxtDataComponents.SPIRIT_STORAGE, SpiritStorageComponent.EMPTY_PER_ITEM);
+        return stack;
     }
 }

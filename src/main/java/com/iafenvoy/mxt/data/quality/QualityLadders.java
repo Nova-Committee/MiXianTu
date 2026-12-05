@@ -1,6 +1,6 @@
 package com.iafenvoy.mxt.data.quality;
 
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.saturn.registry.cache.ChainCache;
 import com.iafenvoy.saturn.util.chain.Chain;
 import net.minecraft.core.Holder;
@@ -29,7 +29,7 @@ public final class QualityLadders {
      * DatapackCache keeps; the fallback answers before a tag update has built one, and reads empty with no registry.
      */
     public static ChainCache<ItemQuality> cache() {
-        return RegistryCaches.QUALITY_CHAIN;
+        return MxtRegistryCaches.QUALITY_CHAIN;
     }
 
     /**

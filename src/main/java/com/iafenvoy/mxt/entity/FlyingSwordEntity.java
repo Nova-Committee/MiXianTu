@@ -3,7 +3,7 @@ package com.iafenvoy.mxt.entity;
 import com.iafenvoy.mxt.api.MountVehicle;
 import com.iafenvoy.mxt.config.MxtServerConfig;
 import com.iafenvoy.mxt.data.ability.type.MountAbilityType;
-import com.iafenvoy.mxt.network.MxtServerKeys;
+import com.iafenvoy.mxt.registry.MxtServerKeys;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
 import com.iafenvoy.saturn.profiling.ProfilerScope;

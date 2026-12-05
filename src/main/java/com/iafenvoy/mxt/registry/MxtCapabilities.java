@@ -33,9 +33,6 @@ public final class MxtCapabilities {
     public static final BlockCapability<AuraHandler, @Nullable BlockContext> BLOCK_AURA = BlockCapability.create(AURA_HANDLER, AuraHandler.class, BlockContext.class);
     public static final ItemCapability<AuraHandler, ItemContext> ITEM_AURA = ItemCapability.create(AURA_HANDLER, AuraHandler.class, ItemContext.class);
 
-    private MxtCapabilities() {
-    }
-
     @SubscribeEvent
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(BLOCK_AURA, MxtBlockEntities.SPIRIT_CRAFTING_TABLE.get(), (table, _) -> table);

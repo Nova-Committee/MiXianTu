@@ -20,10 +20,6 @@ import java.util.List;
 public final class AbilityAffinityCache extends RegistryCache<AbilityAffinityCache> {
     private volatile List<AbilityAffinity> entries = List.of();
 
-    public static AbilityAffinityCache of() {
-        return new AbilityAffinityCache();
-    }
-
     @Override
     protected void build(RegistryAccess access) {
         this.entries = MxtDatapackRegistries.holders(access, MxtResourceKeys.ABILITY_AFFINITY)

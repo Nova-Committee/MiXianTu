@@ -13,7 +13,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MxtEntityActions {
     public static final DeferredRegister<MapCodec<? extends EntityAction>> REGISTRY = DeferredRegister.create(SaturnRegistries.ENTITY_ACTION_TYPE, MiXianTu.MOD_ID);
 
-
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<DamageAction>> DAMAGE = REGISTRY.register("damage", () -> DamageAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<GrantSpiritRootAction>> GRANT_SPIRIT_ROOT = REGISTRY.register("grant_spirit_root", () -> GrantSpiritRootAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<AttachElementAction>> ATTACH_ELEMENT = REGISTRY.register("attach_element", () -> AttachElementAction.CODEC);

@@ -12,7 +12,7 @@ import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtBlocks;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.world.AuraChunkTicker;
 import com.iafenvoy.mxt.runtime.world.AuraPool;
 import com.iafenvoy.mxt.runtime.world.AuraVisitorIndex;
@@ -71,7 +71,7 @@ public final class BlockAuraRefreshVerifyProbes {
             section.setBlockState(9, 7, 15, stone);
             AuraChunkTicker.onChunkLoad(new ChunkEvent.Load(chunk, false));
             AuraChunkAttachment attachment = chunk.getData(MxtAttachments.AURA_CHUNK);
-            long version = RegistryCaches.blockAuraVersion();
+            long version = MxtRegistryCaches.BLOCK_AURA.getVersion();
             BitSet loaded = attachment.blockAuraPositions(sectionY, version);
             context.check("load eagerly indexes the sole source", loaded != null && loaded.cardinality() == 1);
             BlockPos original = new BlockPos(x + 2, y, z + 3);

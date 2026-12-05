@@ -5,7 +5,7 @@ import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.resourcebar.builtin.context.ActualConcentrationContext;
 import com.iafenvoy.mxt.data.resourcebar.builtin.context.EnvironmentConcentrationContext;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.world.AuraPool;
 import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.saturn.data.resource.Resource;
@@ -147,7 +147,7 @@ public final class ResourceCommand {
                                                   ResourceBarContext context) {
         // A bar is declared on a value, but the two concentration sources are aura pools: the value names the
         // aura it carries, and a value that carries none has no concentration to report.
-        Holder<Aura> aura = RegistryCaches.RESOURCE_AURA.get(resource).orElse(null);
+        Holder<Aura> aura = MxtRegistryCaches.RESOURCE_AURA.get(resource).orElse(null);
         if (context == ActualConcentrationContext.INSTANCE) {
             if (aura == null) return Optional.empty();
             AuraPool pool = AuraService.getPositionAura(player.level(), player.blockPosition()).pool(aura);

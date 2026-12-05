@@ -12,7 +12,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MxtEntityConditions {
     public static final DeferredRegister<MapCodec<? extends EntityCondition>> REGISTRY = DeferredRegister.create(SaturnRegistries.ENTITY_CONDITION_TYPE, MiXianTu.MOD_ID);
 
-
     public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<HasCurseEntityCondition>> HAS_CURSE = REGISTRY.register("has_curse", () -> HasCurseEntityCondition.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<HasSpiritRootEntityCondition>> HAS_SPIRIT_ROOT = REGISTRY.register("has_spirit_root", () -> HasSpiritRootEntityCondition.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<HasElementEntityCondition>> HAS_ELEMENT = REGISTRY.register("has_element", () -> HasElementEntityCondition.CODEC);

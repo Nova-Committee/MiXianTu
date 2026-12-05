@@ -18,7 +18,4 @@ public final class MxtDataStorages {
     public static final DeferredRegister<MapCodec<? extends DataStorage>> REGISTRY = DeferredRegister.create(SaturnRegistries.DATA_STORAGE_TYPE, MiXianTu.MOD_ID);
 
     public static final DeferredHolder<MapCodec<? extends DataStorage>, MapCodec<AuraPulse>> AURA_PULSE = REGISTRY.register("aura_pulse", () -> AuraPulse.CODEC);
-
-    private MxtDataStorages() {
-    }
 }

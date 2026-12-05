@@ -13,7 +13,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MxtItemActions {
     public static final DeferredRegister<MapCodec<? extends ItemAction>> REGISTRY = DeferredRegister.create(SaturnRegistries.ITEM_ACTION_TYPE, MiXianTu.MOD_ID);
 
-
     public static final DeferredHolder<MapCodec<? extends ItemAction>, MapCodec<ChargeArtifactItemAction>> CHARGE_ARTIFACT = REGISTRY.register("charge_artifact", () -> ChargeArtifactItemAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends ItemAction>, MapCodec<AddAbilityAction>> ADD_ABILITY = REGISTRY.register("add_ability", () -> AddAbilityAction.CODEC);
 }

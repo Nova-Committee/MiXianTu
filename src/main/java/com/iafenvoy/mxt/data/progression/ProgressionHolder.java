@@ -1,6 +1,6 @@
 package com.iafenvoy.mxt.data.progression;
 
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.saturn.registry.cache.ChainCache;
 import com.iafenvoy.saturn.util.AbstractChangeTrackable;
 import com.iafenvoy.saturn.util.chain.Chain;
@@ -155,7 +155,7 @@ public final class ProgressionHolder<T extends ProgressionOwner> extends Abstrac
     }
 
     private ChainCache<Progression> chains() {
-        return RegistryCaches.PROGRESSION_CHAIN;
+        return MxtRegistryCaches.PROGRESSION_CHAIN;
     }
 
     // An optional field is written by comparing the value to the default it was given, so an empty holder has to

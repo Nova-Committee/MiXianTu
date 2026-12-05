@@ -5,7 +5,7 @@ import com.iafenvoy.mxt.data.progression.Progression;
 import com.iafenvoy.mxt.data.progression.ProgressionConfig;
 import com.iafenvoy.mxt.data.progression.ProgressionOwner;
 import com.iafenvoy.mxt.data.trigger.MxtTriggerSignals;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.condition.AlwaysCondition;
@@ -34,7 +34,7 @@ import java.util.Optional;
  * The owner-agnostic half of every progression: where a holder stands, what the next level is, what each level grants
  * and whether it may be entered. Which owners a body holds, when it advances and what happens then belong to the
  * owning module. Every question is asked of an {@link ProgressionOwners.Owner}, so it reaches the holder of that owner's
- * own sort and never another sort's records. Ordering comes from {@link RegistryCaches}.
+ * own sort and never another sort's records. Ordering comes from {@link MxtRegistryCaches}.
  */
 public final class ProgressionService {
     private ProgressionService() {
@@ -108,7 +108,7 @@ public final class ProgressionService {
     public static List<Holder<Ability>> grantedAbilities(ProgressionOwner owner, Holder<Progression> current, Provider access) {
         if (current == null) return List.of();
         return owner.levels().entrySet().stream()
-                .filter(entry -> RegistryCaches.PROGRESSION_CHAIN.compare(CompareOperation.GREATER_THAN_OR_EQUAL, current, entry.getKey()))
+                .filter(entry -> MxtRegistryCaches.PROGRESSION_CHAIN.compare(CompareOperation.GREATER_THAN_OR_EQUAL, current, entry.getKey()))
                 .flatMap(entry -> RegistryCodecs.resolve(entry.getValue().abilities(), access, SaturnResourceKeys.ABILITY))
                 .distinct()
                 .toList();
@@ -121,7 +121,7 @@ public final class ProgressionService {
                                   Holder<Progression> reached) {
         FormulaContext formula = FormulaContext.of(entity);
         definition.config(reached).ifPresent(config -> config.action().execute(entity, formula));
-        int rank = RegistryCaches.PROGRESSION_CHAIN.rankOf(reached).orElse(0);
+        int rank = MxtRegistryCaches.PROGRESSION_CHAIN.rankOf(reached).orElse(0);
         TriggerContext triggerContext = new TriggerContext().actor(entity).level(entity.level()).formula(formula.with("level", rank));
         triggerContext.set("owner", owner.toString());
         triggerContext.set("level", (double) rank);

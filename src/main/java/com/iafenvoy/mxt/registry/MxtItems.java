@@ -17,7 +17,6 @@ import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredRegister.Items;
 
 import java.util.List;
 import java.util.function.Function;
@@ -25,11 +24,8 @@ import java.util.function.Supplier;
 
 @SuppressWarnings("unused")
 public final class MxtItems {
-    public static final Items REGISTRY = DeferredRegister.createItems(MiXianTu.MOD_ID);
+    public static final DeferredRegister.Items REGISTRY = DeferredRegister.createItems(MiXianTu.MOD_ID);
 
-    // Declaration order is the creative tab order: the tab walks the registry entries, which are handed back in
-    // registration order. Keep the list grouped the way the tab should read. Block items follow all of these (they
-    // are registered from MxtBlocks, which is initialised after this class) and then the drained spirit stones.
     // Currency
     public static final DeferredItem<Item> COPPER_COIN = register("copper_coin", Item::new);
     public static final DeferredItem<Item> IRON_COIN = register("iron_coin", Item::new);
@@ -55,8 +51,7 @@ public final class MxtItems {
     public static final DeferredItem<Item> JADE_SLIP = register("jade_slip", JadeSlipItem::new);
     // Containers and tools
     public static final DeferredItem<Item> SPIRIT_RING = register("spirit_ring", Item::new);
-    public static final DeferredItem<SpiritStoneBagItem> SPIRIT_STONE_BAG = register("spirit_stone_bag",
-            properties -> new SpiritStoneBagItem(properties.stacksTo(1).component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)));
+    public static final DeferredItem<SpiritStoneBagItem> SPIRIT_STONE_BAG = register("spirit_stone_bag", properties -> new SpiritStoneBagItem(properties.stacksTo(1).component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)));
     public static final DeferredItem<SpiritVesselItem> SPIRIT_VESSEL = register("spirit_vessel", properties -> new SpiritVesselItem(properties.stacksTo(1).component(MxtDataComponents.RESOURCE_CONTAINER, ResourceContainerComponent.EMPTY)));
     public static final DeferredItem<IdentificationMirrorItem> IDENTIFICATION_MIRROR = register("identification_mirror", properties -> new IdentificationMirrorItem(properties.stacksTo(1)));
     public static final DeferredItem<Item> UNIDENTIFIED_ITEM = register("unidentified_item", Item::new);

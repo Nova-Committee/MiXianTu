@@ -1,7 +1,7 @@
 package com.iafenvoy.mxt.data.resource.builtin;
 
 import com.iafenvoy.mxt.data.aura.Aura;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.world.AuraClientState;
 import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
@@ -28,7 +28,7 @@ public enum ActualConcentrationResourceValueProvider implements ResourceValuePro
     @Override
     public double resolve(LivingEntity entity, Holder<Resource> resource, FormulaContext context) {
         if (entity.level() instanceof ServerLevel level) {
-            Holder<Aura> aura = RegistryCaches.RESOURCE_AURA.get(resource).orElse(null);
+            Holder<Aura> aura = MxtRegistryCaches.RESOURCE_AURA.get(resource).orElse(null);
             return aura == null ? 0.0D : AuraService.getPositionAura(level, entity.blockPosition()).pool(aura).amount();
         }
         return entity instanceof Player player && player.isLocalPlayer()

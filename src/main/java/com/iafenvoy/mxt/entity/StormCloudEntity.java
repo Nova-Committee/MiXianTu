@@ -30,14 +30,9 @@ public final class StormCloudEntity extends Entity {
     private static final long TIMED = -2L, TRIBULATION_ACTIVE = -1L;
     private static final int DISSOLVE_TICKS = 23;
     private static final Codec<EntityReference<Entity>> OWNER_CODEC = EntityReference.codec();
-
-    private static final EntityDataAccessor<StormCloudOptions> OPTIONS =
-            SynchedEntityData.defineId(StormCloudEntity.class, MxtEntityDataSerializers.STORM_CLOUD_OPTIONS.get());
-    private static final EntityDataAccessor<Long> CREATED_AT =
-            SynchedEntityData.defineId(StormCloudEntity.class, EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<Long> DISSOLVE_AT =
-            SynchedEntityData.defineId(StormCloudEntity.class, EntityDataSerializers.LONG);
-
+    private static final EntityDataAccessor<StormCloudOptions> OPTIONS = SynchedEntityData.defineId(StormCloudEntity.class, MxtEntityDataSerializers.STORM_CLOUD_OPTIONS.get());
+    private static final EntityDataAccessor<Long> CREATED_AT = SynchedEntityData.defineId(StormCloudEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> DISSOLVE_AT = SynchedEntityData.defineId(StormCloudEntity.class, EntityDataSerializers.LONG);
     private final InterpolationHandler interpolation = new InterpolationHandler(this);
     private @Nullable EntityReference<Entity> owner;
 

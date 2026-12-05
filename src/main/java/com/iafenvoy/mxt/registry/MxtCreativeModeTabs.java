@@ -1,12 +1,12 @@
 package com.iafenvoy.mxt.registry;
 
 import com.iafenvoy.mxt.MiXianTu;
-import com.iafenvoy.mxt.data.aura.SpiritStorageComponent;
+import com.iafenvoy.mxt.item.SpiritStoneItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 @SuppressWarnings("unused")
@@ -17,12 +17,6 @@ public final class MxtCreativeModeTabs {
             .title(Component.translatable("itemGroup.mxt.main")).icon(MxtItems.SPIRIT_STONE_BAG::toStack)
             .displayItems((params, output) -> {
                 MxtItems.REGISTRY.getEntries().forEach(item -> output.accept(item.get()));
-                MxtItems.spiritStones().forEach(item -> {
-                    ItemStack empty = item.toStack();
-                    // An empty map is a stone that was drained, which is what the creative entry offers: with no
-                    // component at all it would read as a pristine, full one.
-                    empty.set(MxtDataComponents.SPIRIT_STORAGE, SpiritStorageComponent.EMPTY_PER_ITEM);
-                    output.accept(empty);
-                });
+                MxtItems.spiritStones().stream().map(DeferredItem::toStack).map(SpiritStoneItem::setEmpty).forEach(output::accept);
             }).build());
 }

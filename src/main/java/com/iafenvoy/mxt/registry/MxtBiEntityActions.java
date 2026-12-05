@@ -13,6 +13,5 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MxtBiEntityActions {
     public static final DeferredRegister<MapCodec<? extends BiEntityAction>> REGISTRY = DeferredRegister.create(SaturnRegistries.BI_ENTITY_ACTION_TYPE, MiXianTu.MOD_ID);
 
-
     public static final DeferredHolder<MapCodec<? extends BiEntityAction>, MapCodec<DamageTargetBiEntityAction>> DAMAGE_TARGET = REGISTRY.register("damage_target", () -> DamageTargetBiEntityAction.CODEC);
 }

@@ -4,7 +4,7 @@ import com.iafenvoy.mxt.api.AlchemyHeatSource;
 import com.iafenvoy.mxt.command.ServerCommandManager;
 import com.iafenvoy.mxt.data.alchemy.HeatSource;
 import com.iafenvoy.mxt.data.artifact.Artifact;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
 import com.iafenvoy.mxt.runtime.creature.CreatureProfileService;
 import com.iafenvoy.mxt.runtime.world.AuraResult;
@@ -67,7 +67,7 @@ public final class MatchCommand {
             source.sendSuccess(() -> Component.translatable("command.mxt.match.heat_source.dynamic"), false);
             return 1;
         }
-        Holder<HeatSource> match = RegistryCaches.HEAT_SOURCE.definition(block);
+        Holder<HeatSource> match = MxtRegistryCaches.HEAT_SOURCE.definition(block);
         return match == null ? missing(source) : winner(source, match, match.value().priority());
     }
 

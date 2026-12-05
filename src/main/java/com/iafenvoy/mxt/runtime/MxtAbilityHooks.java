@@ -6,7 +6,7 @@ import com.iafenvoy.mxt.compat.CuriosIntegration;
 import com.iafenvoy.mxt.data.ability.AbilityAffinity;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtCriteriaTriggers;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationAffinity;
 import com.iafenvoy.mxt.runtime.item.QualityService;
@@ -46,7 +46,7 @@ public final class MxtAbilityHooks implements AbilityHooks {
     @Override
     public double damageMultiplier(LivingEntity actor, Holder<Ability> ability) {
         double progression = ProgressionDamageMultiplier.of(actor, ability);
-        AbilityAffinity affinity = RegistryCaches.ABILITY_AFFINITY.of(ability);
+        AbilityAffinity affinity = MxtRegistryCaches.ABILITY_AFFINITY.of(ability);
         if (affinity == null || affinity.isEmpty()) return progression;
         double value = CultivationAffinity.abilityMultiplier(actor.getData(MxtAttachments.SPIRIT_IDENTITY), affinity.elements(), FormulaContext.of(actor), affinity.mode());
         return Double.isFinite(value) && value >= 0.0D ? progression * value : 0.0D;
@@ -59,7 +59,7 @@ public final class MxtAbilityHooks implements AbilityHooks {
     @Override
     public boolean validate(Ability definition, Entity actor, FormulaContext context) {
         if (!(actor instanceof LivingEntity living)) return true;
-        AbilityAffinity affinity = RegistryCaches.ABILITY_AFFINITY.of(definition, living.level().registryAccess());
+        AbilityAffinity affinity = MxtRegistryCaches.ABILITY_AFFINITY.of(definition, living.level().registryAccess());
         if (affinity == null || affinity.isEmpty()) return true;
         SpiritIdentityAttachment spirit = living.getData(MxtAttachments.SPIRIT_IDENTITY);
         return CultivationAffinity.abilityMultiplier(spirit, affinity.elements(), context, affinity.mode()) > 0.0D;

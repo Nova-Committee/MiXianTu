@@ -3,7 +3,7 @@ package com.iafenvoy.mxt.runtime.cultivation;
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.cultivation.RealmStage;
-import com.iafenvoy.mxt.registry.cache.RegistryCaches;
+import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import net.minecraft.core.Holder;
 
 import java.util.OptionalInt;
@@ -26,7 +26,7 @@ public final class CultivationRanks {
             // no index exists.
             return aura.value().firstRealm().isPresent() ? 0 : -1;
         }
-        OptionalInt rank = RegistryCaches.REALM_CHAIN.rankOf(current);
+        OptionalInt rank = MxtRegistryCaches.REALM_CHAIN.rankOf(current);
         return rank.isPresent() ? rank.getAsInt() + 1 : -1;
     }
 }

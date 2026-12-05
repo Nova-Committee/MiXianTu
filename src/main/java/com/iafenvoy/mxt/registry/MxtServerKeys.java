@@ -1,4 +1,4 @@
-package com.iafenvoy.mxt.network;
+package com.iafenvoy.mxt.registry;
 
 import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationMethodService.CultivationStep;
@@ -30,9 +30,6 @@ public final class MxtServerKeys {
 
     // Session input is received before boarding and remains held across vehicle changes.
     private static final Set<UUID> FLIGHT_DESCEND_HELD = new HashSet<>();
-
-    private MxtServerKeys() {
-    }
 
     public static void register() {
         KeybindManager.register(SWAP_BACK, MxtServerKeys::swapBack);

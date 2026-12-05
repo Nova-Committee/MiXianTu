@@ -12,6 +12,5 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MxtBlockConditions {
     public static final DeferredRegister<MapCodec<? extends BlockCondition>> REGISTRY = DeferredRegister.create(SaturnRegistries.BLOCK_CONDITION_TYPE, MiXianTu.MOD_ID);
 
-
     public static final DeferredHolder<MapCodec<? extends BlockCondition>, MapCodec<AuraRangeBlockCondition>> AURA_RANGE = REGISTRY.register("aura_range", () -> AuraRangeBlockCondition.CODEC);
 }
