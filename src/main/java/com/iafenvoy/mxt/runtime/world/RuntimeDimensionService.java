@@ -74,7 +74,6 @@ public final class RuntimeDimensionService {
         }
     }
 
-    @SuppressWarnings("deprecation")
     public static boolean unload(MinecraftServer server, ResourceKey<Level> key) {
         return unload(server, key, false);
     }

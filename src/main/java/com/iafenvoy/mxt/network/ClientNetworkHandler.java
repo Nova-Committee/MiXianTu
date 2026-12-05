@@ -31,14 +31,7 @@ public final class ClientNetworkHandler {
         AuraClientState.update(payload.source(), payload.actual(), payload.environment());
     }
 
-
-    // Every drawing message lands on the menu the player has open; one whose container id does not match its own
-    // is a late packet from a screen that is already gone, and is dropped.
-
-
-    // The structure travels in the payload, so the screen is built from what the server resolved rather than from
-    // anything this side would have to look up.
     static void onFormationStructure(FormationStructureS2CPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> FormationPonder.open(payload.title(), payload.structure()));
+        FormationPonder.open(payload.title(), payload.structure());
     }
 }

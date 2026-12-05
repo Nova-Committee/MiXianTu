@@ -5,6 +5,7 @@ import com.iafenvoy.jupiter.ServerConfigManager.PermissionChecker;
 import com.iafenvoy.mxt.compat.CuriosIntegration;
 import com.iafenvoy.mxt.config.MxtServerConfig;
 import com.iafenvoy.mxt.data.PickerCategories;
+import com.iafenvoy.mxt.network.MxtServerKeys;
 import com.iafenvoy.mxt.registry.*;
 import com.iafenvoy.mxt.registry.cache.RegistryCaches;
 import com.iafenvoy.mxt.runtime.MxtAbilityHooks;
@@ -39,7 +40,7 @@ public final class MiXianTu {
         MxtBlockEntities.REGISTRY.register(bus);
         MxtBlocks.REGISTRY.register(bus);
         MxtCosts.REGISTRY.register(bus);
-        MxtCreativeTabs.REGISTRY.register(bus);
+        MxtCreativeModeTabs.REGISTRY.register(bus);
         MxtCriteriaTriggers.REGISTRY.register(bus);
         MxtCurseTypes.REGISTRY.register(bus);
         MxtDamageConditions.REGISTRY.register(bus);
@@ -77,6 +78,7 @@ public final class MiXianTu {
         SaturnAliases.add(MOD_ID);
         MxtAbilityHooks.install();
         MxtWheelSources.register();
+        MxtServerKeys.register();
         MxtProfilerSources.init();
     }
 

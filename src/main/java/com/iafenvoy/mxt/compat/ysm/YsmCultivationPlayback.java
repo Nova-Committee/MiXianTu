@@ -14,7 +14,8 @@ import java.util.function.Consumer;
 
 public final class YsmCultivationPlayback {
     private static final String ANIMATION = "mxt_cultivate";
-    private enum Route { NONE, MAIN, EXTRA }
+
+    private enum Route {NONE, MAIN, EXTRA}
 
     private @Nullable Object installation;
     private @Nullable Object owner;
@@ -90,7 +91,8 @@ public final class YsmCultivationPlayback {
         }
 
         private void signal(Object actor, boolean active) throws ReflectiveOperationException {
-            this.enqueue.invoke(actor, active ? this.enter : this.exit, true, true, (Consumer<String>) _ -> {});
+            this.enqueue.invoke(actor, active ? this.enter : this.exit, true, true, (Consumer<String>) _ -> {
+            });
         }
 
         private void stopCultivationExtra(Object actor) throws ReflectiveOperationException {

@@ -37,8 +37,6 @@ public final class FlightAttachment extends AbstractChangeTrackable {
     private boolean previousFlying;
     private float previousFlyingSpeed;
     private String mount;
-    // Not saved: a key that is held when the world closes is not held when it opens again.
-    private boolean descend;
 
     public FlightAttachment() {
     }
@@ -82,14 +80,6 @@ public final class FlightAttachment extends AbstractChangeTrackable {
         return this.previousFlyingSpeed;
     }
 
-    public boolean descend() {
-        return this.descend;
-    }
-
-    public void setDescend(boolean descend) {
-        this.descend = descend;
-    }
-
     public Optional<UUID> mount() {
         try {
             return this.mount == null ? Optional.empty() : Optional.of(UUID.fromString(this.mount));
@@ -122,7 +112,6 @@ public final class FlightAttachment extends AbstractChangeTrackable {
         this.previousFlying = false;
         this.previousFlyingSpeed = 0.05F;
         this.mount = null;
-        this.descend = false;
         this.markDirty();
     }
 }

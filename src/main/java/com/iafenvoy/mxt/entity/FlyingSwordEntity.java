@@ -1,10 +1,9 @@
 package com.iafenvoy.mxt.entity;
 
 import com.iafenvoy.mxt.api.MountVehicle;
-import com.iafenvoy.mxt.attachment.FlightAttachment;
 import com.iafenvoy.mxt.config.MxtServerConfig;
 import com.iafenvoy.mxt.data.ability.type.MountAbilityType;
-import com.iafenvoy.mxt.registry.MxtAttachments;
+import com.iafenvoy.mxt.network.MxtServerKeys;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
@@ -110,10 +109,7 @@ public final class FlyingSwordEntity extends Entity implements MountVehicle {
                 return;
             }
             Input input = rider.getLastClientInput();
-            // The descend key is not a vanilla input, so it arrives on its own payload and is kept on the flight record
-            // rather than read out of the input packet.
-            FlightAttachment data = rider.getExistingData(MxtAttachments.FLIGHT).orElse(null);
-            boolean descend = data != null && data.descend();
+            boolean descend = MxtServerKeys.isFlightDescendDown(rider);
             Vec3 intent = rider.getLastClientMoveIntent();
             // The mount faces where its rider looks, which is what turns the blade underfoot; the server owns the value
             // and the ordinary entity rotation packets carry it to the clients.

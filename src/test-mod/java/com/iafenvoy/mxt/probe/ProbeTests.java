@@ -122,6 +122,7 @@ public final class ProbeTests {
             DevModeVerifyProbes::probes,
             TargetSelectorVerifyProbes::probes,
             WheelVerifyProbes::probes,
+            ServerKeyVerifyProbes::probes,
             RiftProbes::probes,
             SoulProbes::probes,
             RiftAnchorProbes::probes,

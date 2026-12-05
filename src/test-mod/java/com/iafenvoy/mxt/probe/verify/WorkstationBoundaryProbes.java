@@ -10,7 +10,7 @@ import com.iafenvoy.mxt.config.MxtServerConfig;
 import com.iafenvoy.mxt.data.alchemy.HeatSource;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
-import com.iafenvoy.mxt.registry.MxtCreativeTabs;
+import com.iafenvoy.mxt.registry.MxtCreativeModeTabs;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtItems;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
@@ -77,7 +77,7 @@ public final class WorkstationBoundaryProbes {
         }));
         context.expect("core heat registry", context.registries().lookup(MxtResourceKeys.HEAT_SOURCE).isPresent(), true);
         context.expect("core heat registry listed once", MxtDatapackRegistries.registries().stream().filter(MxtResourceKeys.HEAT_SOURCE::equals).count(), 1L);
-        CreativeModeTab tab = MxtCreativeTabs.MAIN.get();
+        CreativeModeTab tab = MxtCreativeModeTabs.MAIN.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(context.level().enabledFeatures(), true, context.registries()));
         for (DeferredItem<? extends Item> item : List.of(MxtItems.TALISMAN_BRUSH, MxtItems.CINNABAR, MxtItems.BLANK_TALISMAN, MxtItems.TALISMAN, MxtItems.PILL, MxtItems.ALCHEMY_DREGS))
             context.expect("shared item " + item.getId(), tab.getDisplayItems().stream().anyMatch(stack -> stack.is(item.get())), true);

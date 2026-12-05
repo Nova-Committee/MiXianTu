@@ -51,3 +51,9 @@ kind、source 和候选提供者按 id 首次注册生效；页面提供者按 s
 - 未启动客户端，原生界面的实际观感、输入与长候选池拖动需要玩家复验。
 
 验证日志位于 `build/reports/wheel-gametest.log`、`wheel-flight-gametest.log`、`wheel-contract-gametest.log`，各文件均输出 `All N required tests passed`。两仓打包及中英文翻译键集合检查通过（MiXianTu 1312、Saturn 192），双语文档站构建通过，日志位于 `build/reports/wheel-docs-build.log`。
+
+## 本体键位接入
+
+背部武器交换、修炼切换、御器下降共用 Saturn 的 `keybind_change_c2s`。交换和修炼只响应按下，下降同步按下和松开。三个键均通过 Saturn 的 `withServerKey` 自动发包。服务端按会话保留下降键状态，所以上载具前按住也能生效，退出游戏或停服时清理。人物界面的开关在客户端处理。
+
+交易、编辑器和其他会话继续使用携带菜单、会话或版本信息的专用协议。阵形预览使用 Catnip 的进场动画，需要由 Ponder 入口打开。
