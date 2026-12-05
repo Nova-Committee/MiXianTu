@@ -1,5 +1,7 @@
 package com.iafenvoy.mxt.probe.verify;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import com.iafenvoy.mxt.attachment.AuraChunkAttachment;
 import com.iafenvoy.mxt.api.AuraHandler;
 import com.iafenvoy.mxt.data.aura.Aura;
@@ -14,6 +16,7 @@ import com.iafenvoy.mxt.item.block.entity.SpiritCraftingTableBlockEntity;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
+import com.iafenvoy.mxt.recipe.SpiritRecipe;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtBlocks;
 import com.iafenvoy.mxt.registry.MxtCapabilities;
@@ -33,6 +36,9 @@ import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.runtime.resulting.Failure;
+import com.iafenvoy.saturn.util.formula.FormulaContext;
+import com.iafenvoy.saturn.util.formula.NumberProvider;
+import com.mojang.serialization.JsonOps;
 import it.unimi.dsi.fastutil.objects.Object2DoubleOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,6 +46,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -67,6 +74,7 @@ public final class AuraHandlerVerifyProbes {
         return List.of(
                 Probe.of("verify/aura_handler/transfer", AuraHandlerVerifyProbes::transfer),
                 Probe.of("verify/aura_handler/block_capability", AuraHandlerVerifyProbes::blockCapability),
+                Probe.of("verify/aura_handler/spirit_crafting", AuraHandlerVerifyProbes::spiritCrafting),
                 Probe.of("verify/aura_handler/item_slot", AuraHandlerVerifyProbes::itemSlot),
                 Probe.of("verify/aura_handler/display_commit", AuraHandlerVerifyProbes::displayCommit),
                 Probe.of("verify/aura_handler/burst_to_display", AuraHandlerVerifyProbes::burstToDisplay),
@@ -108,6 +116,50 @@ public final class AuraHandlerVerifyProbes {
         context.level().setBlock(intake.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         context.expect("removed worktable refuses writes through an existing handler",
                 AuraHandlerUtil.insert(table, qi, 0.5D, false, false, null), 0.0D);
+    }
+
+    private static void spiritCrafting(ProbeContext context) {
+        Holder<Aura> qi = context.require(MxtResourceKeys.AURA, ProbeDefinitions.QI);
+        Holder<Aura> spirit = context.require(MxtResourceKeys.AURA, ProbeDefinitions.SPIRIT_POWER);
+        Holder<Aura> water = context.require(MxtResourceKeys.AURA, ProbeDefinitions.WATER_POWER);
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, context.registries());
+        Map<Holder<Aura>, NumberProvider> decoded = SpiritRecipe.AURA_CODEC.parse(ops,
+                JsonParser.parseString("""
+                        {"mxt_test:qi": 0.25, "mxt_test:spirit_power": "2 + 3"}
+                        """)).getOrThrow();
+        FormulaContext formula = FormulaContext.of(context.level());
+        context.expect("the map retains a fractional value", decoded.get(qi).evaluate(formula), 0.25D);
+        context.expect("the map retains a formula", decoded.get(spirit).evaluate(formula), 5.0D);
+        JsonElement encoded = SpiritRecipe.AURA_CODEC.encodeStart(ops, decoded).getOrThrow();
+        context.check("the codec writes aura IDs as object keys",
+                encoded.isJsonObject() && encoded.getAsJsonObject().keySet().equals(Set.of("mxt_test:qi", "mxt_test:spirit_power")));
+        context.check("the codec rejects a cost array", SpiritRecipe.AURA_CODEC.parse(ops, JsonParser.parseString("""
+                [{"type": "mxt:aura", "aura": "mxt_test:qi", "amount": 0.25}]
+                """)).error().isPresent());
+
+        BlockPos pos = context.at(5, 2, 5);
+        var state = MxtBlocks.SPIRIT_CRAFTING_TABLE.get().defaultBlockState();
+        context.level().setBlockAndUpdate(pos, state);
+        SpiritCraftingTableBlockEntity table = (SpiritCraftingTableBlockEntity) context.level().getBlockEntity(pos);
+        assert table != null;
+        table.grid().setItem(0, new ItemStack(Items.STICK));
+        table.grid().setItem(1, new ItemStack(Items.IRON_INGOT));
+        table.grid().setItem(2, new ItemStack(Items.GOLD_INGOT));
+        SpiritCraftingTableBlockEntity.serverTick(context.level(), pos, state, table);
+        context.expect("aura requirements come from the loaded recipe map", table.requiredAura(),
+                Map.of(qi, 40.0D, spirit, 80.0D, water, 60.0D));
+        AuraHandlerUtil.insert(table, qi, 40.25D, true, false, null);
+        AuraHandlerUtil.insert(table, spirit, 80.0D, true, false, null);
+        SpiritCraftingTableBlockEntity.serverTick(context.level(), pos, state, table);
+        context.check("a missing aura prevents crafting and preserves material and balances",
+                table.result().isEmpty() && table.grid().getItem(0).is(Items.STICK)
+                        && table.getAmount(qi) == 40.25D && table.getAmount(spirit) == 80.0D);
+        AuraHandlerUtil.insert(table, water, 60.0D, true, false, null);
+        SpiritCraftingTableBlockEntity.serverTick(context.level(), pos, state, table);
+        context.check("paying all entries consumes the ingredients and yields one result",
+                table.grid().isEmpty() && table.result().getItem(0).is(Items.LANTERN) && table.result().getItem(0).getCount() == 1);
+        context.expect("the debit keeps the fractional remainder", table.getAmount(qi), 0.25D);
+        context.expect("the other two auras are both debited", table.getAmount(spirit) + table.getAmount(water), 0.0D);
     }
 
     private static void itemSlot(ProbeContext context) {

@@ -5,7 +5,6 @@ import com.iafenvoy.jupiter.ServerConfigManager.PermissionChecker;
 import com.iafenvoy.mxt.compat.CuriosIntegration;
 import com.iafenvoy.mxt.config.MxtServerConfig;
 import com.iafenvoy.mxt.data.PickerCategories;
-import com.iafenvoy.mxt.registry.MxtServerKeys;
 import com.iafenvoy.mxt.registry.*;
 import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.MxtAbilityHooks;

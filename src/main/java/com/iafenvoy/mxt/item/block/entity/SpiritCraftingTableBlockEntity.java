@@ -2,9 +2,6 @@ package com.iafenvoy.mxt.item.block.entity;
 
 import com.iafenvoy.mxt.api.AuraHandler;
 import com.iafenvoy.mxt.data.aura.Aura;
-import com.iafenvoy.mxt.data.cost.Costs;
-import com.iafenvoy.mxt.data.cost.context.AuraCostContexts;
-import com.iafenvoy.mxt.data.cost.context.CostSources;
 import com.iafenvoy.mxt.recipe.SpiritCraftingInput;
 import com.iafenvoy.mxt.recipe.SpiritRecipe;
 import com.iafenvoy.mxt.registry.MxtBlockEntities;
@@ -13,12 +10,8 @@ import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.spirit.AuraHandlerUtil;
 import com.iafenvoy.mxt.runtime.spirit.AuraTransfers;
 import com.iafenvoy.mxt.screen.menu.SpiritCraftingMenu;
-import com.iafenvoy.saturn.data.cost.Cost;
-import com.iafenvoy.saturn.data.cost.CostPayment;
-import com.iafenvoy.saturn.data.cost.context.CostContext;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
-import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,6 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
@@ -113,28 +107,24 @@ public final class SpiritCraftingTableBlockEntity extends BlockEntity implements
             this.clearAura();
             return;
         }
-        Map<Holder<Aura>, Double> costs = this.costs(recipe.aura(), level);
+        Map<Holder<Aura>, Double> costs = recipe.auraAmounts(FormulaContext.of(level));
         this.configureAuraCosts(costs);
+        if (costs.isEmpty() || !this.hasAura(costs)) return;
         ItemStack produced = recipe.result().create();
         ItemStack stored = this.result.getItem(0);
         int max = Math.min(stored.isEmpty() ? produced.getMaxStackSize() : stored.getMaxStackSize(), this.result.getMaxStackSize(produced));
-        if (!this.hasAura(costs) || (!stored.isEmpty() && (!ItemStack.isSameItemSameComponents(stored, produced)
-                || stored.getCount() + produced.getCount() > max))) return;
-        // Paid through the shared transaction, so a recipe's aura price behaves like every other cost.
-        CostContext bankContext = AuraCostContexts.bank(this, null, FormulaContext.of(level), CostSources.RECIPE);
-        if (CostPayment.pay(recipe.aura(), bankContext) instanceof Result.FailureResult<?>) return;
+        if (!stored.isEmpty() && (!ItemStack.isSameItemSameComponents(stored, produced)
+                || stored.getCount() + produced.getCount() > max)) return;
+        try (Transaction transaction = Transaction.openRoot()) {
+            for (Map.Entry<Holder<Aura>, Double> entry : costs.entrySet())
+                if (AuraHandlerUtil.extract(this, entry.getKey(), entry.getValue(), true, false, transaction) == 0.0D) return;
+            transaction.commit();
+        }
         for (int index = 0; index < this.grid.getContainerSize(); index++) this.grid.getItem(index).shrink(1);
         if (stored.isEmpty()) this.result.setItem(0, produced);
         else stored.grow(produced.getCount());
         this.grid.setChanged();
         this.result.setChanged();
-    }
-
-    private Map<Holder<Aura>, Double> costs(List<Cost> aura, Level level) {
-        Map<Holder<Aura>, Double> amounts = Costs.auras(aura,
-                CostContext.account(null, null, FormulaContext.of(level), CostSources.RECIPE));
-        if (amounts == null) return Map.of();
-        return Collections.unmodifiableMap(new LinkedHashMap<>(amounts));
     }
 
     public double aura(Holder<Aura> aura) {

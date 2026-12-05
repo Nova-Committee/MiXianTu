@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 import com.iafenvoy.mxt.attachment.TechniqueAttachment;
 import com.iafenvoy.mxt.compat.jei.SpiritJeiText;
 import com.iafenvoy.mxt.data.aura.Aura;
-import com.iafenvoy.mxt.data.cost.builtin.AuraCost;
+import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.iafenvoy.saturn.util.formula.number.Constant;
 import com.iafenvoy.saturn.util.formula.number.Expression;
 import com.iafenvoy.mxt.data.cultivation.Technique;
@@ -29,7 +29,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 public final class AuiBindingVerifyProbes {
@@ -48,9 +50,12 @@ public final class AuiBindingVerifyProbes {
     private static void auraEntries(ProbeContext context) {
         Holder<Aura> icon = context.require(MxtResourceKeys.AURA, ProbeDefinitions.SPIRIT_POWER);
         Holder<Aura> plain = context.require(MxtResourceKeys.AURA, ProbeDefinitions.QI);
-        List<SpiritJeiText.AuraEntry> entries = SpiritJeiText.auraEntries(List.of(new AuraCost(icon, new Constant(1.25)),
-                new AuraCost(plain, new Expression("amount * 2")), new AuraCost(icon, new Constant(3)),
-                new AuraCost(plain, new Constant(4))));
+        Map<Holder<Aura>, NumberProvider> amounts = new LinkedHashMap<>();
+        amounts.put(icon, new Constant(1.25));
+        amounts.put(plain, new Expression("amount * 2"));
+        amounts.put(context.require(MxtResourceKeys.AURA, ProbeDefinitions.WATER_POWER), new Constant(3));
+        amounts.put(context.require(MxtResourceKeys.AURA, ProbeDefinitions.SOUL_POWER), new Constant(4));
+        List<SpiritJeiText.AuraEntry> entries = SpiritJeiText.auraEntries(amounts);
         context.expect("all costs remain available beyond three rows", entries.size(), 4);
         context.expect("resource supplies the aura icon", entries.getFirst().display().icon(), icon.value().resource().value().icon());
         context.check("configured icon is present", entries.getFirst().display().icon().isPresent());
@@ -60,7 +65,7 @@ public final class AuiBindingVerifyProbes {
         context.expect("dynamic requirement is not evaluated", entries.get(1).amount(), "amount * 2");
         context.expect("tooltip identifies the aura", entries.getFirst().tooltip().getFirst().getString(), DefinitionText.nameOrId(icon).getString());
         context.expect("tooltip preserves the full value", entries.getFirst().tooltip().get(1).getString(), "× 1.25");
-        context.check("free recipe has no label", SpiritJeiText.auraEntries(List.of()).isEmpty());
+        context.check("empty aura map has no label", SpiritJeiText.auraEntries(Map.of()).isEmpty());
     }
 
     private static void informationLines(ProbeContext context) {

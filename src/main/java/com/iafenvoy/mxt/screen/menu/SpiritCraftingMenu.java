@@ -1,8 +1,6 @@
 package com.iafenvoy.mxt.screen.menu;
 
 import com.iafenvoy.mxt.data.aura.Aura;
-import com.iafenvoy.mxt.data.cost.Costs;
-import com.iafenvoy.mxt.data.cost.context.CostSources;
 import com.iafenvoy.mxt.item.block.entity.SpiritCraftingTableBlockEntity;
 import com.iafenvoy.mxt.network.payload.SpiritCraftingStateS2CPayload;
 import com.iafenvoy.mxt.network.payload.SpiritCraftingStateS2CPayload.Row;
@@ -13,8 +11,6 @@ import com.iafenvoy.mxt.registry.MxtMenus;
 import com.iafenvoy.mxt.registry.MxtRecipeTypes;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.screen.aui.AuiPages;
-import com.iafenvoy.saturn.data.cost.Cost;
-import com.iafenvoy.saturn.data.cost.context.CostContext;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
@@ -158,14 +154,7 @@ public final class SpiritCraftingMenu extends ApricityContainerMenu {
     }
 
     private RecipeMatch match(SpiritRecipe recipe) {
-        return new RecipeMatch(recipe, this.costs(recipe.aura()));
-    }
-
-    private Map<Holder<Aura>, Double> costs(List<Cost> aura) {
-        Map<Holder<Aura>, Double> amounts = Costs.auras(aura,
-                CostContext.of(this.player, FormulaContext.of(this.player), CostSources.RECIPE));
-        if (amounts == null) return Map.of();
-        return Collections.unmodifiableMap(new LinkedHashMap<>(amounts));
+        return new RecipeMatch(recipe, recipe.auraAmounts(FormulaContext.of(this.player)));
     }
 
     private SpiritCraftingInput input() {
