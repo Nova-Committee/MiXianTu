@@ -18,6 +18,7 @@ import com.iafenvoy.mxt.data.economy.CurrencyValue;
 import com.iafenvoy.mxt.data.formation.Formation;
 import com.iafenvoy.mxt.data.formation.FormationShape;
 import com.iafenvoy.mxt.data.item.*;
+import com.iafenvoy.mxt.data.npc.NpcProfile;
 import com.iafenvoy.mxt.data.progression.Progression;
 import com.iafenvoy.mxt.data.quality.DefaultQuality;
 import com.iafenvoy.mxt.data.quality.ItemQuality;
@@ -77,6 +78,7 @@ public final class MxtDatapackRegistries {
         register(event, MxtResourceKeys.DEFAULT_QUALITY, DefaultQuality.DIRECT_CODEC);
         register(event, MxtResourceKeys.TALISMAN, Talisman.DIRECT_CODEC);
         register(event, MxtResourceKeys.CREATURE_PROFILE, CreatureProfile.DIRECT_CODEC);
+        register(event, MxtResourceKeys.NPC_PROFILE, NpcProfile.DIRECT_CODEC);
         register(event, MxtResourceKeys.CONTRACT_TYPE, ContractType.DIRECT_CODEC);
         register(event, MxtResourceKeys.SECRET_REALM, SecretRealm.DIRECT_CODEC);
         register(event, MxtResourceKeys.RIFT, RiftPreset.DIRECT_CODEC);

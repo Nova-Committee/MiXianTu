@@ -8,6 +8,8 @@ import com.iafenvoy.mxt.probe.combat.DamageProbes;
 import com.iafenvoy.mxt.probe.combat.ElementProbes;
 import com.iafenvoy.mxt.probe.creature.ContractProbes;
 import com.iafenvoy.mxt.probe.creature.CreatureProfileProbes;
+import com.iafenvoy.mxt.probe.creature.NpcClientProbes;
+import com.iafenvoy.mxt.probe.creature.NpcProbes;
 import com.iafenvoy.mxt.probe.creature.PerchProbes;
 import com.iafenvoy.mxt.probe.creature.ProgressionProbes;
 import com.iafenvoy.mxt.probe.cultivation.CultivationProbes;
@@ -71,6 +73,7 @@ public final class ProbeTests {
             ElementProbes::probes,
             ContractProbes::probes,
             CreatureProfileProbes::probes,
+            NpcProbes::probes,
             PerchProbes::probes,
             ProgressionProbes::probes,
             CultivationProbes::probes,
@@ -138,6 +141,11 @@ public final class ProbeTests {
         DOMAINS.forEach(domain -> probes.addAll(domain.get()));
         if (FMLEnvironment.getDist().isClient()) {
             probes.addAll(ArtifactMountClientProbes.probes());
+            if (ModList.get().isLoaded("jade")) {
+                probes.addAll(JadeResourceBarProbes.probes());
+                probes.addAll(JadeCultivatorProbes.probes());
+            }
+            probes.addAll(NpcClientProbes.probes());
             probes.addAll(PonderRenderVerifyProbes.probes());
             probes.addAll(PonderSceneVerifyProbes.probes());
             probes.addAll(SecretRealmClientProbes.probes());

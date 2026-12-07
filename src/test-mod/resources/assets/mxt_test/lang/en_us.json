@@ -1,4 +1,13 @@
 {
+  "mxt.npc_profile.mxt_test.wanderer": "Wandering Cultivator",
+  "mxt.npc_profile.mxt_test.guard": "Mountain Guard",
+  "mxt.npc_profile.mxt_test.mentor": "Technique Mentor",
+  "mxt.identity.mxt_test.wanderer": "Wandering Cultivator",
+  "mxt.identity.mxt_test.guard": "Mountain Guard",
+  "mxt.identity.mxt_test.mentor": "Technique Mentor",
+  "mxt.profession.mxt_test.alchemist": "Alchemist",
+  "mxt.cultivation_path.mxt_test.sword_cultivation": "Sword Cultivation",
+  "mxt.cultivation_path.mxt_test.talisman_cultivation": "Talisman Cultivation",
   "saturn.ability.mxt_test.artifact_guard": "Artifact Guard",
   "saturn.ability.mxt_test.awaken_divine_sense": "Awaken Divine Sense",
   "saturn.ability.mxt_test.azure_sword_mount": "Azure Frost Sword Mount",

@@ -15,11 +15,7 @@ import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.formation.FormationInstance;
-import com.iafenvoy.mxt.runtime.world.AuraPool;
-import com.iafenvoy.mxt.runtime.world.AuraQueryCache;
-import com.iafenvoy.mxt.runtime.world.AuraResult;
-import com.iafenvoy.mxt.runtime.world.AuraService;
-import com.iafenvoy.mxt.runtime.world.BlockAuraService;
+import com.iafenvoy.mxt.runtime.world.*;
 import com.iafenvoy.saturn.data.cost.context.CostContext;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
@@ -32,9 +28,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
@@ -48,7 +44,7 @@ import java.util.*;
  * ground it belongs to.
  */
 public final class AuraDistributionService {
-    private static final Map<UUID, Allocation> PLAYER_ALLOCATIONS = new HashMap<>();
+    private static final Map<UUID, Allocation> CULTIVATOR_ALLOCATIONS = new HashMap<>();
     // Keyed by formation and period both, so this tick's claim never replaces the one the formation is about to collect:
     // which of the two listeners runs first must not decide whether a period is paid.
     private static final Map<CreditKey, Credit> FORMATION_CREDITS = new HashMap<>();
@@ -58,16 +54,17 @@ public final class AuraDistributionService {
     private AuraDistributionService() {
     }
 
-    public static void prepare(ServerLevel level) {
+    public static void prepare(ServerLevel level, List<? extends LivingEntity> npcs) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION_DISTRIBUTION)) {
             long gameTime = level.getGameTime();
             long period = currentPeriod(gameTime);
-            PLAYER_ALLOCATIONS.entrySet().removeIf(entry -> entry.getValue().gameTime() != gameTime);
+            CULTIVATOR_ALLOCATIONS.entrySet().removeIf(entry -> entry.getValue().gameTime() != gameTime);
             // The period that just ended is still collectable, so it is not swept: anything older than it is a period nobody
             // collected, and dropping it here is what keeps the map from growing over a session.
             FORMATION_CREDITS.keySet().removeIf(key -> key.period() < settledPeriod(gameTime));
             Map<Slot, List<Claim>> claimsBySlot = new HashMap<>();
-            collectCultivators(level, gameTime, claimsBySlot);
+            collectCultivators(level, gameTime, level.players(), claimsBySlot);
+            collectCultivators(level, gameTime, npcs, claimsBySlot);
             collectFormations(level, period, claimsBySlot);
             for (Map.Entry<Slot, List<Claim>> claims : claimsBySlot.entrySet())
                 reserve(level, gameTime, period, claims.getKey(), claims.getValue());
@@ -85,10 +82,10 @@ public final class AuraDistributionService {
     }
 
     // Empty when there was no prepass for this tick.
-    public static Optional<Map<Holder<Aura>, Double>> take(ServerPlayer player) {
+    public static Optional<Map<Holder<Aura>, Double>> take(LivingEntity entity) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION_DISTRIBUTION)) {
-            Allocation allocation = PLAYER_ALLOCATIONS.remove(player.getUUID());
-            return allocation == null || allocation.gameTime() != player.level().getGameTime()
+            Allocation allocation = CULTIVATOR_ALLOCATIONS.remove(entity.getUUID());
+            return allocation == null || allocation.gameTime() != entity.level().getGameTime()
                     ? Optional.empty() : Optional.of(allocation.amounts());
         }
     }
@@ -144,8 +141,9 @@ public final class AuraDistributionService {
         }
     }
 
-    private static void collectCultivators(ServerLevel level, long gameTime, Map<Slot, List<Claim>> claimsBySlot) {
-        for (ServerPlayer player : level.players()) {
+    private static void collectCultivators(ServerLevel level, long gameTime, Iterable<? extends LivingEntity> cultivators,
+                                           Map<Slot, List<Claim>> claimsBySlot) {
+        for (LivingEntity player : cultivators) {
             CultivationAttachment spirit = player.getData(MxtAttachments.CULTIVATION);
             Holder<Cultivation> action = spirit.cultivation().orElse(null);
             if (!spirit.cultivating() || action == null || gameTime < spirit.nextCultivateTick()) continue;
@@ -271,8 +269,8 @@ public final class AuraDistributionService {
         }
         for (int index = 0; index < claims.size(); index++) {
             Claim claim = claims.get(index);
-            if (claim.player() != null)
-                PLAYER_ALLOCATIONS.put(claim.player().getUUID(), new Allocation(gameTime, allocations.get(index)));
+            if (claim.cultivator() != null)
+                CULTIVATOR_ALLOCATIONS.put(claim.cultivator().getUUID(), new Allocation(gameTime, allocations.get(index)));
             else addCredit(claim.formation(), period, slot, allocations.get(index));
         }
     }
@@ -382,10 +380,10 @@ public final class AuraDistributionService {
     private record Ground(long period, Map<Slot, Map<Holder<Aura>, Double>> slots, Distribution policy) {
     }
 
-    private record Claim(@Nullable ServerPlayer player, @Nullable FormationKey formation,
+    private record Claim(@Nullable LivingEntity cultivator, @Nullable FormationKey formation,
                          Map<Holder<Aura>, Double> requested, double weight, @Nullable Distribution policy) {
         private String sortKey() {
-            return this.player != null ? this.player.getUUID().toString() : "formation:" + this.formation;
+            return this.cultivator != null ? this.cultivator.getUUID().toString() : "formation:" + this.formation;
         }
     }
 

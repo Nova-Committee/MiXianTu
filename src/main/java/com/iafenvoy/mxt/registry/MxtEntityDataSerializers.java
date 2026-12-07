@@ -3,6 +3,7 @@ package com.iafenvoy.mxt.registry;
 import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.data.StormCloudOptions;
 import com.iafenvoy.mxt.data.aura.Aura;
+import com.iafenvoy.mxt.data.npc.NpcAppearance;
 import com.iafenvoy.mxt.data.talisman.Talisman;
 import com.iafenvoy.mxt.runtime.world.SoulAppearance;
 import net.minecraft.core.Holder;
@@ -24,6 +25,8 @@ public final class MxtEntityDataSerializers {
     public static final DeferredRegister<EntityDataSerializer<?>> REGISTRY = DeferredRegister.create(NeoForgeRegistries.ENTITY_DATA_SERIALIZERS, MiXianTu.MOD_ID);
 
     public static final DeferredHolder<EntityDataSerializer<?>, EntityDataSerializer<Double>> DOUBLE = REGISTRY.register("double", () -> EntityDataSerializer.forValueType(ByteBufCodecs.DOUBLE));
+    public static final DeferredHolder<EntityDataSerializer<?>, EntityDataSerializer<NpcAppearance>> NPC_APPEARANCE =
+            REGISTRY.register("npc_appearance", () -> EntityDataSerializer.forValueType(NpcAppearance.STREAM_CODEC));
     public static final DeferredHolder<EntityDataSerializer<?>, EntityDataSerializer<List<Integer>>> COLOR_LIST = REGISTRY.register("color_list", () -> EntityDataSerializer.forValueType(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list())));
     public static final DeferredHolder<EntityDataSerializer<?>, EntityDataSerializer<Optional<Holder<Aura>>>> AURA = REGISTRY.register("aura", () -> EntityDataSerializer.forValueType(ByteBufCodecs.optional(Aura.STREAM_CODEC)));
     public static final DeferredHolder<EntityDataSerializer<?>, EntityDataSerializer<Optional<Holder<Talisman>>>> TALISMAN = REGISTRY.register("talisman", () -> EntityDataSerializer.forValueType(ByteBufCodecs.optional(Talisman.STREAM_CODEC)));

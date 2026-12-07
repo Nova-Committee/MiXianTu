@@ -673,7 +673,8 @@ public final class MxtKubeJsApi {
     }
 
     public static boolean removeAuraArea(Level level, String id) {
-        if (!(level instanceof ServerLevel server) || !server.getData(MxtAttachments.AURA_WORLD).remove(id)) return false;
+        if (!(level instanceof ServerLevel server) || !server.getData(MxtAttachments.AURA_WORLD).remove(id))
+            return false;
         AuraQueryCache.invalidateResults(server);
         return true;
     }

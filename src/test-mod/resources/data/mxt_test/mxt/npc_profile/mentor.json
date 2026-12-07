@@ -1,0 +1,99 @@
+{
+  "profession": {
+    "mxt:identity": ["mxt_test:mentor"],
+    "mxt:cultivation_path": ["mxt_test:sword_cultivation", "mxt_test:talisman_cultivation", "mxt_test:alchemist"]
+  },
+  "entities": [
+    "mxt:cultivator"
+  ],
+  "initialization": {
+    "roots": [
+      "mxt_test:qingxiao_fire_root"
+    ],
+    "techniques": [
+      "mxt_test:sword_manual"
+    ]
+  },
+  "appearance": {
+    "models": [
+      {
+        "id": "wide",
+        "weight": 3
+      },
+      {
+        "id": "slim",
+        "weight": 2
+      }
+    ],
+    "skins": [
+      {
+        "id": "mxt:warm"
+      },
+      {
+        "id": "mxt:umber"
+      },
+      {
+        "id": "mxt:olive"
+      }
+    ],
+    "faces": [
+      {
+        "id": "mxt:gentle"
+      },
+      {
+        "id": "mxt:keen"
+      },
+      {
+        "id": "mxt:bearded"
+      }
+    ],
+    "hair": [
+      {
+        "id": "mxt:topknot"
+      },
+      {
+        "id": "mxt:loose"
+      },
+      {
+        "id": "mxt:silver"
+      }
+    ],
+    "outfits": [
+      {
+        "id": "mxt:scholar",
+        "palettes": [
+          {
+            "id": {
+              "fabric": 9657449,
+              "trim": 12361319,
+              "detail": 14997945
+            }
+          },
+          {
+            "id": {
+              "fabric": 5861755,
+              "trim": 12361319,
+              "detail": 14997945
+            }
+          }
+        ]
+      }
+    ],
+    "accessories": {
+      "waist": {
+        "choices": [
+          {
+            "id": "mxt:jade_pendant"
+          },
+          {
+            "id": "mxt:wooden_token"
+          }
+        ],
+        "empty_weight": 1
+      }
+    }
+  },
+  "teach": [
+    "mxt_test:sword_manual"
+  ]
+}

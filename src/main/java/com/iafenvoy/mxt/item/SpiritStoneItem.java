@@ -92,7 +92,7 @@ public class SpiritStoneItem extends Item implements UseItemAuraAccess {
         stack.set(MxtDataComponents.SPIRIT_STORAGE, storage);
     }
 
-    public static ItemStack setEmpty(ItemStack stack){
+    public static ItemStack setEmpty(ItemStack stack) {
         stack.set(MxtDataComponents.SPIRIT_STORAGE, SpiritStorageComponent.EMPTY_PER_ITEM);
         return stack;
     }

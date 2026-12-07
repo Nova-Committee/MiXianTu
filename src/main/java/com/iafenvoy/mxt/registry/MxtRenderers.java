@@ -33,6 +33,7 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 public final class MxtRenderers {
     @SubscribeEvent
     public static void registerRenderers(RegisterRenderers event) {
+        event.registerEntityRenderer(MxtEntityTypes.CULTIVATOR.get(), CultivatorRenderer::new);
         event.registerEntityRenderer(MxtEntityTypes.FLYING_SWORD.get(), FlyingSwordRenderer::new);
         event.registerEntityRenderer(MxtEntityTypes.SOUL.get(), SoulRenderer::new);
         event.registerEntityRenderer(MxtEntityTypes.SPIRIT_BURST.get(), NoopRenderer::new);

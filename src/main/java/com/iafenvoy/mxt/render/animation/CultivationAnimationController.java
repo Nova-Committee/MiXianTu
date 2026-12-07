@@ -32,7 +32,7 @@ import java.util.UUID;
 @EventBusSubscriber(Dist.CLIENT)
 public final class CultivationAnimationController extends PlayerAnimationController {
     private static final Identifier LAYER_ID = Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "cultivation");
-    private static final Identifier ANIMATION_ID = Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "animation.mxt.cultivate");
+    static final Identifier ANIMATION_ID = Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "animation.mxt.cultivate");
     private static final Map<UUID, Boolean> LAST_MODE = new HashMap<>();
     private final YsmCultivationPlayback ysm = new YsmCultivationPlayback();
     private boolean cultivating;

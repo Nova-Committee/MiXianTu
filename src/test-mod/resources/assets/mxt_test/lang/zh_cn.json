@@ -1,4 +1,13 @@
 {
+  "mxt.npc_profile.mxt_test.wanderer": "游方散修",
+  "mxt.npc_profile.mxt_test.guard": "守山修士",
+  "mxt.npc_profile.mxt_test.mentor": "传功修士",
+  "mxt.identity.mxt_test.wanderer": "游方散修",
+  "mxt.identity.mxt_test.guard": "守山修士",
+  "mxt.identity.mxt_test.mentor": "传功修士",
+  "mxt.profession.mxt_test.alchemist": "丹师",
+  "mxt.cultivation_path.mxt_test.sword_cultivation": "剑修",
+  "mxt.cultivation_path.mxt_test.talisman_cultivation": "符修",
   "saturn.ability.mxt_test.artifact_guard": "法宝护体",
   "saturn.ability.mxt_test.awaken_divine_sense": "觉醒神识",
   "saturn.ability.mxt_test.azure_sword_mount": "青霜剑载具",

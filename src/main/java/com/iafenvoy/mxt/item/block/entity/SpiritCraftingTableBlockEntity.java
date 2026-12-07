@@ -117,7 +117,8 @@ public final class SpiritCraftingTableBlockEntity extends BlockEntity implements
                 || stored.getCount() + produced.getCount() > max)) return;
         try (Transaction transaction = Transaction.openRoot()) {
             for (Map.Entry<Holder<Aura>, Double> entry : costs.entrySet())
-                if (AuraHandlerUtil.extract(this, entry.getKey(), entry.getValue(), true, false, transaction) == 0.0D) return;
+                if (AuraHandlerUtil.extract(this, entry.getKey(), entry.getValue(), true, false, transaction) == 0.0D)
+                    return;
             transaction.commit();
         }
         for (int index = 0; index < this.grid.getContainerSize(); index++) this.grid.getItem(index).shrink(1);

@@ -40,7 +40,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -144,9 +143,9 @@ public final class CultivationMethodService {
             // stock. An empty map is a prepass that granted nothing, and that scales every aura fee to nothing - the two
             // are different answers and the difference is kept here rather than in an empty table that reads as zero.
             Map<Holder<Aura>, Double> shares = null;
-            if (auraCost > 0.0D && entity instanceof ServerPlayer player) {
+            if (auraCost > 0.0D) {
                 // The level prepass bounds this from the shared chunk pool; direct callers keep full cost.
-                shares = AuraDistributionService.take(player).orElse(null);
+                shares = AuraDistributionService.take(entity).orElse(null);
                 if (shares != null) allocationFactor = allocationFactor(auraCosts, shares);
                 if (allocationFactor <= 0.0D && MxtServerConfig.INSTANCE.cultivation.forbidWithoutEligibleAura.getValue())
                     return stop(entity, spirit, action, definition, gameTime, CultivationFailure.INSUFFICIENT_AURA);

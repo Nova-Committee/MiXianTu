@@ -8,6 +8,7 @@ import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.CultivationTriggerService;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationService.BreakthroughStatus;
+import com.iafenvoy.mxt.runtime.npc.NpcActivities;
 import com.iafenvoy.mxt.runtime.world.AuraResult;
 import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
@@ -21,6 +22,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -29,6 +31,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent.Post;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -46,15 +49,17 @@ public final class CultivationEventBridge {
     public static void onEntityTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof LivingEntity entity) || !(entity.level() instanceof ServerLevel level) || entity instanceof ServerPlayer)
             return;
-        tick(level, entity);
+        if (!NpcActivities.usesLevelTick(level, entity)) tick(level, entity);
     }
 
     @SubscribeEvent
     public static void onLevelTick(Post event) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION)) {
             if (!(event.getLevel() instanceof ServerLevel level)) return;
-            AuraDistributionService.prepare(level);
+            List<Mob> cultivators = NpcActivities.tick(level);
+            AuraDistributionService.prepare(level, cultivators);
             for (ServerPlayer player : level.players()) tick(level, player);
+            for (Mob npc : cultivators) tick(level, npc);
         }
     }
 

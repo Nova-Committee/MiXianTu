@@ -1,7 +1,9 @@
 package com.iafenvoy.mxt.compat.jade;
 
+import com.iafenvoy.mxt.entity.CultivatorEntity;
 import com.iafenvoy.mxt.item.block.DisplayStandBlock;
 import com.iafenvoy.mxt.item.block.SpiritCraftingTableBlock;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
@@ -9,10 +11,7 @@ import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
 
 /**
- * Registers Jade displays for datapack-driven, non-container block values. Both halves of a payload are registered
- * here, and always as two objects: Jade rejects a data provider that also implements {@link
- * snownee.jade.api.IComponentProvider} ("since Minecraft 1.21.6"), and it sends nothing for a data provider the
- * common half never heard of. The two objects pair up by uid.
+ * Jade pairs each server-data provider with its separate client component by UID.
  */
 @WailaPlugin
 public final class MxtJadePlugin implements IWailaPlugin {
@@ -23,6 +22,7 @@ public final class MxtJadePlugin implements IWailaPlugin {
         // predicate overload, and a herb block is a data pack's choice, not a type this mod can name.
         registration.registerBlockDataProvider(SpiritHerbDataProvider.INSTANCE, Block.class);
         registration.registerBlockDataProvider(HeatSourceDataProvider.INSTANCE, Block.class);
+        registration.registerEntityDataProvider(CultivatorDataProvider.INSTANCE, CultivatorEntity.class);
     }
 
     @Override
@@ -32,5 +32,7 @@ public final class MxtJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(SpiritCraftingTableComponentProvider.INSTANCE, SpiritCraftingTableBlock.class);
         registration.registerBlockComponent(SpiritHerbComponentProvider.INSTANCE, Block.class);
         registration.registerBlockComponent(HeatSourceComponentProvider.INSTANCE, Block.class);
+        registration.registerEntityComponent(EntityResourceBarComponentProvider.INSTANCE, LivingEntity.class);
+        registration.registerEntityComponent(CultivatorComponentProvider.INSTANCE, CultivatorEntity.class);
     }
 }

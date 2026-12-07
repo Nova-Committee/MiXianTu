@@ -53,6 +53,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -138,7 +139,7 @@ public final class AuraHandlerVerifyProbes {
                 """)).error().isPresent());
 
         BlockPos pos = context.at(5, 2, 5);
-        var state = MxtBlocks.SPIRIT_CRAFTING_TABLE.get().defaultBlockState();
+        BlockState state = MxtBlocks.SPIRIT_CRAFTING_TABLE.get().defaultBlockState();
         context.level().setBlockAndUpdate(pos, state);
         SpiritCraftingTableBlockEntity table = (SpiritCraftingTableBlockEntity) context.level().getBlockEntity(pos);
         assert table != null;

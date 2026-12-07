@@ -12,6 +12,7 @@
     "AbstractContainerScreenAccessor",
     "BossHealthOverlayMixin",
     "ClientInputAccessor",
+    "SaturnResourceBarFixedEntryMixin",
     "YsmMountPoseMixin"
   ],
   "injectors": {

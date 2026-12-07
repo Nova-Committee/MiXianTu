@@ -1,0 +1,115 @@
+{
+  "profession": {
+    "mxt:identity": ["mxt_test:guard"],
+    "mxt:cultivation_path": ["mxt_test:sword_cultivation", "mxt_test:talisman_cultivation"]
+  },
+  "entities": [
+    "mxt:cultivator"
+  ],
+  "initialization": {
+    "roots": [
+      "mxt_test:qingxiao_fire_root"
+    ],
+    "techniques": [
+      "mxt_test:sword_manual"
+    ]
+  },
+  "appearance": {
+    "models": [
+      {
+        "id": "wide",
+        "weight": 3
+      },
+      {
+        "id": "slim",
+        "weight": 2
+      }
+    ],
+    "skins": [
+      {
+        "id": "mxt:warm"
+      },
+      {
+        "id": "mxt:umber"
+      },
+      {
+        "id": "mxt:olive"
+      }
+    ],
+    "faces": [
+      {
+        "id": "mxt:gentle"
+      },
+      {
+        "id": "mxt:keen"
+      },
+      {
+        "id": "mxt:bearded"
+      }
+    ],
+    "hair": [
+      {
+        "id": "mxt:topknot"
+      },
+      {
+        "id": "mxt:loose"
+      },
+      {
+        "id": "mxt:silver"
+      }
+    ],
+    "outfits": [
+      {
+        "id": "mxt:guard",
+        "palettes": [
+          {
+            "id": {
+              "fabric": 6056849,
+              "trim": 12361319,
+              "detail": 14997945
+            }
+          },
+          {
+            "id": {
+              "fabric": 6448215,
+              "trim": 12361319,
+              "detail": 14997945
+            }
+          }
+        ]
+      }
+    ],
+    "accessories": {
+      "waist": {
+        "choices": [
+          {
+            "id": "mxt:jade_pendant"
+          },
+          {
+            "id": "mxt:wooden_token"
+          }
+        ],
+        "empty_weight": 1
+      }
+    }
+  },
+  "activities": {
+    "patrol": {
+      "type": "mxt:patrol",
+      "points": [
+        "mxt_test:guard_a",
+        "mxt_test:guard_b"
+      ]
+    }
+  },
+  "schedule": [
+    {
+      "from": 1,
+      "to": 0,
+      "activity": "patrol"
+    }
+  ],
+  "combat_abilities": [
+    "mxt_test:artifact_guard"
+  ]
+}

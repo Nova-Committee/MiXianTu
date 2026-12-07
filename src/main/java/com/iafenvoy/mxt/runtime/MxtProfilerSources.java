@@ -25,6 +25,8 @@ public final class MxtProfilerSources {
     public static final ProfilerSource ARTIFACT = ProfilerSource.register(MiXianTu.MOD_ID, "artifact");
     public static final ProfilerSource SPIRIT = ProfilerSource.register(MiXianTu.MOD_ID, "spirit");
     public static final ProfilerSource CREATURE = ProfilerSource.register(MiXianTu.MOD_ID, "creature");
+    public static final ProfilerSource NPC_AI = ProfilerSource.register(MiXianTu.MOD_ID, "creature/npc_ai", CREATURE);
+    public static final ProfilerSource NPC_PATHFINDING = ProfilerSource.register(MiXianTu.MOD_ID, "creature/npc_pathfinding", NPC_AI);
     public static final ProfilerSource HERB = ProfilerSource.register(MiXianTu.MOD_ID, "herb");
     public static final ProfilerSource TALISMAN = ProfilerSource.register(MiXianTu.MOD_ID, "talisman");
     public static final ProfilerSource CRAFTING = ProfilerSource.register(MiXianTu.MOD_ID, "crafting");

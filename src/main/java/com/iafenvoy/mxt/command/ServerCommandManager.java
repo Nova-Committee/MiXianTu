@@ -65,6 +65,7 @@ public final class ServerCommandManager {
 
         LiteralArgumentBuilder<CommandSourceStack> root = literal(MiXianTu.MOD_ID);
         root.then(DebugCommand.build());
+        root.then(NpcCommand.build(context));
         for (Entry<Function<CommandBuildContext, LiteralArgumentBuilder<CommandSourceStack>>, BooleanEntry> entry : NODES.entrySet()) {
             LiteralArgumentBuilder<CommandSourceStack> node = entry.getKey().apply(context);
             root.then(node);
