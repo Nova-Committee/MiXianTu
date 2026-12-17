@@ -143,13 +143,20 @@ public final class ProbeContext {
      * A second real player, for the probes that need two people. Retired with the first at the end of the probe.
      */
     public ServerPlayer join(Vec3 relative) {
-        ServerPlayer joined = this.makePlayer();
+        ServerPlayer joined = this.makePlayer(false);
         this.place(joined, relative);
         return joined;
     }
 
     public ServerPlayer joinBeside(ServerPlayer anchor, double dx, double dz) {
         return this.join(new Vec3(anchor.getX() - this.originX() + dx, anchor.getY() - this.originY(), anchor.getZ() - this.originZ() + dz));
+    }
+
+    public ServerPlayer joinWithGameMode(Vec3 relative, GameType mode) {
+        ServerPlayer joined = this.makePlayer(true);
+        joined.setGameMode(mode);
+        this.place(joined, relative);
+        return joined;
     }
 
     public boolean check(String message, boolean value) {
@@ -230,14 +237,14 @@ public final class ProbeContext {
      * pending config entry. Survival matters to the probes: a creative body is invulnerable through its abilities and
      * never consumes what it uses, so every probe that prices something would pass its own price by.
      */
-    private ServerPlayer makePlayer() {
+    private ServerPlayer makePlayer(boolean useGameMode) {
         MinecraftServer server = this.level.getServer();
         GameProfile profile = new GameProfile(UUID.randomUUID(), "probe-" + Math.abs(PLAYER_SEQUENCE.incrementAndGet()));
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer created = new ServerPlayer(server, this.level, profile, cookie.clientInformation()) {
             @Override
             public @NonNull GameType gameMode() {
-                return GameType.SURVIVAL;
+                return useGameMode ? super.gameMode() : GameType.SURVIVAL;
             }
         };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);

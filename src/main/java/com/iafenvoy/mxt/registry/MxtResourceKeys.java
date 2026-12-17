@@ -21,6 +21,7 @@ import com.iafenvoy.mxt.data.formation.FormationShape;
 import com.iafenvoy.mxt.data.formation.FormationStroke;
 import com.iafenvoy.mxt.data.item.*;
 import com.iafenvoy.mxt.data.npc.NpcProfile;
+import com.iafenvoy.mxt.data.shield.EnergyShield;
 import com.iafenvoy.mxt.data.progression.Progression;
 import com.iafenvoy.mxt.data.quality.DefaultQuality;
 import com.iafenvoy.mxt.data.quality.ItemQuality;
@@ -68,6 +69,7 @@ public final class MxtResourceKeys {
     public static final ResourceKey<Registry<FormationShape>> FORMATION_SHAPE = create("formation_shape");
     public static final ResourceKey<Registry<Tribulation>> TRIBULATION = create("tribulation");
     public static final ResourceKey<Registry<CreatureProfile>> CREATURE_PROFILE = create("creature_profile");
+    public static final ResourceKey<Registry<EnergyShield>> ENERGY_SHIELD = create("energy_shield");
     public static final ResourceKey<Registry<NpcProfile>> NPC_PROFILE = create("npc_profile");
     public static final ResourceKey<Registry<ContractType>> CONTRACT_TYPE = create("contract_type");
     public static final ResourceKey<Registry<SecretRealm>> SECRET_REALM = create("secret_realm");

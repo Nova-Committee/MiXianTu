@@ -49,10 +49,10 @@ public final class MxtAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<FlightAttachment>> FLIGHT = entityWithoutDeathCopy("flight", FlightAttachment::new, FlightAttachment.CODEC);
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<PerchAttachment>> PERCH = entityWithoutDeathCopy("perch", PerchAttachment::new, PerchAttachment.CODEC);
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<FriendAttachment>> FRIEND = entityServerOnly("friend", FriendAttachment::new, FriendAttachment.CODEC);
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<NpcAttachment>> NPC = REGISTRY.register("npc",
-            () -> AttachmentType.builder(NpcAttachment::new).serialize(NpcAttachment.CODEC).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<NpcAttachment>> NPC = REGISTRY.register("npc", () -> AttachmentType.builder(NpcAttachment::new).serialize(NpcAttachment.CODEC).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SharedStorageAttachment>> SHARED_STORAGE = entityServerOnly("shared_storage", SharedStorageAttachment::new, SharedStorageAttachment.CODEC);
     // Level
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ShieldAttachment>> ENERGY_SHIELDS = REGISTRY.register("energy_shields", () -> AttachmentType.builder(ShieldAttachment::new).serialize(ShieldAttachment.CODEC).sync(ByteBufCodecs.fromCodecWithRegistries(ShieldAttachment.CODEC.codec())).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<RiftWorldAttachment>> RIFT_WORLD = REGISTRY.register("rift_world", () -> AttachmentType.builder(RiftWorldAttachment::new).serialize(RiftWorldAttachment.CODEC).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<RiftChunkAttachment>> RIFT_CHUNK = REGISTRY.register("rift_chunk", () -> AttachmentType.builder(RiftChunkAttachment::new).serialize(RiftChunkAttachment.CODEC).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<AuraWorldAttachment>> AURA_WORLD = REGISTRY.register("aura_world", () -> AttachmentType.builder(AuraWorldAttachment::new).serialize(AuraWorldAttachment.MAP_CODEC).build());

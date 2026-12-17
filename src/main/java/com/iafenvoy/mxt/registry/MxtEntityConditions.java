@@ -29,6 +29,5 @@ public final class MxtEntityConditions {
     public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<FormationOwnerEntityCondition>> FORMATION_OWNER = REGISTRY.register("formation_owner", () -> FormationOwnerEntityCondition.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<FormationAllyEntityCondition>> FORMATION_ALLY = REGISTRY.register("formation_ally", () -> FormationAllyEntityCondition.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<PillToxicityCondition>> PILL_TOXICITY = REGISTRY.register("pill_toxicity", () -> PillToxicityCondition.CODEC);
-    public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<HasEquippedItemCondition>> HAS_EQUIPPED_ITEM = REGISTRY.register("has_equipped_item", () -> HasEquippedItemCondition.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<InSecretRealmEntityCondition>> IN_SECRET_REALM = REGISTRY.register("in_secret_realm", () -> InSecretRealmEntityCondition.CODEC);
 }

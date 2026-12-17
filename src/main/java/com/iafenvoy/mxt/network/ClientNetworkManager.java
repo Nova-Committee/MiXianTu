@@ -1,6 +1,7 @@
 package com.iafenvoy.mxt.network;
 
 import com.iafenvoy.mxt.network.payload.*;
+import com.iafenvoy.mxt.runtime.shield.ShieldPrediction;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -11,6 +12,8 @@ import net.neoforged.neoforge.network.handling.MainThreadPayloadHandler;
 public final class ClientNetworkManager {
     @SubscribeEvent
     public static void registerClintPayloads(RegisterClientPayloadHandlersEvent event) {
+        event.register(ShieldBreakS2CPayload.TYPE, new MainThreadPayloadHandler<>(ShieldPrediction::shatter));
+        event.register(ShieldAccessS2CPayload.TYPE, new MainThreadPayloadHandler<>(ShieldPrediction::receive));
         event.register(RiftSyncS2CPayload.TYPE, new MainThreadPayloadHandler<>(ClientNetworkHandler::onRiftSync));
         event.register(RiftEditorS2CPayload.TYPE, new MainThreadPayloadHandler<>(ClientNetworkHandler::onRiftEditor));
         event.register(ProfilerSnapshotS2CPayload.TYPE, new MainThreadPayloadHandler<>(ClientNetworkHandler::onProfilerSnapshot));

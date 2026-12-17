@@ -13,6 +13,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MxtEntityActions {
     public static final DeferredRegister<MapCodec<? extends EntityAction>> REGISTRY = DeferredRegister.create(SaturnRegistries.ENTITY_ACTION_TYPE, MiXianTu.MOD_ID);
 
+    public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<OpenShieldAction>> OPEN_SHIELD = REGISTRY.register("open_shield", () -> OpenShieldAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<DamageAction>> DAMAGE = REGISTRY.register("damage", () -> DamageAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<GrantSpiritRootAction>> GRANT_SPIRIT_ROOT = REGISTRY.register("grant_spirit_root", () -> GrantSpiritRootAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<AttachElementAction>> ATTACH_ELEMENT = REGISTRY.register("attach_element", () -> AttachElementAction.CODEC);
@@ -29,6 +30,7 @@ public final class MxtEntityActions {
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<SpawnStormCloudAction>> SPAWN_STORM_CLOUD = REGISTRY.register("spawn_storm_cloud", () -> SpawnStormCloudAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<ModifyPillToxicityAction>> MODIFY_PILL_TOXICITY = REGISTRY.register("modify_pill_toxicity", () -> ModifyPillToxicityAction.CODEC);
     // The data pack's own way in and out of cultivation: the only other entry point is the player's key.
+    public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<InitializeNpcProfileAction>> INITIALIZE_NPC_PROFILE = REGISTRY.register("initialize_npc_profile", () -> InitializeNpcProfileAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<StartCultivatingAction>> CULTIVATE = REGISTRY.register("cultivate", () -> StartCultivatingAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<StopCultivatingAction>> STOP_CULTIVATING = REGISTRY.register("stop_cultivating", () -> StopCultivatingAction.CODEC);
 }

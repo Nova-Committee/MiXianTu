@@ -5,8 +5,10 @@ import com.iafenvoy.mxt.data.npc.NpcAppearance;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtEntityDataSerializers;
 import com.iafenvoy.mxt.runtime.npc.NpcInteractions;
+import com.iafenvoy.mxt.runtime.npc.NpcService;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -68,7 +70,18 @@ public final class CultivatorEntity extends PathfinderMob {
     }
 
     @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (this.level() instanceof ServerLevel level) NpcService.initializeAfterSpawn(level, this);
+    }
+
+    @Override
     public void tick() {
+        // Worldgen may add the entity before its chunk is visible to entity lookups.
+        if (this.tickCount == 1 && this.level() instanceof ServerLevel level) {
+            NpcService.initializeAfterSpawn(level, this);
+            if (this.isRemoved()) return;
+        }
         super.tick();
         boolean seated = this.isSeatedCultivating();
         if (this.wasSeated == seated) return;

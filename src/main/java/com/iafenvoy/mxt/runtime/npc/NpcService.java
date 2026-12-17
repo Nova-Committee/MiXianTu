@@ -4,6 +4,7 @@ import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.mxt.attachment.NpcAttachment;
 import com.iafenvoy.mxt.attachment.TechniqueAttachment;
 import com.iafenvoy.mxt.data.cultivation.Cultivation;
+import com.iafenvoy.mxt.data.cultivation.RealmStage;
 import com.iafenvoy.mxt.data.npc.NpcAppearance;
 import com.iafenvoy.mxt.data.npc.NpcAppearancePool;
 import com.iafenvoy.mxt.data.npc.NpcAppearancePool.*;
@@ -16,6 +17,8 @@ import com.iafenvoy.mxt.runtime.cultivation.CultivationIdentityService;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationModeService;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationService;
 import com.iafenvoy.mxt.runtime.cultivation.TechniqueService;
+import com.iafenvoy.saturn.data.action.EntityAction;
+import com.iafenvoy.saturn.data.action.NoOpAction;
 import com.iafenvoy.saturn.runtime.ability.AbilityGrantService;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.codec.RegistryCodecs;
@@ -25,10 +28,14 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.util.random.WeightedRandom;
 import net.minecraft.world.entity.Mob;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.stream.Stream;
 
 public final class NpcService {
     // A visual fallback for a bare summon. Roles and gameplay rules are supplied by data packs.
@@ -45,16 +52,22 @@ public final class NpcService {
     private NpcService() {
     }
 
-    public static void join(ServerLevel level, CultivatorEntity entity) {
+    public static void join(ServerLevel level, CultivatorEntity entity, boolean loadedFromDisk) {
         NpcAttachment data = entity.getData(MxtAttachments.NPC);
         if (!data.initialized() && data.appearance().equals(NpcAppearance.DEFAULT)) {
             long seed = entity.getRandom().nextLong();
             Holder<NpcProfile> profile = choose(level, entity, seed);
             if (profile != null)
-                bind(level, entity, profile, seed, Optional.of(rollCultivationPaths(profile.value(), seed)));
+                bind(level, entity, profile, seed, Optional.of(rollCultivationPaths(profile.value(), seed)), !loadedFromDisk);
             else data.roll(seed, DEFAULT_LOOKS.roll(seed));
         }
         entity.setAppearance(data.appearance());
+    }
+
+    public static void initializeAfterSpawn(ServerLevel level, Mob entity) {
+        if (!entity.isAlive() || level.getEntity(entity.getUUID()) != entity) return;
+        EntityAction action = entity.getData(MxtAttachments.NPC).takeInitializeAction();
+        if (action != NoOpAction.INSTANCE) action.execute(entity, FormulaContext.of(entity));
     }
 
     private static @Nullable Holder<NpcProfile> choose(ServerLevel level, Mob entity, long seed) {
@@ -79,15 +92,32 @@ public final class NpcService {
     }
 
     public static boolean bind(ServerLevel level, Mob entity, Holder<NpcProfile> profile, long seed) {
-        return bind(level, entity, profile, seed, Optional.empty());
+        return bind(level, entity, profile, seed, Optional.empty(), false);
+    }
+
+    public static boolean bindForSpawn(ServerLevel level, CultivatorEntity entity, Holder<NpcProfile> profile, long seed) {
+        return bind(level, entity, profile, seed, Optional.of(rollCultivationPaths(profile.value(), seed)), true);
+    }
+
+    public static boolean bindExternalSpawn(ServerLevel level, Mob entity, Holder<NpcProfile> profile, long seed) {
+        if (entity.getExistingData(MxtAttachments.NPC).filter(NpcAttachment::initialized).isPresent()) return false;
+        return bind(level, entity, profile, seed, Optional.of(rollCultivationPaths(profile.value(), seed)), true, true);
     }
 
     private static boolean bind(ServerLevel level, Mob entity, Holder<NpcProfile> profile, long seed,
-                                Optional<List<Identifier>> rolledCultivationPaths) {
+                                Optional<List<Identifier>> rolledCultivationPaths, boolean initializeAfterSpawn) {
+        return bind(level, entity, profile, seed, rolledCultivationPaths, initializeAfterSpawn, false);
+    }
+
+    private static boolean bind(ServerLevel level, Mob entity, Holder<NpcProfile> profile, long seed,
+                                Optional<List<Identifier>> rolledCultivationPaths, boolean initializeAfterSpawn,
+                                boolean externalSpawn) {
         if (entity.level() != level || !entity.isAlive()) return false;
         NpcProfile definition = profile.value();
         FormulaContext context = FormulaContext.of(entity);
-        if (!permits(definition, entity, context)) return false;
+        boolean permitted = externalSpawn && definition.entities().isEmpty()
+                ? definition.condition().test(entity, context) : permits(definition, entity, context);
+        if (!permitted) return false;
         NpcAttachment data = entity.getData(MxtAttachments.NPC);
         boolean first = !data.initialized();
         NpcActivities.untrack(level, entity);
@@ -95,13 +125,22 @@ public final class NpcService {
         data.bind(HolderHelper.id(profile), seed, pool.roll(seed), rolledCultivationPaths);
         data.markInitialized();
         if (first) {
+            if (initializeAfterSpawn) data.queueInitializeAction(definition.initializeAction());
             NpcProfile.Initialization initial = definition.initialization();
-            initial.roots().forEach(root -> CultivationIdentityService.grantSpiritRoot(entity, root));
-            initial.physiques().forEach(physique -> CultivationIdentityService.grantPhysique(entity, physique, context));
+            NpcProfile.RandomInitialization pools = initial.random();
+            RandomSource random = RandomSource.create(seed).fork();
+            withRandom(initial.roots(), pools.roots(), random.nextLong())
+                    .forEach(root -> CultivationIdentityService.grantSpiritRoot(entity, root));
+            withRandom(initial.physiques(), pools.physiques(), random.nextLong())
+                    .forEach(physique -> CultivationIdentityService.grantPhysique(entity, physique, context));
             CultivationAttachment spirit = entity.getData(MxtAttachments.CULTIVATION);
-            initial.realms().forEach(realm -> CultivationService.setRealm(spirit, realm));
+            List<Weighted<Holder<RealmStage>>> additionalRealms = pools.realms().stream().filter(candidate -> initial.realms().stream()
+                    .noneMatch(fixed -> fixed.value().aura().equals(candidate.value().value().aura()))).toList();
+            withRandom(initial.realms(), additionalRealms, random.nextLong())
+                    .forEach(realm -> CultivationService.setRealm(spirit, realm));
             TechniqueAttachment techniques = entity.getData(MxtAttachments.TECHNIQUE);
-            initial.techniques().forEach(technique -> TechniqueService.learn(entity, techniques, technique, context));
+            withRandom(initial.techniques(), pools.techniques(), random.nextLong())
+                    .forEach(technique -> TechniqueService.learn(entity, techniques, technique, context));
             AbilityGrantService.recalculate(entity);
         }
         if (entity instanceof CultivatorEntity cultivator) cultivator.setAppearance(data.appearance());
@@ -124,14 +163,20 @@ public final class NpcService {
     }
 
     private static List<Identifier> rollCultivationPaths(NpcProfile profile, long seed) {
-        List<Identifier> candidates = profile.roleGroups().getOrDefault(NpcProfile.CULTIVATION_PATH_GROUP, List.of());
-        if (candidates.size() < 2) return candidates;
-        SplittableRandom random = new SplittableRandom(seed).split();
-        int first = random.nextInt(candidates.size());
-        if (random.nextInt(100) >= 5) return List.of(candidates.get(first));
-        int second = random.nextInt(candidates.size() - 1);
-        if (second >= first) second++;
-        return List.of(candidates.get(first), candidates.get(second));
+        List<Weighted<Identifier>> candidates = profile.roleCandidates().getOrDefault(NpcProfile.CULTIVATION_PATH_GROUP, List.of());
+        if (candidates.size() < 2) return candidates.stream().map(Weighted::value).toList();
+        RandomSource random = RandomSource.create(seed);
+        Identifier first = WeightedRandom.getRandomItem(random, candidates, Weighted::weight).orElseThrow().value();
+        if (random.nextInt(100) >= 5) return List.of(first);
+        List<Weighted<Identifier>> remaining = candidates.stream().filter(entry -> !entry.value().equals(first)).toList();
+        Identifier second = WeightedRandom.getRandomItem(random, remaining, Weighted::weight).orElseThrow().value();
+        return List.of(first, second);
+    }
+
+    private static <T> Stream<T> withRandom(List<T> fixed, List<Weighted<T>> pool, long seed) {
+        List<Weighted<T>> available = pool.stream().filter(entry -> !fixed.contains(entry.value())).toList();
+        Optional<Weighted<T>> selected = WeightedRandom.getRandomItem(RandomSource.create(seed), available, Weighted::weight);
+        return Stream.concat(fixed.stream(), selected.stream().map(Weighted::value));
     }
 
     public static void reroll(ServerLevel level, CultivatorEntity entity, long seed) {

@@ -14,6 +14,11 @@
       "mxt_test:sword_manual"
     ]
   },
+  "initialize_action": {
+    "type": "saturn:grant_ability",
+    "ability": "mxt_test:guard_counter",
+    "source": "mxt_test:guard_profile"
+  },
   "appearance": {
     "models": [
       {
@@ -110,6 +115,6 @@
     }
   ],
   "combat_abilities": [
-    "mxt_test:artifact_guard"
+    "mxt_test:guard_counter"
   ]
 }

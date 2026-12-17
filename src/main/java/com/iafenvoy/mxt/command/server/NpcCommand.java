@@ -137,7 +137,7 @@ public final class NpcCommand {
         CultivatorEntity npc = MxtEntityTypes.CULTIVATOR.get().create(level, EntitySpawnReason.COMMAND);
         if (npc == null) return fail(source);
         npc.setPos(position);
-        if (!level.noCollision(npc) || profile != null && !NpcService.bind(level, npc, profile, npc.getRandom().nextLong()))
+        if (!level.noCollision(npc) || profile != null && !NpcService.bindForSpawn(level, npc, profile, npc.getRandom().nextLong()))
             return fail(source);
         if (!level.addFreshEntity(npc)) return fail(source);
         return inspect(source, npc);

@@ -1,0 +1,8 @@
+{
+  "type": "mxt:active",
+  "cooldown": 40,
+  "entity_action": {
+    "type": "mxt:open_shield",
+    "shield": "mxt_test:dome"
+  }
+}

@@ -1,6 +1,8 @@
 package com.iafenvoy.mxt.attachment;
 
 import com.iafenvoy.mxt.data.npc.NpcAppearance;
+import com.iafenvoy.saturn.data.action.EntityAction;
+import com.iafenvoy.saturn.data.action.NoOpAction;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -31,6 +33,7 @@ public final class NpcAttachment {
     private @Nullable Identifier profile;
     private Optional<List<Identifier>> rolledCultivationPaths;
     private boolean initialized;
+    private EntityAction pendingInitializeAction = NoOpAction.INSTANCE;
     private long seed;
     private NpcAppearance appearance;
     private final Map<Identifier, GlobalPos> points;
@@ -78,11 +81,22 @@ public final class NpcAttachment {
     public void bind(Identifier profile, long seed, NpcAppearance appearance, Optional<List<Identifier>> rolledCultivationPaths) {
         this.profile = profile;
         this.rolledCultivationPaths = rolledCultivationPaths.map(List::copyOf);
+        this.pendingInitializeAction = NoOpAction.INSTANCE;
         this.roll(seed, appearance);
     }
 
     public void markInitialized() {
         this.initialized = true;
+    }
+
+    public void queueInitializeAction(EntityAction action) {
+        this.pendingInitializeAction = action;
+    }
+
+    public EntityAction takeInitializeAction() {
+        EntityAction action = this.pendingInitializeAction;
+        this.pendingInitializeAction = NoOpAction.INSTANCE;
+        return action;
     }
 
     public void roll(long seed, NpcAppearance appearance) {
@@ -113,5 +127,6 @@ public final class NpcAttachment {
     public void unbind() {
         this.profile = null;
         this.rolledCultivationPaths = Optional.empty();
+        this.pendingInitializeAction = NoOpAction.INSTANCE;
     }
 }

@@ -1,0 +1,10 @@
+{
+  "radius": 3,
+  "duration": 600,
+  "entry": "friends",
+  "exit": "none",
+  "durability": 5,
+  "on_contact": { "type": "mxt:damage", "amount": 1 },
+  "color": 3788031,
+  "cracks": true
+}

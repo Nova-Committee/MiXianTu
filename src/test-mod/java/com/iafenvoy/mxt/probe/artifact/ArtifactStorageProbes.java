@@ -1,4 +1,10 @@
 package com.iafenvoy.mxt.probe.artifact;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.iafenvoy.saturn.data.ability.ItemAbilitiesComponent;
+import com.iafenvoy.saturn.registry.SaturnDataComponents;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 
 import com.iafenvoy.saturn.data.ability.Ability;
@@ -9,7 +15,6 @@ import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.registry.MxtAttachments;
-import com.iafenvoy.mxt.registry.MxtDataComponents;
 import com.iafenvoy.mxt.attachment.SharedStorageAttachment;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactStorageContainer;
 import net.minecraft.nbt.NbtOps;
@@ -17,7 +22,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactStorageService;
-import com.iafenvoy.mxt.runtime.item.ItemStorageService;
+import com.iafenvoy.saturn.runtime.ability.ItemStorageService;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The state a carrier keeps for its abilities: the container one storage ability declares.
@@ -36,7 +43,32 @@ public final class ArtifactStorageProbes {
     public static List<Probe> probes() {
         return List.of(
                 Probe.of("artifact/storage", ArtifactStorageProbes::storage),
+                Probe.of("artifact/legacy_item_components", ArtifactStorageProbes::legacyItemComponents),
                 Probe.of("artifact/storage_scopes", ArtifactStorageProbes::storageScopes));
+    }
+
+    private static void legacyItemComponents(ProbeContext context) {
+        Holder<Ability> ability = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.PROBE_BOUND_STORAGE);
+        String id = ProbeDefinitions.PROBE_BOUND_STORAGE.toString();
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, context.registries());
+        ItemStack stack = ItemStack.CODEC.parse(ops, JsonParser.parseString("""
+                {
+                  "id": "minecraft:diamond_sword",
+                  "components": {
+                    "mxt:item_abilities": {"abilities": ["%s"]},
+                    "mxt:storage": [{"id": "%s", "value": {
+                      "type": "mxt:container", "contents": [{"id": "minecraft:stone", "count": 3}]
+                    }}]
+                  }
+                }
+                """.formatted(id, id))).getOrThrow();
+        context.expect("legacy item ability is in the Saturn component", ItemAbilitiesComponent.get(stack), List.of(ability));
+        ItemStack stored = ItemStorageService.get(stack, ability, ContainerDataStorage.class).orElseThrow().get(0);
+        context.check("legacy storage keeps the contained stack", stored.is(Items.STONE));
+        context.expect("legacy storage keeps the contained count", stored.getCount(), 3);
+        JsonObject saved = ItemStack.CODEC.encodeStart(ops, stack).getOrThrow().getAsJsonObject().getAsJsonObject("components");
+        context.expect("saved item uses the two canonical Saturn component IDs", saved.keySet(),
+                Set.of("saturn:item_abilities", "saturn:storage"));
     }
 
     // The container an ability declares is one entry of the carrier's own ability storage, addressed by that
@@ -53,7 +85,7 @@ public final class ArtifactStorageProbes {
                 && ArtifactStorageService.INSTANCE.set(access, jadeStack, storageAbility, 1, new ItemStack(Items.STONE, 3), player)
                 // A second write of the same kind replaces that ability's one entry instead of adding a second.
                 && ArtifactStorageService.INSTANCE.set(access, jadeStack, storageAbility, 2, new ItemStack(Items.DIRT), player);
-        DataStorageHolder<Holder<Ability>> jadeStorage = jadeStack.get(MxtDataComponents.STORAGE);
+        DataStorageHolder<Holder<Ability>> jadeStorage = jadeStack.get(SaturnDataComponents.STORAGE);
         boolean container = stored
                 && jadeStorage != null && jadeStorage.count(ContainerDataStorage.class) == 1
                 && ArtifactStorageService.INSTANCE.get(access, jadeStack, storageAbility, 1, player).is(Items.STONE)

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "Cultivator integration probe",
+  "storage": "ledger",
+  "on_initialize": [
+    {
+      "type": "saturn:entity",
+      "subject": "npc",
+      "action": {"type": "mxt:initialize_npc_profile", "profile": "mxt_test:npco_cultivator"}
+    }
+  ]
+}

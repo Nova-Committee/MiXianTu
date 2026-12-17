@@ -12,8 +12,12 @@ import com.iafenvoy.mxt.attachment.TribulationAttachment;
 import com.iafenvoy.saturn.attachment.TriggerCooldownAttachment;
 import com.iafenvoy.mxt.data.Tribulation;
 import com.iafenvoy.saturn.data.ability.Ability;
-import com.iafenvoy.mxt.data.action.builtin.item.AddAbilityAction;
-import com.iafenvoy.mxt.data.artifact.ItemAbilitiesComponent;
+import com.iafenvoy.saturn.api.AbilityHooks;
+import com.iafenvoy.saturn.data.ability.ItemAbilitiesComponent;
+import com.iafenvoy.saturn.data.action.ItemAction;
+import com.iafenvoy.saturn.data.action.builtin.item.AddAbilityAction;
+import com.iafenvoy.saturn.data.condition.EntityCondition;
+import com.iafenvoy.saturn.data.condition.ItemCondition;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.saturn.data.context.action.ItemActionContext;
 import com.iafenvoy.saturn.data.cost.context.CostContext;
@@ -25,7 +29,6 @@ import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.registry.MxtAttachments;
-import com.iafenvoy.mxt.registry.MxtDataComponents;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
 import com.iafenvoy.mxt.runtime.formation.FormationInstance;
@@ -42,14 +45,18 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ServerLevelData;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -64,6 +71,8 @@ public final class ClosureVerifyProbes {
         return List.of(
                 Probe.kitted("verify/trigger_gates", ClosureVerifyProbes::triggerGates),
                 Probe.of("verify/item_ability_producer", ClosureVerifyProbes::itemAbilityProducer),
+                Probe.of("verify/item_ability_condition", ClosureVerifyProbes::itemAbilityCondition),
+                Probe.of("verify/equipped_item_condition", ClosureVerifyProbes::equippedItemCondition),
                 Probe.kitted("verify/upkeep_bill", ClosureVerifyProbes::upkeepBill),
                 Probe.of("verify/timeline_control", ClosureVerifyProbes::timelineControl),
                 Probe.of("verify/owner_set", ClosureVerifyProbes::ownerSet));
@@ -77,6 +86,51 @@ public final class ClosureVerifyProbes {
     private static void itemAbilityProducer(ProbeContext context) {
         String failure = verifyItemAbilityProducer(context);
         if (failure != null) context.fail(failure);
+        else context.note("legacy add_ability grants the component ability once on an ordinary stack");
+    }
+
+    private static void itemAbilityCondition(ProbeContext context) {
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, context.registries());
+        ItemCondition condition = ItemCondition.SINGLE_CODEC.parse(ops, JsonParser.parseString("""
+                {"type":"mxt:item_abilities","abilities":"mxt_test:firebolt"}
+                """)).getOrThrow();
+        ServerPlayer player = context.player();
+        FormulaContext formula = FormulaContext.of(player);
+        ItemStack stack = new ItemStack(Items.FEATHER);
+        context.expect("unbound feather does not match", condition.test(player, stack, formula), false);
+        Holder<Ability> ability = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("firebolt"));
+        new AddAbilityAction(List.of(ability)).execute(player, stack, formula);
+        context.expect("component ability matches", condition.test(player, stack, formula), true);
+        context.expect("artifact definition ability matches", condition.test(player, new ItemStack(Items.DIAMOND_SWORD), formula), true);
+        JsonObject encoded = ItemCondition.SINGLE_CODEC.encodeStart(ops, condition).getOrThrow().getAsJsonObject();
+        context.expect("legacy item condition saves with the Saturn ID", encoded.get("type").getAsString(), "saturn:item_abilities");
+    }
+
+    private static void equippedItemCondition(ProbeContext context) {
+        ServerPlayer player = context.player();
+        Optional<ICurioStacksHandler> back = CuriosApi.getCuriosInventory(player).flatMap(inventory -> inventory.getStacksHandler("back_weapon"));
+        if (!context.check("player has a Curios back slot", back.filter(slot -> slot.getStacks().getSlots() > 0).isPresent())) return;
+        back.orElseThrow().getStacks().setStackInSlot(0, new ItemStack(Items.IRON_SWORD));
+        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        FormulaContext formula = FormulaContext.of(player);
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, context.registries());
+        for (String slot : List.of("mainhand", "curios:back_weapon", "curios:missing")) {
+            EntityCondition condition = EntityCondition.SINGLE_CODEC.parse(ops, JsonParser.parseString("""
+                    {
+                      "type":"mxt:has_equipped_item",
+                      "slots":["%s"],
+                      "item_condition":{"type":"saturn:item_id","item":"minecraft:iron_sword"}
+                    }
+                    """.formatted(slot))).getOrThrow();
+            context.expect("legacy equipment condition matches " + slot, condition.test(player, formula), !slot.equals("curios:missing"));
+        }
+        player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        EntityCondition allSlots = EntityCondition.SINGLE_CODEC.parse(ops, JsonParser.parseString("""
+                {"type":"saturn:has_equipped_item","item_condition":{"type":"saturn:item_id","item":"minecraft:iron_sword"}}
+                """)).getOrThrow();
+        context.expect("omitting slots includes Curios", allSlots.test(player, formula), true);
+        back.orElseThrow().getStacks().setStackInSlot(0, ItemStack.EMPTY);
+        context.expect("empty slots do not match", allSlots.test(player, formula), false);
     }
 
     private static void upkeepBill(ProbeContext context) {
@@ -147,14 +201,20 @@ public final class ClosureVerifyProbes {
         ServerPlayer player = context.player();
         ServerLevel level = context.level();
         Holder<Ability> ability = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("firebolt"));
-        ItemStack stack = new ItemStack(Items.DIAMOND_SWORD);
-        AddAbilityAction action = new AddAbilityAction(List.of(ability));
+        ItemStack stack = new ItemStack(Items.FEATHER);
+        if (ArtifactService.definition(level.registryAccess(), stack).isPresent())
+            return "the producer fixture must use a stack without an artifact definition";
+        ItemAction action = ItemAction.SINGLE_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, context.registries()),
+                JsonParser.parseString("""
+                        {"type":"mxt:add_ability","abilities":["mxt_test:firebolt"]}
+                        """)).getOrThrow();
         action.execute(new ItemActionContext(player, stack, FormulaContext.of(player)));
         action.execute(new ItemActionContext(player, stack, FormulaContext.of(player)));
-        ItemAbilitiesComponent component = stack.get(MxtDataComponents.ITEM_ABILITIES);
-        if (component == null || component.abilities().size() != 1
-                || !component.abilities().getFirst().is(ability))
-            return "the item-ability action wrote " + (component == null ? "nothing" : component.abilities().size() + " entries");
+        List<Holder<Ability>> granted = ItemAbilitiesComponent.get(stack);
+        if (!granted.equals(List.of(ability)))
+            return "the legacy action wrote " + granted.size() + " entries instead of one";
+        if (!AbilityHooks.get().itemAbilities(player, stack).contains(ability))
+            return "Saturn's item ability hooks did not grant the written ability";
         if (!ArtifactService.abilities(level.registryAccess(), stack).contains(ability))
             return "the ability the action wrote is not granted by the artifact runtime";
         return null;

@@ -3,6 +3,7 @@ package com.iafenvoy.mxt;
 import com.iafenvoy.jupiter.ConfigManager;
 import com.iafenvoy.jupiter.ServerConfigManager.PermissionChecker;
 import com.iafenvoy.mxt.compat.CuriosIntegration;
+import com.iafenvoy.mxt.compat.npco.NpcoIntegration;
 import com.iafenvoy.mxt.config.MxtServerConfig;
 import com.iafenvoy.mxt.data.PickerCategories;
 import com.iafenvoy.mxt.registry.*;
@@ -86,6 +87,7 @@ public final class MiXianTu {
         MxtRegistryCaches.init();
         CuriosIntegration.registerPredicates();
         PickerCategories.register();
+        NpcoIntegration.register();
     }
 
     /**

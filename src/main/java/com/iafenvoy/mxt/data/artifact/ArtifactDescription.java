@@ -5,7 +5,7 @@ import com.iafenvoy.mxt.data.ability.type.StorageAbilityType;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.cost.builtin.AuraCost;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
-import com.iafenvoy.mxt.runtime.item.ItemStorageService;
+import com.iafenvoy.saturn.runtime.ability.ItemStorageService;
 import com.iafenvoy.mxt.runtime.spirit.SpiritChargeService;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.ability.Togglable;

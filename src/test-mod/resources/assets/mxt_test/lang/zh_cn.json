@@ -1,4 +1,7 @@
 {
+  "commands.mxt_test.shield.open": "已开启 %s，半径 %s 格",
+  "commands.mxt_test.shield.clear": "已清除你的 %s 个测试护盾",
+  "commands.mxt_test.shield.no_cracks": "该护盾未开启裂纹或耐久上限不足 2",
   "mxt.npc_profile.mxt_test.wanderer": "游方散修",
   "mxt.npc_profile.mxt_test.guard": "守山修士",
   "mxt.npc_profile.mxt_test.mentor": "传功修士",

@@ -1,7 +1,11 @@
 {
   "profession": {
     "mxt:identity": ["mxt_test:wanderer"],
-    "mxt:cultivation_path": ["mxt_test:sword_cultivation", "mxt_test:talisman_cultivation", "mxt_test:alchemist"]
+    "mxt:cultivation_path": [
+      {"data": "mxt_test:sword_cultivation", "weight": 8},
+      "mxt_test:talisman_cultivation",
+      {"data": "mxt_test:alchemist", "weight": 2}
+    ]
   },
   "entities": [
     "mxt:cultivator"
@@ -14,6 +18,10 @@
       "mxt_test:sword_manual"
     ]
   },
+  "initialize_action": [
+    {"type": "saturn:execute_command", "command": "execute if entity @s[tag=mxt_test_npc_initialized] run tag @s add mxt_test_npc_initialized_twice"},
+    {"type": "saturn:execute_command", "command": "execute if entity @e[type=mxt:cultivator,distance=..0.1,limit=1] run tag @s add mxt_test_npc_initialized"}
+  ],
   "appearance": {
     "models": [
       {

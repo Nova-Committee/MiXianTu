@@ -1,6 +1,7 @@
 package com.iafenvoy.mxt.entity;
 
 import com.iafenvoy.mxt.api.AuraHandler;
+import com.iafenvoy.mxt.api.ShieldProjectile;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.particle.SpiritWispParticleOptions;
 import com.iafenvoy.mxt.registry.MxtCapabilities;
@@ -183,6 +184,7 @@ public final class SpiritBurstEntity extends ThrowableProjectile {
         Vec3 end = start.add(this.getDeltaMovement());
         double closestDistance = Double.POSITIVE_INFINITY;
         AuraHandler closestHandler = null;
+        Vec3 intake = start;
         LivingEntity owner = this.ownerLivingEntity();
 
         BlockPos min = BlockPos.containing(Math.min(start.x, end.x) - 1.0D, Math.min(start.y, end.y) - 1.0D, Math.min(start.z, end.z) - 1.0D);
@@ -199,6 +201,7 @@ public final class SpiritBurstEntity extends ThrowableProjectile {
                 if (handler == null) continue;
                 closestDistance = distance;
                 closestHandler = handler;
+                intake = reached;
             }
         }
 
@@ -209,6 +212,7 @@ public final class SpiritBurstEntity extends ThrowableProjectile {
                 && (blockHit.isInside() || start.distanceToSqr(blockHit.getLocation()) <= closestDistance))
             return false;
 
+        if (ShieldProjectile.intercept(this, intake)) return true;
         this.fill(closestHandler);
         this.discard();
         return true;

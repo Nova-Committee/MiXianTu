@@ -2,7 +2,7 @@ package com.iafenvoy.mxt.runtime.artifact;
 
 import com.iafenvoy.mxt.data.ability.type.StorageAbilityType;
 import com.iafenvoy.mxt.registry.MxtAttachments;
-import com.iafenvoy.mxt.runtime.item.ItemStorageService;
+import com.iafenvoy.saturn.runtime.ability.ItemStorageService;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.storage.builtin.ContainerDataStorage;
 import com.iafenvoy.saturn.util.HolderHelper;

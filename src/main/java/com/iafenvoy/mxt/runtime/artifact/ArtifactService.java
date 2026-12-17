@@ -4,7 +4,7 @@ import com.iafenvoy.mxt.data.ability.type.MountAbilityType;
 import com.iafenvoy.mxt.data.ability.type.StorageAbilityType;
 import com.iafenvoy.mxt.data.artifact.Artifact;
 import com.iafenvoy.mxt.data.artifact.ArtifactStateComponent;
-import com.iafenvoy.mxt.data.artifact.ItemAbilitiesComponent;
+import com.iafenvoy.saturn.data.ability.ItemAbilitiesComponent;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.aura.SpiritStorageComponent;
 import com.iafenvoy.mxt.event.ArtifactRefineEvent.Post;
@@ -167,16 +167,16 @@ public final class ArtifactService {
         return false;
     }
 
-    // The definition's grants plus whatever the component was written with, so an artifact, a scripted stack and
-    // a plain stack all reach the ability runtime the same way. Every entry is the ability's own holder, which is
-    // what the grant ledger and its stored state are keyed by, and a tag stands for the abilities it lists.
     public static List<Holder<Ability>> abilities(Provider access, ItemStack stack) {
-        if (stack.isEmpty()) return List.of();
-        LinkedHashSet<Holder<Ability>> granted = new LinkedHashSet<>();
-        definition(access, stack).ifPresent(holder -> granted.addAll(RegistryCodecs.resolve(holder.value().abilities(), access, SaturnResourceKeys.ABILITY).toList()));
-        ItemAbilitiesComponent component = stack.getOrDefault(MxtDataComponents.ITEM_ABILITIES, new ItemAbilitiesComponent(List.of()));
-        granted.addAll(component.abilities());
+        LinkedHashSet<Holder<Ability>> granted = new LinkedHashSet<>(definedAbilities(access, stack));
+        granted.addAll(ItemAbilitiesComponent.get(stack));
         return List.copyOf(granted);
+    }
+
+    public static List<Holder<Ability>> definedAbilities(Provider access, ItemStack stack) {
+        return definition(access, stack)
+                .map(holder -> RegistryCodecs.resolve(holder.value().abilities(), access, SaturnResourceKeys.ABILITY).toList())
+                .orElseGet(List::of);
     }
 
     public static List<Identifier> abilityIds(Provider access, ItemStack stack) {

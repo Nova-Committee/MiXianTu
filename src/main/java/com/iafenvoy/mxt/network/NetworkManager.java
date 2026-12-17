@@ -2,6 +2,7 @@ package com.iafenvoy.mxt.network;
 
 import com.iafenvoy.mxt.network.payload.*;
 import com.iafenvoy.mxt.runtime.rift.RiftEditorService;
+import com.iafenvoy.mxt.runtime.shield.ShieldService;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -21,6 +22,10 @@ public final class NetworkManager {
     @SubscribeEvent
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("3")
+                .playToClient(ShieldBreakS2CPayload.TYPE, ShieldBreakS2CPayload.STREAM_CODEC)
+                .playToClient(ShieldAccessS2CPayload.TYPE, ShieldAccessS2CPayload.STREAM_CODEC)
+                .playToServer(ShieldAttackC2SPayload.TYPE, ShieldAttackC2SPayload.STREAM_CODEC, new MainThreadPayloadHandler<>(ShieldService::attack))
+                .playToServer(ShieldContactC2SPayload.TYPE, ShieldContactC2SPayload.STREAM_CODEC, new MainThreadPayloadHandler<>(ShieldService::contact))
                 .playToServer(RiftEditC2SPayload.TYPE, RiftEditC2SPayload.STREAM_CODEC, new MainThreadPayloadHandler<>(RiftEditorService::handle))
                 .playToServer(ProfilerSubscriptionC2SPayload.TYPE, ProfilerSubscriptionC2SPayload.STREAM_CODEC, new MainThreadPayloadHandler<>(ServerNetworkHandler::onProfilerSubscription))
                 .playToServer(ChequeActionC2SPayload.TYPE, ChequeActionC2SPayload.STREAM_CODEC, new MainThreadPayloadHandler<>(ServerNetworkHandler::onChequeAction))

@@ -1,0 +1,13 @@
+{
+  "radius": 3,
+  "duration": 600,
+  "entry": "none",
+  "exit": "none",
+  "durability": 20,
+  "hit_sound": "minecraft:block.amethyst_block.hit",
+  "break_sound": "minecraft:block.amethyst_block.break",
+  "break_particle": { "type": "minecraft:electric_spark" },
+  "break_particle_count": 96,
+  "break_particle_speed": 0.2,
+  "color": 3788031
+}

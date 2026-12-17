@@ -31,6 +31,7 @@ import java.util.List;
  */
 public final class MxtAbilityHooks implements AbilityHooks {
     private static final MxtAbilityHooks INSTANCE = new MxtAbilityHooks();
+    private static final String CURIOS_PREFIX = "curios:";
 
     private MxtAbilityHooks() {
     }
@@ -76,13 +77,19 @@ public final class MxtAbilityHooks implements AbilityHooks {
     }
 
     @Override
-    public List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) {
-        if (stack.isEmpty()) return List.of();
-        return ArtifactService.abilities(entity.level().registryAccess(), stack);
+    public List<Holder<Ability>> itemAbilities(Entity holder, ItemStack stack) {
+        return holder == null ? List.of() : ArtifactService.definedAbilities(holder.level().registryAccess(), stack);
     }
 
     @Override
     public List<ItemStack> equippedItems(LivingEntity entity) {
         return CuriosIntegration.equipped(entity);
+    }
+
+    @Override
+    public List<ItemStack> equippedItems(LivingEntity entity, String slot) {
+        return slot.startsWith(CURIOS_PREFIX)
+                ? CuriosIntegration.equippedIn(entity, slot.substring(CURIOS_PREFIX.length()))
+                : List.of();
     }
 }

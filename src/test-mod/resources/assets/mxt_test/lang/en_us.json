@@ -1,4 +1,7 @@
 {
+  "commands.mxt_test.shield.open": "Opened %s with a radius of %s blocks",
+  "commands.mxt_test.shield.clear": "Cleared %s of your test shields",
+  "commands.mxt_test.shield.no_cracks": "This shield needs cracks enabled and at least 2 durability",
   "mxt.npc_profile.mxt_test.wanderer": "Wandering Cultivator",
   "mxt.npc_profile.mxt_test.guard": "Mountain Guard",
   "mxt.npc_profile.mxt_test.mentor": "Technique Mentor",

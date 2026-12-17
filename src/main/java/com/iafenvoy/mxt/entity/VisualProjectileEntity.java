@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.entity;
 
+import com.iafenvoy.mxt.api.ShieldProjectile;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.saturn.data.action.EntityAction;
 import com.iafenvoy.saturn.data.context.action.EntityActionContext;
@@ -14,13 +15,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 // Movement and optional block impacts are server-owned; rendering never advances the projectile.
-public abstract class VisualProjectileEntity extends Entity implements OwnableEntity {
+public abstract class VisualProjectileEntity extends Entity implements OwnableEntity, ShieldProjectile {
     public static final int DEFAULT_LIFETIME_TICKS = 80;
     private int lifetime = DEFAULT_LIFETIME_TICKS;
     private @Nullable EntityAction collideAction;
@@ -73,16 +75,35 @@ public abstract class VisualProjectileEntity extends Entity implements OwnableEn
         Vec3 from = this.position();
         BlockHitResult result = this.level().clip(new ClipContext(from, from.add(velocity),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        // noPhysics leaves no collision flag, so also check the volume swept by the collision box.
         Vec3 hit;
-        if (result.getType() != HitResult.Type.MISS) hit = result.getLocation();
-            // noPhysics leaves no collision flag, so also check the volume swept by the collision box.
-        else if (this.level().getBlockCollisions(this, this.getBoundingBox().expandTowards(velocity)).iterator().hasNext())
+        if (result.getType() != HitResult.Type.MISS) {
+            hit = result.getLocation();
+            if (ShieldProjectile.intercept(this, hit)) return true;
+        } else if (this.level().getBlockCollisions(this, this.getBoundingBox().expandTowards(velocity)).iterator().hasNext())
             hit = from;
         else return false;
-        LivingEntity caster = EntityReference.getLivingEntity(this.owner, this.level());
-        if (caster != null) this.collideAction.execute(new EntityActionContext(caster, FormulaContext.of(caster), hit));
-        this.discard();
+        this.collideAt(hit);
         return true;
+    }
+
+    @Override
+    public @Nullable Entity shieldOwner() {
+        return this.getOwner();
+    }
+
+    @Override
+    public void onShieldImpact(EntityHitResult hit) {
+        this.collideAt(hit.getLocation());
+    }
+
+    public void collideAt(Vec3 hit) {
+        if (this.isRemoved()) return;
+        LivingEntity caster = EntityReference.getLivingEntity(this.owner, this.level());
+        EntityAction action = this.collideAction;
+        this.collideAction = null;
+        if (caster != null && action != null) action.execute(new EntityActionContext(caster, FormulaContext.of(caster), hit));
+        this.discard();
     }
 
     protected final void updateRotation(Vec3 velocity) {

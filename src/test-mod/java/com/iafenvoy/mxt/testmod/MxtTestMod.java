@@ -40,6 +40,7 @@ public final class MxtTestMod {
         modBus.addListener(MxtTestMod::registerCapabilities);
         modBus.addListener(RegisterEvent.class, ProbeTests::registerFunctions);
         modBus.addListener(RegisterGameTestsEvent.class, ProbeTests::registerTests);
+        NeoForge.EVENT_BUS.addListener(ShieldTestCommand::register);
         NeoForge.EVENT_BUS.addListener(MxtTestMod::logCurseRemovals);
         LOGGER.info("Loaded MiXianTu test mod");
     }

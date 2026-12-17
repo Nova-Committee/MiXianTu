@@ -1,6 +1,6 @@
 package com.iafenvoy.mxt.compat.jade;
 
-import com.iafenvoy.mxt.entity.CultivatorEntity;
+import net.minecraft.world.entity.Mob;
 import com.iafenvoy.mxt.item.block.DisplayStandBlock;
 import com.iafenvoy.mxt.item.block.SpiritCraftingTableBlock;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,7 +22,7 @@ public final class MxtJadePlugin implements IWailaPlugin {
         // predicate overload, and a herb block is a data pack's choice, not a type this mod can name.
         registration.registerBlockDataProvider(SpiritHerbDataProvider.INSTANCE, Block.class);
         registration.registerBlockDataProvider(HeatSourceDataProvider.INSTANCE, Block.class);
-        registration.registerEntityDataProvider(CultivatorDataProvider.INSTANCE, CultivatorEntity.class);
+        registration.registerEntityDataProvider(CultivatorDataProvider.INSTANCE, Mob.class);
     }
 
     @Override
@@ -33,6 +33,6 @@ public final class MxtJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(SpiritHerbComponentProvider.INSTANCE, Block.class);
         registration.registerBlockComponent(HeatSourceComponentProvider.INSTANCE, Block.class);
         registration.registerEntityComponent(EntityResourceBarComponentProvider.INSTANCE, LivingEntity.class);
-        registration.registerEntityComponent(CultivatorComponentProvider.INSTANCE, CultivatorEntity.class);
+        registration.registerEntityComponent(CultivatorComponentProvider.INSTANCE, Mob.class);
     }
 }

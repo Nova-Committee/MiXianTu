@@ -1,6 +1,7 @@
 package com.iafenvoy.mxt.compat.jade;
 
 import com.iafenvoy.mxt.MiXianTu;
+import com.iafenvoy.mxt.compat.npco.NpcoIntegration;
 import com.iafenvoy.mxt.data.npc.NpcProfile;
 import com.iafenvoy.mxt.entity.CultivatorEntity;
 import com.iafenvoy.mxt.registry.MxtAttachments;
@@ -11,6 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
 import org.jspecify.annotations.NonNull;
 import snownee.jade.api.EntityAccessor;
 import snownee.jade.api.IServerDataProvider;
@@ -29,8 +31,9 @@ public enum CultivatorDataProvider implements IServerDataProvider<EntityAccessor
 
     @Override
     public void appendServerData(@NonNull CompoundTag data, EntityAccessor accessor) {
-        if (!(accessor.getRawEntity() instanceof CultivatorEntity npc) || !(npc.level() instanceof ServerLevel level))
-            return;
+        if (!(accessor.getRawEntity() instanceof Mob npc) || !(npc.level() instanceof ServerLevel level)) return;
+        if (!(npc instanceof CultivatorEntity)
+                && (!NpcoIntegration.matches(npc) || npc.getExistingData(MxtAttachments.NPC).isEmpty())) return;
 
         CompoundTag info = new CompoundTag();
         npc.getExistingData(MxtAttachments.NPC).ifPresent(attachment -> {

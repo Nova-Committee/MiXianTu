@@ -28,6 +28,7 @@ import com.iafenvoy.mxt.probe.lifespan.ReincarnationOptionalProbes;
 import com.iafenvoy.mxt.probe.verify.*;
 import com.iafenvoy.mxt.probe.world.RiftAnchorProbes;
 import com.iafenvoy.mxt.probe.world.RiftProbes;
+import com.iafenvoy.mxt.probe.world.ShieldProbes;
 import com.iafenvoy.mxt.probe.world.SecretRealmProbes;
 import com.iafenvoy.mxt.probe.world.SecretRealmClientProbes;
 import com.iafenvoy.mxt.probe.world.SecretRealmTravelProbes;
@@ -126,6 +127,7 @@ public final class ProbeTests {
             TargetSelectorVerifyProbes::probes,
             WheelVerifyProbes::probes,
             ServerKeyVerifyProbes::probes,
+            ShieldProbes::probes,
             RiftProbes::probes,
             SoulProbes::probes,
             RiftAnchorProbes::probes,

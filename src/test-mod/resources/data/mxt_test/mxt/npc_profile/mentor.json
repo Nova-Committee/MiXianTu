@@ -12,7 +12,13 @@
     ],
     "techniques": [
       "mxt_test:sword_manual"
-    ]
+    ],
+    "random": {
+      "techniques": [
+        {"data": "mxt_test:offhand_flight_manual", "weight": 3},
+        {"data": "mxt_test:iron_body_manual", "weight": 1}
+      ]
+    }
   },
   "appearance": {
     "models": [

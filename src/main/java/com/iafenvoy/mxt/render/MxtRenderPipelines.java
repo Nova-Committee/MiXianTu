@@ -32,6 +32,13 @@ public final class MxtRenderPipelines {
             .withDepthStencilState(DepthStencilState.DEFAULT)
             .withCull(false)
             .build();
+    public static final RenderPipeline SHIELD = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+            .withLocation(id("pipeline/energy_shield"))
+            .withVertexShader(id("core/energy_shield")).withFragmentShader(id("core/energy_shield"))
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL, VertexFormat.Mode.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withCull(false).build();
     public static final RenderPipeline RIFT = riftPipeline("rift");
     public static final RenderPipeline RIFT_BASIC = riftPipeline("rift_basic");
     public static final RenderPipeline RIFT_FALLBACK = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
@@ -137,6 +144,7 @@ public final class MxtRenderPipelines {
     @SubscribeEvent
     public static void registerPipelines(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(SWORD_BLADE);
+        event.registerPipeline(SHIELD);
         event.registerPipeline(RIFT);
         event.registerPipeline(RIFT_BASIC);
         event.registerPipeline(RIFT_FALLBACK);

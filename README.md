@@ -82,6 +82,7 @@ See the [Documentation](https://docs.iafenvoy.com/docs/mod/mxt/tutorial/) for mo
 | Artifacts                      | Give existing items aura storage and abilities, and configure flying artifacts with speed, seats, fuel and appearance.                                                           |
 | Economy                        | Define item currencies and denominations, exchange money with change, and settle player trades through stations and cheques.                                                     |
 | Curios Slots                   | Equip back weapons, belt items, techniques and artifacts, with character rendering and keybinds for main-hand swapping.                                                          |
+| Energy Shields | Fixed and player-following spheres filter entry and exit independently, intercept projectiles and show cracks as durability falls. |
 | Friend and Foe Identification  | Maintain temporary or persistent friend lists and let mods or scripts provide relationship checks.                                                                               |
 
 Reincarnation is optional and provides lifespan, aging, reincarnation and past-life queries. Datapacks can adjust

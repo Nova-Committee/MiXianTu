@@ -38,7 +38,7 @@ side = "BOTH"
 [[dependencies.${mod_id}]]
 modId = "saturn"
 type = "required"
-versionRange = "[1.5,)"
+versionRange = "[1.6-beta.1,)"
 ordering = "AFTER"
 side = "BOTH"
 
@@ -67,5 +67,12 @@ side = "CLIENT"
 modId = "picker"
 type = "required"
 versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "npco"
+type = "optional"
+versionRange = "[${npco_version},)"
 ordering = "AFTER"
 side = "BOTH"

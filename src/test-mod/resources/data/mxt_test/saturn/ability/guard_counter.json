@@ -1,0 +1,15 @@
+{
+  "type": "saturn:active",
+  "cooldown": 40,
+  "target_selector": {
+    "type": "saturn:ray",
+    "length": 8,
+    "radius": 0.5,
+    "limit": 1
+  },
+  "bi_entity_action": {
+    "type": "saturn:damage_target",
+    "damage_type": "minecraft:magic",
+    "amount": 2
+  }
+}

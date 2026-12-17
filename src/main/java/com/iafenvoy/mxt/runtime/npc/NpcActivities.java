@@ -65,7 +65,7 @@ public final class NpcActivities {
     @SubscribeEvent
     public static void join(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob mob)) return;
-        if (mob instanceof CultivatorEntity cultivator) NpcService.join(level, cultivator);
+        if (mob instanceof CultivatorEntity cultivator) NpcService.join(level, cultivator, event.loadedFromDisk());
         else if (mob.getExistingData(MxtAttachments.NPC).map(NpcAttachment::profile).isEmpty()) return;
         levelState(level).track(mob);
     }

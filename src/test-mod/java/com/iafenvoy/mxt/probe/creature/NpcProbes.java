@@ -4,6 +4,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.iafenvoy.mxt.data.aura.Aura;
+import com.iafenvoy.npc.entity.NpcEntity;
+import com.iafenvoy.npc.state.InstanceData;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.iafenvoy.mxt.attachment.NpcAttachment;
 import com.iafenvoy.mxt.data.cultivation.Cultivation;
 import com.iafenvoy.mxt.data.cultivation.Technique;
@@ -19,10 +23,12 @@ import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.npc.NpcActivities;
 import com.iafenvoy.mxt.runtime.npc.NpcInteractions;
 import com.iafenvoy.mxt.runtime.npc.NpcService;
+import com.iafenvoy.npc.runtime.NpcRuntime;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
@@ -31,32 +37,73 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.random.Weighted;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.LongStream;
 
 public final class NpcProbes {
+    private static final String INITIALIZED = "mxt_test_npc_initialized";
+    private static final String INITIALIZED_TWICE = "mxt_test_npc_initialized_twice";
+
     private NpcProbes() {}
 
     public static List<Probe> probes() {
-        return List.of(Probe.of("creature/npc_appearance", NpcProbes::appearance),
+        List<Probe> probes = new ArrayList<>(List.of(Probe.of("creature/npc_appearance", NpcProbes::appearance),
                 Probe.of("creature/npc_role_groups", NpcProbes::roleGroups),
+                Probe.of("creature/npc_weighted_initialization", NpcProbes::weightedInitialization),
                 Probe.of("creature/npc_automatic_paths", NpcProbes::automaticCultivationPaths),
+                Probe.of("creature/npc_named_spawn_paths", NpcProbes::namedSpawnPaths),
+                Probe.of("creature/npc_initialize_action", NpcProbes::initializeAction),
                 Probe.of("creature/npc_schedule", NpcProbes::schedule),
                 Probe.of("creature/npc_binding", NpcProbes::binding),
                 Probe.of("creature/npc_seated_dimensions", NpcProbes::seatedDimensions),
                 Probe.of("creature/npc_patrol", NpcProbes::patrol),
-                Probe.of("creature/npc_defense", NpcProbes::defense));
+                Probe.of("creature/npc_defense", NpcProbes::defense)));
+        if (ModList.get().isLoaded("npco")) probes.add(Probe.of("creature/npco_cultivator", NpcProbes::npcoCultivator));
+        return List.copyOf(probes);
+    }
+
+    private static void npcoCultivator(ProbeContext context) {
+        ServerLevel level = context.level();
+        NpcRuntime runtime = NpcRuntime.getOrCreate(context.server());
+        String key = Objects.requireNonNull(runtime.summonActor(Identifier.parse("mxt_test:cultivator_probe"),
+                level, Vec3.atBottomCenterOf(context.at(2, 2, 2)), 0));
+        try {
+            NpcEntity npc = Objects.requireNonNull(runtime.body(key));
+            NpcAttachment attachment = npc.getData(MxtAttachments.NPC);
+            List<Identifier> paths = attachment.rolledCultivationPaths().orElseThrow();
+            context.expect("linked profile", attachment.profile(), Identifier.parse("mxt_test:npco_cultivator"));
+            context.expect("one or two cultivation paths", paths.size() == 1 || paths.size() == 2, true);
+            context.expect("initial spirit roots", npc.getData(MxtAttachments.SPIRIT_IDENTITY).spiritRoots().size(), 1);
+            context.expect("initial learned techniques", npc.getData(MxtAttachments.TECHNIQUE).learnedTechniques().size(), 1);
+
+            Holder<Aura> aura = context.require(MxtResourceKeys.AURA, "qi");
+            npc.getData(MxtAttachments.CULTIVATION).setCultivationProgress(aura, 37.0D);
+            runtime.removeBody(key, "probe");
+            InstanceData instance = Objects.requireNonNull(runtime.state().findInstance(key));
+            NpcEntity restored = Objects.requireNonNull(runtime.spawn(instance, level, null));
+            boolean progressRestored = Math.abs(restored.getData(MxtAttachments.CULTIVATION).cultivationProgress(aura) - 37.0D) < 1.0E-9D;
+            context.note("npco_cultivation_progress " + (progressRestored ? "OK" : "MISMATCH"));
+            context.expect("rebuilt from a different entity", restored != npc, true);
+            context.expect("cultivation progress restored", progressRestored, true);
+            context.expect("cultivation paths restored", restored.getData(MxtAttachments.NPC).rolledCultivationPaths().orElseThrow(), paths);
+            context.expect("spirit roots restored", restored.getData(MxtAttachments.SPIRIT_IDENTITY).spiritRoots().size(), 1);
+            context.expect("learned techniques restored", restored.getData(MxtAttachments.TECHNIQUE).learnedTechniques().size(), 1);
+        } finally {
+            runtime.removeBody(key, "probe_cleanup");
+            runtime.state().removeInstance(key);
+        }
     }
 
     private static void appearance(ProbeContext context) {
@@ -100,6 +147,8 @@ public final class NpcProbes {
         leg(context, "one identity coexists with three cultivation paths", profile.roleGroups().equals(Map.of(
                 Identifier.parse("mxt:identity"), List.of(context.id("wanderer")),
                 pathGroup, paths)));
+        leg(context, "weighted path entries and implicit unit weights decode together",
+                profile.roleCandidates().get(pathGroup).stream().map(Weighted::weight).toList().equals(List.of(8, 1, 2)));
 
         NpcProfile shorthand = codec.parse(ops, JsonParser.parseString("""
                 {"profession":["mxt_test:sword_cultivation","mxt_test:talisman_cultivation"],"groups":["mxt_test:guild"]}
@@ -137,6 +186,35 @@ public final class NpcProbes {
                 {"profession":{"mxt:identity":["mxt_test:wanderer","mxt_test:wanderer"]}}
                 """);
         leg(context, "duplicate IDs in the same role group are rejected", codec.parse(ops, invalid).error().isPresent());
+        JsonElement zeroWeight = JsonParser.parseString("""
+                {"profession":[{"data":"mxt_test:sword_cultivation","weight":0}]}
+                """);
+        leg(context, "zero-weight paths are rejected during decoding", codec.parse(ops, zeroWeight).error().isPresent());
+        JsonElement excessiveWeight = JsonParser.parseString("""
+                {"profession":{"mxt:cultivation_path":[{"data":"mxt_test:sword_cultivation","weight":1000001}]}}
+                """);
+        leg(context, "paths above the documented weight limit are rejected", codec.parse(ops, excessiveWeight).error().isPresent());
+    }
+
+    private static void weightedInitialization(ProbeContext context) {
+        ServerLevel level = context.level();
+        Holder<NpcProfile> profile = context.require(MxtResourceKeys.NPC_PROFILE, "mentor");
+        CultivatorEntity npc = new CultivatorEntity(MxtEntityTypes.CULTIVATOR.get(), level);
+        try {
+            List<Weighted<Holder<Technique>>> pool = profile.value().initialization().random().techniques();
+            List<Holder<Technique>> candidates = pool.stream().map(Weighted::value).toList();
+            leg(context, "technique candidate weights are loaded", pool.stream().map(Weighted::weight).toList().equals(List.of(3, 1)));
+            leg(context, "mentor profile binds on the first initialization", NpcService.bind(level, npc, profile, 12L));
+            List<Holder<Technique>> learned = npc.getData(MxtAttachments.TECHNIQUE).learnedTechniques();
+            Holder<Technique> fixed = context.require(MxtResourceKeys.TECHNIQUE, ProbeDefinitions.SWORD_MANUAL);
+            leg(context, "fixed technique and exactly one random technique are learned",
+                    learned.contains(fixed) && learned.stream().filter(candidates::contains).count() == 1);
+            leg(context, "rebinding does not grant a second random technique",
+                    NpcService.bind(level, npc, profile, 23L)
+                            && npc.getData(MxtAttachments.TECHNIQUE).learnedTechniques().stream().filter(candidates::contains).count() == 1);
+        } finally {
+            npc.discard();
+        }
     }
 
     private static void schedule(ProbeContext context) {
@@ -162,14 +240,14 @@ public final class NpcProbes {
             Holder<NpcProfile> singleProfile = Objects.requireNonNull(NpcService.profile(context.level(), singleData));
             List<Identifier> singlePath = NpcService.roleGroups(singleProfile.value(), singleData).get(pathGroup);
             leg(context, "automatic generation can choose a single candidate", singlePath.size() == 1
-                    && singleProfile.value().roleGroups().get(pathGroup).containsAll(singlePath));
+                    && new HashSet<>(singleProfile.value().roleGroups().get(pathGroup)).containsAll(singlePath));
 
             NpcAttachment dualData = dual.getData(MxtAttachments.NPC);
             Holder<NpcProfile> dualProfile = Objects.requireNonNull(NpcService.profile(context.level(), dualData));
             List<Identifier> paths = NpcService.roleGroups(dualProfile.value(), dualData).get(pathGroup);
             List<Identifier> candidates = dualProfile.value().roleGroups().get(pathGroup);
             leg(context, "the rare draw chooses two distinct candidates", paths.size() == 2
-                    && !paths.getFirst().equals(paths.getLast()) && candidates.containsAll(paths));
+                    && !paths.getFirst().equals(paths.getLast()) && new HashSet<>(candidates).containsAll(paths));
             Codec<NpcAttachment> codec = NpcAttachment.CODEC.codec();
             NpcAttachment restored = codec.parse(NbtOps.INSTANCE, codec.encodeStart(NbtOps.INSTANCE, dualData).getOrThrow()).getOrThrow();
             leg(context, "the drawn paths survive saving", NpcService.roleGroups(dualProfile.value(), restored).get(pathGroup).equals(paths));
@@ -184,11 +262,78 @@ public final class NpcProbes {
         }
     }
 
+    private static void namedSpawnPaths(ProbeContext context) {
+        ServerLevel level = context.level();
+        Vec3 position = Vec3.atBottomCenterOf(context.at(8, 1, 8));
+        CommandSourceStack source = context.server().createCommandSourceStack().withLevel(level).withPosition(position);
+        try {
+            int result = context.server().getCommands().getDispatcher().execute("mxt npc spawn mxt_test:wanderer", source);
+            leg(context, "named profile spawn succeeds", result == 1);
+        } catch (CommandSyntaxException failure) {
+            throw new IllegalStateException(failure);
+        }
+
+        List<CultivatorEntity> spawned = level.getEntitiesOfClass(CultivatorEntity.class, new AABB(position, position).inflate(1));
+        try {
+            leg(context, "named spawn creates one cultivator", spawned.size() == 1);
+            if (spawned.size() != 1) return;
+            NpcAttachment data = spawned.getFirst().getData(MxtAttachments.NPC);
+            Identifier group = NpcProfile.CULTIVATION_PATH_GROUP;
+            NpcProfile profile = context.require(MxtResourceKeys.NPC_PROFILE, "wanderer").value();
+            List<Identifier> paths = NpcService.roleGroups(profile, data).getOrDefault(group, List.of());
+            leg(context, "named spawn stores one or two distinct weighted paths",
+                    data.profile().equals(context.id("wanderer")) && data.rolledCultivationPaths().isPresent()
+                            && !paths.isEmpty() && paths.size() <= 2 && paths.stream().distinct().count() == paths.size()
+                            && new HashSet<>(profile.roleGroups().get(group)).containsAll(paths));
+            leg(context, "the named spawn action runs immediately on the registered cultivator",
+                    spawned.getFirst().entityTags().contains(INITIALIZED));
+        } finally {
+            spawned.forEach(CultivatorEntity::discard);
+        }
+    }
+
+    private static void initializeAction(ProbeContext context) {
+        ServerLevel level = context.level();
+        Holder<NpcProfile> profile = context.require(MxtResourceKeys.NPC_PROFILE, "wanderer");
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, context.registries());
+        Vec3 position = Vec3.atBottomCenterOf(context.at(8, 1, 8));
+        boolean saved = false;
+        for (int seed = 0; seed < 128; seed++) {
+            CultivatorEntity npc = new CultivatorEntity(MxtEntityTypes.CULTIVATOR.get(), level);
+            npc.setPos(position);
+            npc.getRandom().setSeed(seed);
+            try {
+                if (!level.addFreshEntity(npc) || !context.id("wanderer").equals(npc.getData(MxtAttachments.NPC).profile())) continue;
+                leg(context, "the automatic spawn action runs once after world registration",
+                        npc.entityTags().contains(INITIALIZED) && !npc.entityTags().contains(INITIALIZED_TWICE));
+                npc.saveWithoutId(output);
+                saved = true;
+                break;
+            } finally {
+                npc.discard();
+            }
+        }
+        leg(context, "automatic spawning selected the wanderer", saved);
+        if (!saved) return;
+
+        CultivatorEntity restored = new CultivatorEntity(MxtEntityTypes.CULTIVATOR.get(), level);
+        try {
+            restored.load(TagValueInput.create(ProblemReporter.DISCARDING, context.registries(), output.buildResult()));
+            leg(context, "rejoining preserves the result without rerunning the action",
+                    level.addFreshEntity(restored) && restored.entityTags().contains(INITIALIZED)
+                            && !restored.entityTags().contains(INITIALIZED_TWICE));
+            leg(context, "rebinding preserves the result without rerunning the action",
+                    NpcService.bind(level, restored, profile, 18L) && !restored.entityTags().contains(INITIALIZED_TWICE));
+        } finally {
+            restored.discard();
+        }
+    }
+
     private static CultivatorEntity cultivatorWithPathCount(ProbeContext context, int count) {
         for (int seed = 0; seed < 128; seed++) {
             CultivatorEntity npc = new CultivatorEntity(MxtEntityTypes.CULTIVATOR.get(), context.level());
             npc.getRandom().setSeed(seed);
-            NpcService.join(context.level(), npc);
+            NpcService.join(context.level(), npc, false);
             Optional<List<Identifier>> paths = npc.getData(MxtAttachments.NPC).rolledCultivationPaths();
             if (paths.isPresent() && paths.get().size() == count) return npc;
             npc.discard();
@@ -278,7 +423,8 @@ public final class NpcProbes {
         CultivatorEntity npc = new CultivatorEntity(MxtEntityTypes.CULTIVATOR.get(), level);
         npc.setPos(Vec3.atBottomCenterOf(context.at(10, 2, 12)));
         npc.setNoGravity(true);
-        context.check("guard profile binds", NpcService.bind(level, npc, context.require(MxtResourceKeys.NPC_PROFILE, "guard"), 2));
+        context.check("guard profile binds for spawn",
+                NpcService.bindForSpawn(level, npc, context.require(MxtResourceKeys.NPC_PROFILE, "guard"), 2));
         context.check("defending NPC spawns", level.addFreshEntity(npc));
         Pig hostile = Objects.requireNonNull(EntityType.PIG.create(level, EntitySpawnReason.COMMAND));
         hostile.setPos(npc.position().add(4, 0, 0));
@@ -291,10 +437,13 @@ public final class NpcProbes {
         context.check("guard starts seated", NpcService.startCultivation(npc, method));
         context.check("environment inflicts damage", npc.hurtServer(level, level.damageSources().generic(), 2));
         leg(context, "taking damage interrupts the seated session immediately", !npc.isSeatedCultivating());
-        context.after(5, () -> leg(context, "environment damage does not engage a stale attacker", npc.getLookAngle().x < 0.5D));
+        float attackerHealth = hostile.getHealth();
+        context.after(5, () -> leg(context, "environment damage does not engage a stale attacker",
+                npc.getLookAngle().x < 0.5D && hostile.getHealth() == attackerHealth));
         context.after(25, () -> context.check("the attacker inflicts damage", npc.hurtServer(level, level.damageSources().mobAttack(hostile), 2)));
         context.after(28, () -> {
             leg(context, "the guard faces the current attacker before ability selection", npc.getLookAngle().x > 0.85D);
+            leg(context, "the guard counterattack hits the current attacker", hostile.getHealth() == attackerHealth - 2.0F);
             npc.discard();
             hostile.discard();
             context.done();

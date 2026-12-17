@@ -1,0 +1,9 @@
+{
+  "radius": 8,
+  "follow": false,
+  "duration": 6000,
+  "durability": 100,
+  "color": 16729690,
+  "entry": "none",
+  "exit": "none"
+}

@@ -33,6 +33,9 @@ def testModJar = tasks.register('testModJar', Jar) {
 }
 
 repositories {
+    mavenLocal {
+        content { includeModule('com.iafenvoy.npc', 'NPCOverhaul') }
+    }
     maven { url = "https://maven.createmod.net:6085/" }
     maven { url = "https://cursemaven.com" }
     maven { url = "https://jitpack.io" }
@@ -152,7 +155,7 @@ configurations {
 
 dependencies {
     implementation "curse.maven:jupiter-1072905:8569832"
-    implementation "curse.maven:saturn-lib-1767455:10050942"
+    implementation "curse.maven:saturn-lib-1767455:10183540"
     implementation "com.sighs:ApricityUI-neoforge-26.1:${apricityui_version}"
 
     // Keep embedding explicit; the preview does not use Catnip's Flywheel helper.
@@ -168,6 +171,10 @@ dependencies {
     implementation jarJar("curse.maven:picker-1753447:9251435")
 
     implementation "curse.maven:jade-324717:8651070"
+    compileOnly("com.iafenvoy.npc:NPCOverhaul:${npco_version}") { transitive = false }
+    if (providers.gradleProperty('mxtWithNpco').isPresent()) {
+        localRuntime("com.iafenvoy.npc:NPCOverhaul:${npco_version}") { transitive = false }
+    }
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
@@ -209,6 +216,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            npco_version           : npco_version,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
