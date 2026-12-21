@@ -31,6 +31,7 @@ import net.neoforged.neoforge.registries.DeferredRegister.DataComponents;
 import java.util.List;
 
 public final class MxtDataComponents {
+    @SuppressWarnings("NullableProblems")
     public static final DataComponents REGISTRY = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MiXianTu.MOD_ID);
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Holder<ItemQuality>>> QUALITY = register("quality", ItemQuality.CODEC);

@@ -45,6 +45,7 @@ public record MountAbilityType(NumberProvider speed, int seats, boolean sit, Opt
     public static final double DEFAULT_SEAT_SPACING = 0.8D;
     // NaN and infinity fall out of a range check, which is why the bounds are not written as a validator.
     private static final Codec<Double> POSITIVE = Codec.doubleRange(Double.MIN_VALUE, Double.MAX_VALUE);
+    @SuppressWarnings("NullableProblems")
     private static final MapCodec<MountAbilityType> RAW_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             NumberProvider.CODEC.fieldOf("speed").forGetter(MountAbilityType::speed),
             Codec.intRange(1, MAX_SEATS).optionalFieldOf("seats", 1).forGetter(MountAbilityType::seats),

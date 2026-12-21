@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.probe.creature;
 
+import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
@@ -8,6 +9,7 @@ import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.npc.entity.NpcEntity;
 import com.iafenvoy.npc.runtime.NpcRuntime;
 import com.iafenvoy.npc.state.InstanceData;
+import com.iafenvoy.npc.state.VarValue;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -34,8 +36,8 @@ public final class NpcoProbes {
         try {
             NpcEntity npc = Objects.requireNonNull(runtime.body(key));
             InstanceData instance = Objects.requireNonNull(runtime.state().findInstance(key));
-            var direction = Objects.requireNonNull(instance.variable("mxt_test:direction"));
-            var secondDirection = instance.variable("mxt_test:second_direction");
+            VarValue direction = Objects.requireNonNull(instance.variable("mxt_test:direction"));
+            VarValue secondDirection = instance.variable("mxt_test:second_direction");
             context.check("direction rolls without replacement", !direction.equals(secondDirection));
             context.expect("initial spirit roots", npc.getData(MxtAttachments.SPIRIT_IDENTITY).spiritRoots().size(), 1);
             context.expect("initial learned techniques", npc.getData(MxtAttachments.TECHNIQUE).learnedTechniques().size(), 1);
@@ -66,7 +68,7 @@ public final class NpcoProbes {
         context.after(60, () -> {
             try {
                 NpcEntity npc = Objects.requireNonNull(runtime.body(key));
-                var cultivation = npc.getData(MxtAttachments.CULTIVATION);
+                CultivationAttachment cultivation = npc.getData(MxtAttachments.CULTIVATION);
                 context.check("NPCO behavior starts cultivation", cultivation.cultivating());
                 context.check("npco_cultivation_tick", cultivation.nextCultivateTick() > cultivation.cultivateStartedAt());
             } finally {

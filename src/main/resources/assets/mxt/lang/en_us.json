@@ -358,7 +358,6 @@
   "config.jade.plugin_mxt.display_stand": "Display Stand",
   "config.jade.plugin_mxt.spirit_crafting_table": "Spirit Crafting Table",
   "config.jade.plugin_mxt.spirit_herb": "Spirit Herbs",
-  "config.jade.plugin_mxt.entity_resource_bars": "Entity Resource Bars",
   "config.mxt.client": "Client Settings",
   "config.mxt.client.compat": "Compatibility",
   "config.mxt.client.compat.show_ysm_notice": "YSM Compatibility Notice",

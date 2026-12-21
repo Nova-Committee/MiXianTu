@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
@@ -68,9 +69,9 @@ public final class CreatureProfileProbes {
     private static void conditions(ProbeContext context) {
         Holder<CreatureProfile> matching = context.require(MxtResourceKeys.CREATURE_PROFILE, context.id("fallback/03_first_valid"));
         Holder<CreatureProfile> other = context.require(MxtResourceKeys.CREATURE_PROFILE, context.id("fallback/04_later_valid"));
-        var condition = new CreatureProfileEntityCondition(List.of(Either.left(matching)));
+        CreatureProfileEntityCondition condition = new CreatureProfileEntityCondition(List.of(Either.left(matching)));
         Mob creature = create(context, EntityType.SILVERFISH, 3);
-        var table = context.server().reloadableRegistries().getLootTable(
+        LootTable table = context.server().reloadableRegistries().getLootTable(
                 ResourceKey.create(Registries.LOOT_TABLE, context.id("creature/profile_probe")));
         LootParams params = new LootParams.Builder(context.level())
                 .withParameter(LootContextParams.ORIGIN, creature.position())
@@ -78,7 +79,7 @@ public final class CreatureProfileProbes {
                 .create(LootContextParamSets.GIFT);
         context.check("unprofiled entity fails both conditions", !condition.test(creature, FormulaContext.of(creature))
                 && table.getRandomItems(params).isEmpty() && !creature.hasData(MxtAttachments.CREATURE_SPIRIT));
-        var data = creature.getData(MxtAttachments.CREATURE_SPIRIT);
+        CreatureSpiritAttachment data = creature.getData(MxtAttachments.CREATURE_SPIRIT);
         data.apply(other, 0, ItemStack.EMPTY);
         context.check("different profile on the same entity fails both conditions",
                 !condition.test(creature, FormulaContext.of(creature)) && table.getRandomItems(params).isEmpty());

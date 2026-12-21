@@ -88,12 +88,12 @@ public abstract class VisualProjectileEntity extends Entity implements OwnableEn
     }
 
     @Override
-    public @Nullable Entity shieldOwner() {
+    public @Nullable Entity mxt$shieldOwner() {
         return this.getOwner();
     }
 
     @Override
-    public void onShieldImpact(EntityHitResult hit) {
+    public void mxt$onShieldImpact(EntityHitResult hit) {
         this.collideAt(hit.getLocation());
     }
 
@@ -102,7 +102,8 @@ public abstract class VisualProjectileEntity extends Entity implements OwnableEn
         LivingEntity caster = EntityReference.getLivingEntity(this.owner, this.level());
         EntityAction action = this.collideAction;
         this.collideAction = null;
-        if (caster != null && action != null) action.execute(new EntityActionContext(caster, FormulaContext.of(caster), hit));
+        if (caster != null && action != null)
+            action.execute(new EntityActionContext(caster, FormulaContext.of(caster), hit));
         this.discard();
     }
 

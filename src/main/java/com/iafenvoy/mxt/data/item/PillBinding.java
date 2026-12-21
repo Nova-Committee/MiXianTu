@@ -20,14 +20,15 @@ import java.util.OptionalInt;
  * a binding that names no pill would bind items to nothing.
  */
 public record PillBinding(List<Entry> entries, Holder<Pill> pill, OptionalInt maxUses, NumberProvider cooldown,
-                          int priority) implements ItemMatcher {
+                          int priority, boolean feedDowned) implements ItemMatcher {
     public static final Codec<Holder<PillBinding>> CODEC = RegistryFixedCodec.create(MxtResourceKeys.PILL_BINDING);
     public static final Codec<PillBinding> DIRECT_CODEC = RecordCodecBuilder.<PillBinding>create(i -> i.group(
             ENTRIES_CODEC.optionalFieldOf("items", List.of()).forGetter(PillBinding::entries),
             Pill.CODEC.fieldOf("pill").forGetter(PillBinding::pill),
             OptionalCodecs.intCodec(1, Integer.MAX_VALUE, "max_uses").forGetter(PillBinding::maxUses),
             NumberProvider.CODEC.optionalFieldOf("cooldown", new Constant(0.0D)).forGetter(PillBinding::cooldown),
-            Codec.INT.optionalFieldOf("priority", DEFAULT_PRIORITY).forGetter(PillBinding::priority)
+            Codec.INT.optionalFieldOf("priority", DEFAULT_PRIORITY).forGetter(PillBinding::priority),
+            Codec.BOOL.optionalFieldOf("feed_downed", false).forGetter(PillBinding::feedDowned)
     ).apply(i, PillBinding::new)).validate(PillBinding::validate);
 
     // A constant cooldown can be rejected at load. A formula is checked when the dose is taken.

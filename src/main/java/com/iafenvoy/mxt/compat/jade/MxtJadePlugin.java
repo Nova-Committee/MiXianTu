@@ -1,9 +1,8 @@
 package com.iafenvoy.mxt.compat.jade;
 
-import net.minecraft.world.entity.Mob;
 import com.iafenvoy.mxt.item.block.DisplayStandBlock;
 import com.iafenvoy.mxt.item.block.SpiritCraftingTableBlock;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
@@ -32,7 +31,6 @@ public final class MxtJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(SpiritCraftingTableComponentProvider.INSTANCE, SpiritCraftingTableBlock.class);
         registration.registerBlockComponent(SpiritHerbComponentProvider.INSTANCE, Block.class);
         registration.registerBlockComponent(HeatSourceComponentProvider.INSTANCE, Block.class);
-        registration.registerEntityComponent(EntityResourceBarComponentProvider.INSTANCE, LivingEntity.class);
         registration.registerEntityComponent(CultivatorComponentProvider.INSTANCE, Mob.class);
     }
 }

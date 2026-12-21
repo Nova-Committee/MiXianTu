@@ -358,7 +358,6 @@
   "config.jade.plugin_mxt.display_stand": "展示架",
   "config.jade.plugin_mxt.spirit_crafting_table": "灵气工作台",
   "config.jade.plugin_mxt.spirit_herb": "灵植",
-  "config.jade.plugin_mxt.entity_resource_bars": "实体资源条",
   "config.mxt.client": "客户端设置",
   "config.mxt.client.compat": "兼容性",
   "config.mxt.client.compat.show_ysm_notice": "YSM 兼容提示",

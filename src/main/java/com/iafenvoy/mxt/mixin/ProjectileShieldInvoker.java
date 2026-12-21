@@ -13,15 +13,16 @@ import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(Projectile.class)
 public abstract class ProjectileShieldInvoker implements ShieldProjectile {
-    @Shadow protected abstract ProjectileDeflection hitTargetOrDeflectSelf(HitResult hit);
+    @Shadow
+    protected abstract ProjectileDeflection hitTargetOrDeflectSelf(HitResult hitResult);
 
     @Override
-    public @Nullable Entity shieldOwner() {
+    public @Nullable Entity mxt$shieldOwner() {
         return ((Projectile) (Object) this).getOwner();
     }
 
     @Override
-    public void onShieldImpact(EntityHitResult hit) {
+    public void mxt$onShieldImpact(EntityHitResult hit) {
         Projectile projectile = (Projectile) (Object) this;
         if (!EventHooks.onProjectileImpact(projectile, hit) && !projectile.isRemoved())
             this.hitTargetOrDeflectSelf(hit);

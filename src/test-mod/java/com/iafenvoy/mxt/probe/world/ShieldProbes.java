@@ -382,12 +382,12 @@ public final class ShieldProbes {
             }
 
             @Override
-            public Entity shieldOwner() {
+            public Entity mxt$shieldOwner() {
                 return player;
             }
 
             @Override
-            public void onShieldImpact(EntityHitResult hit) {
+            public void mxt$onShieldImpact(EntityHitResult hit) {
                 this.hits++;
                 c.check("projectile moved to surface", this.position().equals(hit.getLocation())
                         && close(this.position().distanceTo(center), 3));

@@ -10,7 +10,8 @@ public final class ShieldSweep {
     public static double blockedTime(AABB box, Vec3 center, Vec3 motion, double radius, boolean enter, boolean exit) {
         boolean outside = box.getCenter().distanceToSqr(center) >= radius * radius;
         if (!(outside ? enter : exit)) return hit(box, center, motion, radius, outside);
-        if (!outside || exit || !Double.isFinite(hit(box, center, motion, radius, true))) return Double.POSITIVE_INFINITY;
+        if (!outside || exit || !Double.isFinite(hit(box, center, motion, radius, true)))
+            return Double.POSITIVE_INFINITY;
         double reverse = hit(box.move(motion), center, motion.scale(-1), radius, true);
         return Double.isFinite(reverse) ? 1 - reverse : Double.POSITIVE_INFINITY;
     }

@@ -44,6 +44,7 @@ public record CreatureProfile(List<Either<Holder<EntityType<?>>, TagKey<EntityTy
                               Map<Holder<Progression>, ProgressionConfig> configuration,
                               int priority) implements ProgressionOwner {
     public static final Codec<Holder<CreatureProfile>> CODEC = RegistryFixedCodec.create(MxtResourceKeys.CREATURE_PROFILE);
+    @SuppressWarnings("NullableProblems")
     public static final Codec<CreatureProfile> DIRECT_CODEC = RecordCodecBuilder.<CreatureProfile>create(i -> i.group(
             RegistryCodecs.holderOrTagList(Registries.ENTITY_TYPE).optionalFieldOf("entities", List.of()).forGetter(CreatureProfile::entities),
             EntityAction.SINGLE_CODEC.optionalFieldOf("spawn_action", NoOpAction.INSTANCE).forGetter(CreatureProfile::spawnAction),

@@ -3,13 +3,13 @@ package com.iafenvoy.mxt.network.payload;
 import com.iafenvoy.mxt.MiXianTu;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
 
-import java.util.*;
+import java.util.UUID;
 
 public record ShieldContactC2SPayload(UUID field, Vec3 motion) implements CustomPacketPayload {
     public static final Type<ShieldContactC2SPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "shield_contact"));

@@ -46,6 +46,7 @@ public record SpiritBeastComponent(Optional<EntityType<?>> entityType, Optional<
                                    Optional<EntityReference<Player>> owner,
                                    String ownerName) implements TooltipProvider {
     public static final SpiritBeastComponent EMPTY = new SpiritBeastComponent(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), "");
+    @SuppressWarnings("NullableProblems")
     public static final Codec<SpiritBeastComponent> CODEC = RecordCodecBuilder.create(i -> i.group(
             BuiltInRegistries.ENTITY_TYPE.byNameCodec().optionalFieldOf("entity_type").forGetter(SpiritBeastComponent::entityType),
             CompoundTag.CODEC.optionalFieldOf("entity").forGetter(SpiritBeastComponent::entity),

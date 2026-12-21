@@ -34,4 +34,5 @@ public final class MxtEntityActions {
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<LearnTechniqueAction>> LEARN_TECHNIQUE = REGISTRY.register("learn_technique", () -> LearnTechniqueAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<AttemptBreakthroughAction>> ATTEMPT_BREAKTHROUGH = REGISTRY.register("attempt_breakthrough", () -> AttemptBreakthroughAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<StopCultivatingAction>> STOP_CULTIVATING = REGISTRY.register("stop_cultivating", () -> StopCultivatingAction.CODEC);
+    public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<RevivePlayerAction>> REVIVE_PLAYER = REGISTRY.register("revive_player", () -> RevivePlayerAction.CODEC);
 }

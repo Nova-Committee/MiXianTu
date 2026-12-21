@@ -1,0 +1,4 @@
+{
+  "on_consume": { "type": "mxt:revive_player" },
+  "toxicity_gain": 4
+}

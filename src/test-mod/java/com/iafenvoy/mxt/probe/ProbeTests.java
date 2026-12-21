@@ -23,6 +23,7 @@ import com.iafenvoy.mxt.probe.item.JadeSlipProbes;
 import com.iafenvoy.mxt.probe.item.QualityProbes;
 import com.iafenvoy.mxt.probe.item.WeaponBindingProbes;
 import com.iafenvoy.mxt.probe.lifespan.LifespanProbes;
+import com.iafenvoy.mxt.probe.lifespan.PlayerReviveProbes;
 import com.iafenvoy.mxt.probe.lifespan.ReincarnationOptionalProbes;
 import com.iafenvoy.mxt.probe.verify.*;
 import com.iafenvoy.mxt.probe.world.RiftAnchorProbes;
@@ -88,6 +89,7 @@ public final class ProbeTests {
             WorkstationBoundaryProbes::probes,
             WeaponBindingProbes::probes,
             ReincarnationOptionalProbes::probes,
+            PlayerReviveProbes::probes,
             AbilityCooldownVerifyProbes::probes,
             SaturnBoundaryProbes::probes,
             AuraVerifyProbes::probes,

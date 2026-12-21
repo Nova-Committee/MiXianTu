@@ -1,0 +1,7 @@
+{
+  "items": ["minecraft:chorus_fruit"],
+  "pill": "mxt_test:rescue_probe",
+  "max_uses": 2,
+  "cooldown": 100,
+  "feed_downed": true
+}

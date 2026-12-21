@@ -1,6 +1,6 @@
 package com.iafenvoy.mxt.probe.verify;
 
-import com.iafenvoy.mxt.compat.jade.EntityResourceBarComponentProvider;
+import com.iafenvoy.saturn.compat.jade.EntityResourceBarComponentProvider;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.pig.Pig;
 import com.iafenvoy.mxt.probe.Probe;
@@ -47,8 +47,8 @@ public final class JadeResourceBarProbes {
             Checks checks = result.state() == Future.State.SUCCESS ? result.resultNow() : null;
             if (result.state() == Future.State.FAILED) context.note(result.exceptionNow().toString());
             check(context, "an entity without values adds no rows", checks != null && checks.empty);
-            check(context, "both resource bars appear in the same Jade section", checks != null && checks.grouped);
-            check(context, "an active Jade section suppresses both fixed rows", checks != null && checks.suppressed);
+            check(context, "only the target resource bar appears in Jade", checks != null && checks.grouped);
+            check(context, "an active Jade section suppresses only the target fixed row", checks != null && checks.suppressed);
             check(context, "hiding Jade restores both fixed rows", checks != null && checks.fallback);
             context.done();
         });
@@ -75,7 +75,7 @@ public final class JadeResourceBarProbes {
         provider.appendTooltip(tooltip, accessor, config.plugin());
         List<LayoutElement> section = tooltip.get(provider.getUid());
         boolean grouped = section.size() == 1 && section.getFirst() instanceof BoxElement box
-                && box.getTooltip().size() == 2;
+                && box.getTooltip().size() == 1;
 
         WailaTickHandler handler = JadeClient.tickHandler();
         BoxElementImpl previousElement = handler.rootElement;
@@ -91,7 +91,7 @@ public final class JadeResourceBarProbes {
             config.general().setDisplayTooltip(true);
             ResourceBarFixedEntry target = ResourceBarFixedEntry.target();
             ResourceBarFixedEntry boss = ResourceBarFixedEntry.boss();
-            boolean suppressed = !target.visible() && !boss.visible();
+            boolean suppressed = !target.visible() && boss.visible();
             config.general().setDisplayTooltip(false);
             return new Checks(empty, grouped, suppressed, target.visible() && boss.visible());
         } finally {

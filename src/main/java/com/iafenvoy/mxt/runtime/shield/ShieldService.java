@@ -49,7 +49,8 @@ public final class ShieldService {
     }
 
     public static boolean open(Entity owner, Vec3 origin, Holder<EnergyShield> shield) {
-        if (!(owner.level() instanceof ServerLevel level) || shield.value().follow() && !(owner instanceof ServerPlayer)) return false;
+        if (!(owner.level() instanceof ServerLevel level) || shield.value().follow() && !(owner instanceof ServerPlayer))
+            return false;
         ShieldAttachment data = level.getData(MxtAttachments.ENERGY_SHIELDS);
         List<Field> fields = new ArrayList<>(data.fields());
         fields.removeIf(f -> f.owner().equals(owner.getUUID()) && f.shield().equals(shield));
@@ -69,7 +70,8 @@ public final class ShieldService {
         data.retainPlayers(level.players());
         for (ServerPlayer player : level.players()) {
             Map<UUID, Byte> permissions = permissions(player, data.fields());
-            if (data.changed(player, permissions)) PacketDistributor.sendToPlayer(player, new ShieldAccessS2CPayload(permissions));
+            if (data.changed(player, permissions))
+                PacketDistributor.sendToPlayer(player, new ShieldAccessS2CPayload(permissions));
         }
     }
 
@@ -216,7 +218,8 @@ public final class ShieldService {
     public static void contact(ServerPlayer player, ShieldContactC2SPayload payload) {
         ServerLevel level = player.level();
         Vec3 motion = payload.motion();
-        if (player.isSpectator() || !player.isAlive() || player.isPassenger() || !motion.isFinite() || motion.lengthSqr() < 1.0E-12) return;
+        if (player.isSpectator() || !player.isAlive() || player.isPassenger() || !motion.isFinite() || motion.lengthSqr() < 1.0E-12)
+            return;
         ShieldAttachment data = level.getExistingData(MxtAttachments.ENERGY_SHIELDS).orElse(null);
         if (data == null || !data.acceptReport(player, level.getGameTime())) return;
         // A client may report intent only at the wall, never select a target or a durability cost.
@@ -287,7 +290,7 @@ public final class ShieldService {
         boolean entry = box.getCenter().distanceToSqr(center) >= shield.radius() * shield.radius();
         double time = ShieldSweep.hit(box, center, delta, shield.radius(), entry);
         if (!Double.isFinite(time) || best != null && time >= best.time()) return best;
-        Entity actor = entity instanceof ShieldProjectile projectile ? projectile.shieldOwner() : entity;
+        Entity actor = entity instanceof ShieldProjectile projectile ? projectile.mxt$shieldOwner() : entity;
         if (allows(level, field, actor, entry ? shield.entry() : shield.exit())) {
             if (!entry || shield.entry() == shield.exit() || allows(level, field, actor, shield.exit())) return best;
             time = ShieldSweep.blockedTime(box, center, delta, shield.radius(), true, false);
@@ -305,7 +308,8 @@ public final class ShieldService {
         return switch (access) {
             case NONE -> false;
             case OWNER -> actor.getUUID().equals(field.owner());
-            case FRIENDS -> FriendService.identify(field.owner(), level.getEntity(field.owner()), actor) == TriState.TRUE;
+            case FRIENDS ->
+                    FriendService.identify(field.owner(), level.getEntity(field.owner()), actor) == TriState.TRUE;
         };
     }
 
@@ -323,7 +327,7 @@ public final class ShieldService {
             // Explosive projectiles use their current position as the blast origin.
             entity.setPos(hit.point());
             contactAction(hit, 0);
-            if (!entity.isRemoved()) projectile.onShieldImpact(new EntityHitResult(target, hit.point()));
+            if (!entity.isRemoved()) projectile.mxt$onShieldImpact(new EntityHitResult(target, hit.point()));
         } finally {
             if (added) checking.remove(entity);
             target.discard();
@@ -353,7 +357,8 @@ public final class ShieldService {
             if (field.remaining() == 0 || cost == 0) return true;
             boolean broken = cost >= field.remaining();
             if (broken) fields.remove(i);
-            else fields.set(i, new Field(field.id(), field.owner(), field.shield(), field.origin(), field.expires(), field.remaining() - cost));
+            else
+                fields.set(i, new Field(field.id(), field.owner(), field.shield(), field.origin(), field.expires(), field.remaining() - cost));
             update(level, data, fields);
             EnergyShield shield = field.shield().value();
             EnergyShield.Effects effects = shield.effects();

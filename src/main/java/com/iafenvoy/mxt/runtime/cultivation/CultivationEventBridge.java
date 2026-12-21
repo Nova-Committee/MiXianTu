@@ -20,6 +20,7 @@ import com.iafenvoy.saturn.util.formula.FormulaContexts;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -27,11 +28,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent.Post;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Drives the one persisted cultivation method using the entity's current chunk aura.
@@ -48,7 +45,7 @@ public final class CultivationEventBridge {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION)) {
             if (!(event.getLevel() instanceof ServerLevel level)) return;
             List<LivingEntity> cultivators = new ArrayList<>();
-            for (var entity : level.getAllEntities()) {
+            for (Entity entity : level.getAllEntities()) {
                 if (entity instanceof LivingEntity living && !(living instanceof ServerPlayer) && living.isAlive()
                         && level.isPositionEntityTicking(living.blockPosition())
                         && living.getExistingData(MxtAttachments.CULTIVATION).map(CultivationAttachment::cultivating).orElse(false))

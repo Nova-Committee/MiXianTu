@@ -31,4 +31,5 @@ public final class MxtEntityConditions {
     public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<PillToxicityCondition>> PILL_TOXICITY = REGISTRY.register("pill_toxicity", () -> PillToxicityCondition.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<InSecretRealmEntityCondition>> IN_SECRET_REALM = REGISTRY.register("in_secret_realm", () -> InSecretRealmEntityCondition.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<CreatureProfileEntityCondition>> CREATURE_PROFILE = REGISTRY.register("creature_profile", () -> CreatureProfileEntityCondition.CODEC);
+    public static final DeferredHolder<MapCodec<? extends EntityCondition>, MapCodec<PlayerDownedCondition>> PLAYER_DOWNED = REGISTRY.register("player_downed", () -> PlayerDownedCondition.CODEC);
 }

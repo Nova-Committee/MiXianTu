@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class PlayerShieldMixin {
-    @Shadow public ServerPlayer player;
+    @Shadow
+    public ServerPlayer player;
 
     // Reject before vanilla can accept the packet's absolute target after a small collision discrepancy.
     @Inject(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V"), cancellable = true)

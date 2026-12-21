@@ -55,6 +55,7 @@ public interface Contractable extends OwnableEntity {
     static boolean acceptsContractByTag(ContractContext context) {
         Identifier id = HolderHelper.idOrNull(context.type());
         if (id == null) return true;
+        @SuppressWarnings("NullableProblems")
         Optional<HolderSet.Named<EntityType<?>>> allowed = BuiltInRegistries.ENTITY_TYPE.get(TagKey.create(Registries.ENTITY_TYPE, id.withPath(path -> "contract/" + path)));
         if (allowed.isEmpty() || allowed.get().size() == 0) return true;
         return allowed.get().stream().anyMatch(BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(context.self().getType())::equals);

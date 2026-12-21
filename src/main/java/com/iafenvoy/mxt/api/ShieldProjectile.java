@@ -16,7 +16,7 @@ public interface ShieldProjectile {
      * Resolves a possible shield hit before a projectile applies a custom effect ahead of its movement.
      * Regular movement and vanilla impact events already perform this check.
      *
-     * @param projectile the live projectile at the beginning of its path
+     * @param projectile  the live projectile at the beginning of its path
      * @param destination the proposed impact point, not the end of the remaining flight
      * @return true if the shield intercepted the shot and the caller must skip its pending effect
      */
@@ -28,7 +28,7 @@ public interface ShieldProjectile {
      * Returns the shooter used for entry and exit checks, or null if unknown.
      * An unknown shooter cannot pass through a shield.
      */
-    @Nullable Entity shieldOwner();
+    @Nullable Entity mxt$shieldOwner();
 
     /**
      * Runs on the server once the shield has intercepted this projectile, after its projectile action.
@@ -38,5 +38,5 @@ public interface ShieldProjectile {
      *
      * @param hit the shield contact, with a damage target valid only during this call
      */
-    void onShieldImpact(EntityHitResult hit);
+    void mxt$onShieldImpact(EntityHitResult hit);
 }

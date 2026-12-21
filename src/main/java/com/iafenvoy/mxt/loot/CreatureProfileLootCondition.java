@@ -9,7 +9,8 @@ import net.minecraft.world.level.storage.loot.LootContext.EntityTarget;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import org.jspecify.annotations.NonNull;
 
-public record CreatureProfileLootCondition(EntityTarget target, CreatureProfileEntityCondition profileCondition) implements LootItemCondition {
+public record CreatureProfileLootCondition(EntityTarget target,
+                                           CreatureProfileEntityCondition profileCondition) implements LootItemCondition {
     public static final MapCodec<CreatureProfileLootCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             EntityTarget.CODEC.optionalFieldOf("entity", EntityTarget.THIS).forGetter(CreatureProfileLootCondition::target),
             CreatureProfileEntityCondition.CODEC.forGetter(CreatureProfileLootCondition::profileCondition)
