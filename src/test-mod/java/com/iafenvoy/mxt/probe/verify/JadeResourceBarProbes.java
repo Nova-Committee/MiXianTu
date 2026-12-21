@@ -1,10 +1,10 @@
 package com.iafenvoy.mxt.probe.verify;
 
 import com.iafenvoy.mxt.compat.jade.EntityResourceBarComponentProvider;
-import com.iafenvoy.mxt.entity.CultivatorEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.pig.Pig;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
-import com.iafenvoy.mxt.registry.MxtEntityTypes;
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
@@ -58,7 +58,7 @@ public final class JadeResourceBarProbes {
         ClientLevel level = minecraft.level;
         LocalPlayer player = minecraft.player;
         if (level == null || player == null) return new Checks(false, false, false, false);
-        CultivatorEntity npc = new CultivatorEntity(MxtEntityTypes.CULTIVATOR.get(), level);
+        Pig npc = new Pig(EntityType.PIG, level);
         EntityAccessor accessor = WailaClientRegistration.instance().entityAccessor().level(level).player(player)
                 .entity(npc).hit(new EntityHitResult(npc)).build();
         EntityResourceBarComponentProvider provider = EntityResourceBarComponentProvider.INSTANCE;

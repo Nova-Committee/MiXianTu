@@ -6,7 +6,58 @@
     {
       "type": "saturn:entity",
       "subject": "npc",
-      "action": {"type": "mxt:initialize_npc_profile", "profile": "mxt_test:npco_cultivator"}
+      "action": {
+        "type": "mxt:grant_spirit_root",
+        "spirit_root": "mxt_test:qingxiao_fire_root"
+      }
+    },
+    {
+      "type": "saturn:entity",
+      "subject": "npc",
+      "action": {
+        "type": "mxt:learn_technique",
+        "technique": "mxt_test:sword_manual"
+      }
     }
+  ],
+  "behavior": "mxt_test:cultivator_probe",
+  "persistent_attachments": [
+    "mxt:spirit_identity",
+    "mxt:technique",
+    "mxt:cultivation",
+    "saturn:ability_holder",
+    "saturn:resource_holder"
+  ],
+  "initial_samples": [
+    {
+      "variable": "mxt_test:identity",
+      "candidates": [
+        {
+          "value": "mentor"
+        }
+      ]
+    },
+    {
+      "variable": "mxt_test:direction",
+      "candidates": [
+        {
+          "value": "sword_cultivation"
+        },
+        {
+          "value": "alchemist"
+        }
+      ],
+      "extra": [
+        {
+          "variable": "mxt_test:second_direction",
+          "chance": 0.05
+        }
+      ]
+    }
+  ],
+  "jade_tooltip": [
+    "Identity: {mxt_test:identity}",
+    "Direction: {mxt_test:direction}",
+    "Second direction: {mxt_test:second_direction}"
   ]
 }

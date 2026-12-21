@@ -2,6 +2,7 @@ package com.iafenvoy.mxt.probe.creature;
 
 import com.iafenvoy.mxt.attachment.CreatureSpiritAttachment;
 import com.iafenvoy.mxt.data.creature.CreatureProfile;
+import com.iafenvoy.mxt.data.condition.builtin.entity.CreatureProfileEntityCondition;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.registry.MxtAttachments;
@@ -10,12 +11,20 @@ import com.iafenvoy.mxt.runtime.creature.CreatureProfileService;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import com.iafenvoy.saturn.util.formula.FormulaContext;
+import com.mojang.datafixers.util.Either;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 import java.util.List;
 import java.util.Objects;
@@ -26,6 +35,7 @@ public final class CreatureProfileProbes {
 
     public static List<Probe> probes() {
         return List.of(Probe.of("creature/profile/fallback", CreatureProfileProbes::fallback),
+                Probe.of("creature/profile/conditions", CreatureProfileProbes::conditions),
                 Probe.of("verify/external_api/creature_profile_priority", CreatureProfileProbes::priority));
     }
 
@@ -53,6 +63,30 @@ public final class CreatureProfileProbes {
             eligible.discard();
             rejected.discard();
         }
+    }
+
+    private static void conditions(ProbeContext context) {
+        Holder<CreatureProfile> matching = context.require(MxtResourceKeys.CREATURE_PROFILE, context.id("fallback/03_first_valid"));
+        Holder<CreatureProfile> other = context.require(MxtResourceKeys.CREATURE_PROFILE, context.id("fallback/04_later_valid"));
+        var condition = new CreatureProfileEntityCondition(List.of(Either.left(matching)));
+        Mob creature = create(context, EntityType.SILVERFISH, 3);
+        var table = context.server().reloadableRegistries().getLootTable(
+                ResourceKey.create(Registries.LOOT_TABLE, context.id("creature/profile_probe")));
+        LootParams params = new LootParams.Builder(context.level())
+                .withParameter(LootContextParams.ORIGIN, creature.position())
+                .withParameter(LootContextParams.THIS_ENTITY, creature)
+                .create(LootContextParamSets.GIFT);
+        context.check("unprofiled entity fails both conditions", !condition.test(creature, FormulaContext.of(creature))
+                && table.getRandomItems(params).isEmpty() && !creature.hasData(MxtAttachments.CREATURE_SPIRIT));
+        var data = creature.getData(MxtAttachments.CREATURE_SPIRIT);
+        data.apply(other, 0, ItemStack.EMPTY);
+        context.check("different profile on the same entity fails both conditions",
+                !condition.test(creature, FormulaContext.of(creature)) && table.getRandomItems(params).isEmpty());
+        data.apply(matching, 0, ItemStack.EMPTY);
+        List<ItemStack> drops = table.getRandomItems(params);
+        context.check("profile id and loot tag match", condition.test(creature, FormulaContext.of(creature))
+                && drops.size() == 1 && drops.getFirst().is(Items.EMERALD) && drops.getFirst().getCount() == 1);
+        creature.discard();
     }
 
     private static Mob create(ProbeContext context, EntityType<? extends Mob> type, int offset) {

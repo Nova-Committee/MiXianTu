@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "tasks": [
+    {
+      "id": "cultivate",
+      "type": "stand",
+      "on_enter": [
+        {
+          "type": "saturn:entity",
+          "subject": "npc",
+          "action": {
+            "type": "mxt:cultivate",
+            "action": "mxt_test:named_meditation"
+          }
+        }
+      ],
+      "on_exit": [
+        {
+          "type": "saturn:entity",
+          "subject": "npc",
+          "action": {
+            "type": "mxt:stop_cultivating"
+          }
+        }
+      ],
+      "periodic": {
+        "interval": 100,
+        "actions": [
+          {
+            "type": "saturn:entity",
+            "subject": "npc",
+            "action": {
+              "type": "mxt:attempt_breakthrough",
+              "aura": "mxt_test:qi"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

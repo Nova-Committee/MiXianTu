@@ -54,7 +54,7 @@ public final class AuraDistributionService {
     private AuraDistributionService() {
     }
 
-    public static void prepare(ServerLevel level, List<? extends LivingEntity> npcs) {
+    public static void prepare(ServerLevel level, List<? extends LivingEntity> nonPlayers) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION_DISTRIBUTION)) {
             long gameTime = level.getGameTime();
             long period = currentPeriod(gameTime);
@@ -64,7 +64,7 @@ public final class AuraDistributionService {
             FORMATION_CREDITS.keySet().removeIf(key -> key.period() < settledPeriod(gameTime));
             Map<Slot, List<Claim>> claimsBySlot = new HashMap<>();
             collectCultivators(level, gameTime, level.players(), claimsBySlot);
-            collectCultivators(level, gameTime, npcs, claimsBySlot);
+            collectCultivators(level, gameTime, nonPlayers, claimsBySlot);
             collectFormations(level, period, claimsBySlot);
             for (Map.Entry<Slot, List<Claim>> claims : claimsBySlot.entrySet())
                 reserve(level, gameTime, period, claims.getKey(), claims.getValue());

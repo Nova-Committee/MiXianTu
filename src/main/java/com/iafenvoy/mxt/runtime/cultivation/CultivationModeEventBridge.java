@@ -1,7 +1,6 @@
 package com.iafenvoy.mxt.runtime.cultivation;
 
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
-import com.iafenvoy.mxt.entity.CultivatorEntity;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.player.Player;
@@ -23,12 +22,8 @@ public final class CultivationModeEventBridge {
 
     @SubscribeEvent
     public static void onEntitySize(Size event) {
-        boolean seated = switch (event.getEntity()) {
-            case CultivatorEntity npc -> npc.isSeatedCultivating();
-            case Player player ->
-                    player.getExistingData(MxtAttachments.CULTIVATION).map(CultivationAttachment::cultivating).orElse(false);
-            default -> false;
-        };
+        boolean seated = event.getEntity() instanceof Player player
+                && player.getExistingData(MxtAttachments.CULTIVATION).map(CultivationAttachment::cultivating).orElse(false);
         if (!seated) return;
         EntityDimensions size = event.getNewSize();
         float height = Math.max(0.1F, size.height() - CULTIVATION_HEIGHT_OFFSET);

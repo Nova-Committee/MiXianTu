@@ -171,7 +171,7 @@ dependencies {
     implementation jarJar("curse.maven:picker-1753447:9251435")
 
     implementation "curse.maven:jade-324717:8651070"
-    compileOnly("com.iafenvoy.npc:NPCOverhaul:${npco_version}") { transitive = false }
+    testModCompileOnly("com.iafenvoy.npc:NPCOverhaul:${npco_version}") { transitive = false }
     if (providers.gradleProperty('mxtWithNpco').isPresent()) {
         localRuntime("com.iafenvoy.npc:NPCOverhaul:${npco_version}") { transitive = false }
     }
@@ -216,7 +216,6 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
-            npco_version           : npco_version,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

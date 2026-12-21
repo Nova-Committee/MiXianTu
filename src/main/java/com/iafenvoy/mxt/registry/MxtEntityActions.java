@@ -30,7 +30,8 @@ public final class MxtEntityActions {
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<SpawnStormCloudAction>> SPAWN_STORM_CLOUD = REGISTRY.register("spawn_storm_cloud", () -> SpawnStormCloudAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<ModifyPillToxicityAction>> MODIFY_PILL_TOXICITY = REGISTRY.register("modify_pill_toxicity", () -> ModifyPillToxicityAction.CODEC);
     // The data pack's own way in and out of cultivation: the only other entry point is the player's key.
-    public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<InitializeNpcProfileAction>> INITIALIZE_NPC_PROFILE = REGISTRY.register("initialize_npc_profile", () -> InitializeNpcProfileAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<StartCultivatingAction>> CULTIVATE = REGISTRY.register("cultivate", () -> StartCultivatingAction.CODEC);
+    public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<LearnTechniqueAction>> LEARN_TECHNIQUE = REGISTRY.register("learn_technique", () -> LearnTechniqueAction.CODEC);
+    public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<AttemptBreakthroughAction>> ATTEMPT_BREAKTHROUGH = REGISTRY.register("attempt_breakthrough", () -> AttemptBreakthroughAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends EntityAction>, MapCodec<StopCultivatingAction>> STOP_CULTIVATING = REGISTRY.register("stop_cultivating", () -> StopCultivatingAction.CODEC);
 }

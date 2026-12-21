@@ -8,7 +8,6 @@ import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.CultivationTriggerService;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationService.BreakthroughStatus;
-import com.iafenvoy.mxt.runtime.npc.NpcActivities;
 import com.iafenvoy.mxt.runtime.world.AuraResult;
 import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
@@ -22,14 +21,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent.Post;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,20 +44,19 @@ public final class CultivationEventBridge {
     }
 
     @SubscribeEvent
-    public static void onEntityTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof LivingEntity entity) || !(entity.level() instanceof ServerLevel level) || entity instanceof ServerPlayer)
-            return;
-        if (!NpcActivities.usesLevelTick(level, entity)) tick(level, entity);
-    }
-
-    @SubscribeEvent
     public static void onLevelTick(Post event) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION)) {
             if (!(event.getLevel() instanceof ServerLevel level)) return;
-            List<Mob> cultivators = NpcActivities.tick(level);
+            List<LivingEntity> cultivators = new ArrayList<>();
+            for (var entity : level.getAllEntities()) {
+                if (entity instanceof LivingEntity living && !(living instanceof ServerPlayer) && living.isAlive()
+                        && level.isPositionEntityTicking(living.blockPosition())
+                        && living.getExistingData(MxtAttachments.CULTIVATION).map(CultivationAttachment::cultivating).orElse(false))
+                    cultivators.add(living);
+            }
             AuraDistributionService.prepare(level, cultivators);
             for (ServerPlayer player : level.players()) tick(level, player);
-            for (Mob npc : cultivators) tick(level, npc);
+            for (LivingEntity cultivator : cultivators) tick(level, cultivator);
         }
     }
 
@@ -79,8 +76,8 @@ public final class CultivationEventBridge {
 
     private static void tick(ServerLevel level, LivingEntity entity) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION)) {
-            CultivationAttachment spirit = entity.getData(MxtAttachments.CULTIVATION);
-            if (!spirit.cultivating()) return;
+            CultivationAttachment spirit = entity.getExistingData(MxtAttachments.CULTIVATION).orElse(null);
+            if (spirit == null || !spirit.cultivating()) return;
             Holder<Cultivation> action = spirit.cultivation().orElse(null);
             if (action == null) {
                 if (entity instanceof ServerPlayer player) LAST_FAILURES.remove(player.getUUID());

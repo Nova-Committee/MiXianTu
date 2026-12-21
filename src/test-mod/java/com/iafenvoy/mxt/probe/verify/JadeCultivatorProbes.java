@@ -2,19 +2,15 @@ package com.iafenvoy.mxt.probe.verify;
 
 import com.iafenvoy.mxt.compat.jade.CultivatorComponentProvider;
 import com.iafenvoy.mxt.compat.jade.CultivatorDataProvider;
-import com.iafenvoy.mxt.data.npc.NpcProfile;
-import com.iafenvoy.mxt.entity.CultivatorEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.pig.Pig;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.registry.MxtAttachments;
-import com.iafenvoy.mxt.registry.MxtEntityTypes;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
-import com.iafenvoy.mxt.runtime.npc.NpcService;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.EntityHitResult;
 import snownee.jade.api.EntityAccessor;
@@ -37,16 +33,12 @@ public final class JadeCultivatorProbes {
 
     private static void tooltip(ProbeContext context) {
         ServerLevel level = context.level();
-        CultivatorEntity npc = new CultivatorEntity(MxtEntityTypes.CULTIVATOR.get(), level);
+        Pig npc = new Pig(EntityType.PIG, level);
         EntityAccessor accessor = new EntityAccessorImpl.Builder().level(level).player(context.player())
                 .entity(npc).hit(new EntityHitResult(npc)).build();
         CompoundTag empty = new CompoundTag();
         CultivatorDataProvider.INSTANCE.appendServerData(empty, accessor);
         leg(context, "unbound cultivator without a realm sends no info", empty.isEmpty());
-        Holder<NpcProfile> profile = context.require(MxtResourceKeys.NPC_PROFILE, "wanderer");
-        leg(context, "cultivator profile binds", NpcService.bind(level, npc, profile, 5L));
-        CompoundTag before = new CompoundTag();
-        CultivatorDataProvider.INSTANCE.appendServerData(before, accessor);
         npc.getData(MxtAttachments.CULTIVATION).setRealmStage(context.require(MxtResourceKeys.REALM_STAGE, "foundation"));
         CompoundTag after = new CompoundTag();
         CultivatorDataProvider.INSTANCE.appendServerData(after, accessor);
@@ -54,29 +46,22 @@ public final class JadeCultivatorProbes {
         Minecraft minecraft = Minecraft.getInstance();
         Future<Boolean> rowsMatch = minecraft.submit(() -> {
             if (minecraft.level == null || minecraft.player == null) return false;
-            CultivatorEntity clientNpc = new CultivatorEntity(MxtEntityTypes.CULTIVATOR.get(), minecraft.level);
-            Component paths = ComponentUtils.formatList(List.of(Component.translatable("mxt.cultivation_path.mxt_test.sword_cultivation"),
-                    Component.translatable("mxt.cultivation_path.mxt_test.talisman_cultivation"),
-                    Component.translatable("mxt.profession.mxt_test.alchemist")), component -> component);
+            Pig clientNpc = new Pig(EntityType.PIG, minecraft.level);
             List<String> expected = List.of(
-                    row("jade.mxt.cultivator_info.profile", Component.translatable("mxt.npc_profile.mxt_test.wanderer")),
-                    row("mxt.npc_role_group.mxt.identity", Component.translatable("mxt.identity.mxt_test.wanderer")),
-                    row("mxt.npc_role_group.mxt.cultivation_path", paths),
                     row("info.mxt.realm", Component.translatable("mxt.realm_stage.mxt_test.foundation")));
             return rows(minecraft, clientNpc, empty).isEmpty()
-                    && rows(minecraft, clientNpc, before).equals(expected.subList(0, 3))
                     && rows(minecraft, clientNpc, after).equals(expected);
         });
         context.after(20, () -> {
             if (rowsMatch.state() == Future.State.FAILED) context.note(rowsMatch.exceptionNow().toString());
-            leg(context, "tooltip lists one translated cultivation path row, including legacy translations",
+            leg(context, "tooltip lists the realm from a mob cultivation attachment",
                     rowsMatch.state() == Future.State.SUCCESS && rowsMatch.resultNow());
             npc.discard();
             context.done();
         });
     }
 
-    private static List<String> rows(Minecraft minecraft, CultivatorEntity npc, CompoundTag data) {
+    private static List<String> rows(Minecraft minecraft, Pig npc, CompoundTag data) {
         EntityAccessor accessor = WailaClientRegistration.instance().entityAccessor().level(minecraft.level).player(minecraft.player)
                 .entity(npc).hit(new EntityHitResult(npc)).serverData(data).build();
         CultivatorComponentProvider provider = CultivatorComponentProvider.INSTANCE;

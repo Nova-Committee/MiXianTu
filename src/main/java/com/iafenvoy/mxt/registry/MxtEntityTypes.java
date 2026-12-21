@@ -5,25 +5,12 @@ import com.iafenvoy.mxt.data.ability.type.MountAbilityType;
 import com.iafenvoy.mxt.entity.*;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredRegister.Entities;
 
-@EventBusSubscriber
 public final class MxtEntityTypes {
     public static final Entities REGISTRY = DeferredRegister.createEntities(MiXianTu.MOD_ID);
-    public static final DeferredHolder<EntityType<?>, EntityType<CultivatorEntity>> CULTIVATOR =
-            REGISTRY.registerEntityType("cultivator", CultivatorEntity::new, MobCategory.CREATURE,
-                    builder -> builder.noLootTable().sized(0.6F, 1.8F).clientTrackingRange(8));
-
-    @SubscribeEvent
-    public static void attributes(EntityAttributeCreationEvent event) {
-        event.put(CULTIVATOR.get(), CultivatorEntity.createAttributes().build());
-    }
-
     // These values are only what a mount with no readable definition falls back to. A real one takes its box, its ride
     // height, its seat count and its pose from the `mxt:mount` entry the vehicle carries, on both sides.
     public static final DeferredHolder<EntityType<?>, EntityType<FlyingSwordEntity>> FLYING_SWORD = REGISTRY.registerEntityType("flying_sword", FlyingSwordEntity::new, MobCategory.MISC, b -> b.noLootTable().sized((float) MountAbilityType.DEFAULT_WIDTH, (float) MountAbilityType.DEFAULT_HEIGHT).passengerAttachments((float) MountAbilityType.DEFAULT_SEAT_HEIGHT).clientTrackingRange(10).updateInterval(1));
