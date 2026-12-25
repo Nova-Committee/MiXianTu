@@ -50,6 +50,9 @@ public final class FormationCenters {
     // deterministic answer where two definitions describe the same structure.
     public static Optional<Match> resolveAny(ServerLevel level, BlockPos clicked, List<? extends Holder<Formation>> candidates) {
         Match best = null;
+        Holder<Formation> fallback = candidates.stream()
+                .filter(formation -> formation.value().structureCheck() == Formation.StructureCheck.ALWAYS)
+                .findFirst().orElse(null);
         double bestDistance = Double.MAX_VALUE;
         for (int x = -1; x <= 1; x++) {
             for (int y = -1; y <= 1; y++) {
@@ -58,7 +61,8 @@ public final class FormationCenters {
                     double distance = distanceSquared(candidate, clicked);
                     if (distance >= bestDistance) continue;
                     for (Holder<Formation> formation : candidates) {
-                        if (!FormationStructureValidator.of(formation.value()).matches(level, candidate, formation.value()))
+                        if (formation.value().structureCheck() == Formation.StructureCheck.ALWAYS
+                                || !FormationStructureValidator.of(formation.value()).matches(level, candidate, formation.value()))
                             continue;
                         best = new Match(candidate, formation);
                         bestDistance = distance;
@@ -67,7 +71,7 @@ public final class FormationCenters {
                 }
             }
         }
-        return Optional.ofNullable(best);
+        return Optional.ofNullable(best != null || fallback == null ? best : new Match(clicked, fallback));
     }
 
     public record Match(BlockPos center, Holder<Formation> formation) {

@@ -27,7 +27,7 @@ import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.util.DefinitionText;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.formula.FormulaContexts;
-import com.sighs.apricityui.element.Item;
+import com.sighs.apricityui.element.AUIItem;
 import com.sighs.apricityui.init.Document;
 import com.sighs.apricityui.init.Element;
 import com.sighs.apricityui.layout.Position;
@@ -117,7 +117,7 @@ public final class InformationPanelScreen extends AuiScreen {
     private static final EquipmentSlot[] EQUIPMENT_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     @Nullable
     private Element panel, cultivationCaption, basicCaption, preview, tabInfo, tabTechnique, techniquesEmpty;
-    private final List<Item> equipment = new ArrayList<>(EQUIPMENT_SLOT_COUNT);
+    private final List<AUIItem> equipment = new ArrayList<>(EQUIPMENT_SLOT_COUNT);
     @Nullable
     private AuiScrollList<InformationLine> cultivation, basic;
     @Nullable
@@ -167,7 +167,7 @@ public final class InformationPanelScreen extends AuiScreen {
         this.shownPage = null;
 
         for (int index = 0; index < EQUIPMENT_SLOT_COUNT; index++)
-            this.equipment.add(this.getOrThrow("equip-" + index, Item.class));
+            this.equipment.add(this.getOrThrow("equip-" + index, AUIItem.class));
         assert this.tabInfo != null;
         this.tabInfo.addEventListener("click", _ -> this.setPage(Page.INFO));
         assert this.tabTechnique != null;
@@ -446,9 +446,9 @@ public final class InformationPanelScreen extends AuiScreen {
         if (this.minecraft.player == null) return;
         for (int index = 0; index < this.equipment.size(); index++) {
             ItemStack stack = this.minecraft.player.getItemBySlot(EQUIPMENT_SLOTS[index]);
-            Item item = this.equipment.get(index);
+            AUIItem item = this.equipment.get(index);
             AuiElements.setClass(item.parentElement, "empty", stack.isEmpty());
-            if (stack.isEmpty()) item.clearDrivenState(Item.Source.INGREDIENT);
+            if (stack.isEmpty()) item.clearDrivenState(AUIItem.Source.INGREDIENT);
             else item.setIngredientStack(stack);
         }
     }
@@ -603,7 +603,7 @@ public final class InformationPanelScreen extends AuiScreen {
             List<Cell> cells = new ArrayList<>(count);
             for (int index = 0; index < count; index++) {
                 Element row = screen.getOrThrow(prefix + "-" + index);
-                Item item = screen.getOrThrow(prefix + "_item-" + index, Item.class);
+                AUIItem item = screen.getOrThrow(prefix + "_item-" + index, AUIItem.class);
                 Element texture = screen.getOrThrow(prefix + "_tex-" + index);
                 Element name = screen.getOrThrow(prefix + "_name-" + index);
                 Element level = screen.getOrThrow(prefix + "_level-" + index);
@@ -686,8 +686,8 @@ public final class InformationPanelScreen extends AuiScreen {
             String key = stack.isEmpty() ? textureKey : stack.getItem() + "x" + stack.getCount();
             if (!key.equals(cell.iconKey())) {
                 cell.iconKey(key);
-                Item item = (Item) cell.part(0);
-                if (stack.isEmpty()) item.clearDrivenState(Item.Source.INGREDIENT);
+                AUIItem item = (AUIItem) cell.part(0);
+                if (stack.isEmpty()) item.clearDrivenState(AUIItem.Source.INGREDIENT);
                 else item.setIngredientStack(stack);
                 if (textureKey.isEmpty()) cell.part(1).removeAttribute("src");
                 else cell.part(1).setAttribute("src", textureKey);

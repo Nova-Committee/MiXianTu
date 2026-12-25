@@ -12,9 +12,9 @@ import com.iafenvoy.mxt.screen.aui.AuiWrappedScreen;
 import com.mojang.serialization.JsonOps;
 import com.sighs.apricityui.dom.SlotContentRules;
 import com.sighs.apricityui.dom.expander.ContainerExpander;
+import com.sighs.apricityui.element.AUIItem;
+import com.sighs.apricityui.element.AUISlot;
 import com.sighs.apricityui.element.Container;
-import com.sighs.apricityui.element.Item;
-import com.sighs.apricityui.element.Slot;
 import com.sighs.apricityui.element.Svg;
 import com.sighs.apricityui.init.Document;
 import com.sighs.apricityui.init.Element;
@@ -55,7 +55,7 @@ public final class AuiThemeVerifyProbes {
 
     private static void themes(ProbeContext context) {
         Element.register("container", (document, _) -> new Container(document));
-        Element.register("slot", (document, _) -> new Slot(document));
+        Element.register("slot", (document, _) -> new AUISlot(document));
         Element.register(Svg.TAG_NAME, (document, _) -> new Svg(document));
         int documents = Document.getAll().size();
         try {
@@ -133,7 +133,7 @@ public final class AuiThemeVerifyProbes {
     }
 
     private static void geometry(Element element, List<Rect> rectangles) {
-        if (element instanceof Slot || element instanceof Item || "panel".equals(element.getAttribute("id"))) {
+        if (element instanceof AUISlot || element instanceof AUIItem || "panel".equals(element.getAttribute("id"))) {
             Element.DOMRect rect = element.getBoundingClientRect();
             rectangles.add(new Rect(rect.x, rect.y, rect.width, rect.height));
         }

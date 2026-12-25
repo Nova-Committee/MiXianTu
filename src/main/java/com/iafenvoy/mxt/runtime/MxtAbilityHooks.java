@@ -36,7 +36,7 @@ public final class MxtAbilityHooks implements AbilityHooks {
     private MxtAbilityHooks() {
     }
 
-    public static void install() {
+    public static void register() {
         AbilityHooks.register(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "abilities"), INSTANCE);
     }
 

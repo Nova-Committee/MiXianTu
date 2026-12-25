@@ -1,4 +1,5 @@
 package com.iafenvoy.mxt.probe.formation;
+import com.iafenvoy.mxt.attachment.ShieldAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 
@@ -18,13 +19,17 @@ import com.iafenvoy.mxt.testmod.FormationProbeActions;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import com.iafenvoy.mxt.runtime.world.BlockAuraService;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -38,9 +43,47 @@ public final class FormationProbes {
     public static List<Probe> probes() {
         return List.of(
                 Probe.of("formation/beats", FormationProbes::beats),
+                Probe.of("formation/shield_dome", FormationProbes::shieldDome),
                 Probe.of("formation/maintenance_context", FormationProbes::maintenanceContext),
                 Probe.of("formation/shape", FormationProbes::shape),
                 Probe.of("formation/structure", FormationProbes::structure));
+    }
+
+    private static void shieldDome(ProbeContext context) {
+        Holder<Formation> dome = context.require(MxtResourceKeys.FORMATION, "shield_dome");
+        Formation definition = dome.value();
+        BlockPos center = context.playerSpot();
+        Formation.RequiredBlock block = definition.structure().getFirst();
+        BlockState previousBlock = context.level().getBlockState(center);
+        ResourceHolderAttachment resources = context.player().getData(SaturnAttachments.RESOURCE_HOLDER);
+        FormulaContext formula = FormulaContext.of(context.player());
+        ShieldAttachment shields = context.level().getData(MxtAttachments.ENERGY_SHIELDS);
+        context.level().setBlockAndUpdate(center, block.state());
+        Holder<Formation> fallback = context.require(MxtResourceKeys.FORMATION, "scope_grant_probe");
+        context.expect("the ore identifies the shield even when an unconditional candidate comes first",
+                FormationCenters.resolveAny(context.level(), center, List.of(fallback, dome)).orElseThrow().formation(), dome);
+        BlockAuraService.rebuild(context.level().getChunkAt(center), SectionPos.blockToSectionCoord(center.getY()));
+        FormationInstance instance = FormationWorldService.activate(context.level(), center,
+                Identifier.parse("mxt_test:shield_dome"), definition, resources, formula, context.player().getUUID())
+                .getData().orElseThrow();
+        ShieldAttachment.Field opened = shields.fields().getLast();
+        context.expect("shield radius", opened.shield().value().radius(), 10.0D);
+        context.expect("starts at full durability", opened.remaining(), 100);
+        shields.setFields(List.of(new ShieldAttachment.Field(opened.id(), opened.owner(), opened.shield(),
+                opened.origin(), opened.expires(), 90)));
+        context.after(42, () -> {
+            try {
+                context.check("the formation survived at least two maintenance periods", instance.maintenanceCount() >= 2);
+                Optional<ShieldAttachment.Field> current = shields.fields().stream().filter(field -> field.id().equals(opened.id())).findFirst();
+                context.check("the same shield survived maintenance", current.isPresent());
+                context.check("natural upkeep absorption restored durability", current.map(field -> field.remaining() > 90).orElse(false));
+            } finally {
+                FormationWorldService.deactivate(context.level(), center);
+                context.level().setBlockAndUpdate(center, previousBlock);
+            }
+            context.check("teardown removes the shield", shields.fields().isEmpty());
+            context.done();
+        });
     }
 
     private static void maintenanceContext(ProbeContext context) {

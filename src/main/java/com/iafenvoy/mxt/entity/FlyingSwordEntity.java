@@ -8,7 +8,6 @@ import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
-import com.mojang.serialization.Codec;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -47,7 +46,6 @@ public final class FlyingSwordEntity extends Entity implements MountVehicle {
     private static final float PITCH_RATIO = 0.5F;
     // The box is a thin slab under the rider's feet, so boarding would otherwise be a pixel hunt.
     private static final float PICK_RADIUS = 0.35F;
-    private static final Codec<EntityReference<LivingEntity>> OWNER_CODEC = EntityReference.codec();
     // The server moves this in whole ticks and a client draws twenty of those a second, so a mount carrying the player
     // would visibly step. Smoothing between the packets is what the vanilla vehicles do for the same reason.
     private final InterpolationHandler interpolation = new InterpolationHandler(this);
@@ -268,7 +266,7 @@ public final class FlyingSwordEntity extends Entity implements MountVehicle {
     @Override
     protected void readAdditionalSaveData(@NonNull ValueInput input) {
         this.setVisual(input.read("visual", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
-        this.owner = input.read("owner", OWNER_CODEC).orElse(null);
+        this.owner = EntityReference.read(input, "owner");
     }
 
     @Override

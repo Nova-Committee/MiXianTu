@@ -1,9 +1,11 @@
 package com.iafenvoy.mxt.runtime.formation;
 
+import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.saturn.data.context.action.BlockActionContext;
 import com.iafenvoy.saturn.data.context.action.EntityActionContext;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -16,12 +18,13 @@ import java.util.Map;
  * than the array's own. It is a module's whole view of the world, which keeps the modules out of the ticker.
  */
 public record FormationActionContext(ServerLevel level, BlockPos controller, FormationCarrier carrier,
-                                     @Nullable Entity entity, double distanceSquared) {
+                                     @Nullable Entity entity, double distanceSquared,
+                                     Map<Holder<Aura>, Double> upkeepSupply) {
     // Either the array's own beat or one entity's; the carrier is built once per pass and shared by every entity
     // that pass covers.
     public FormationActionContext(ServerLevel level, FormationCarrier carrier, @Nullable Entity entity) {
         this(level, carrier.controller(), carrier, entity,
-                entity == null ? 0.0D : entity.distanceToSqr(carrier.center()));
+                entity == null ? 0.0D : entity.distanceToSqr(carrier.center()), Map.of());
     }
 
     public static FormationCarrier carrier(FormationInstance instance, BlockPos controller) {

@@ -5,7 +5,7 @@ import com.iafenvoy.mxt.screen.aui.AuiElements;
 import com.iafenvoy.mxt.screen.aui.AuiStyles;
 import com.iafenvoy.saturn.data.IconReference;
 import com.iafenvoy.saturn.util.TooltipText;
-import com.sighs.apricityui.element.Item;
+import com.sighs.apricityui.element.AUIItem;
 import com.sighs.apricityui.init.Element;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -18,7 +18,7 @@ import java.util.Optional;
 public final class SpiritCraftingAuraRow {
     private static final int BAR_WIDTH = 105;
     private final Element root, name, amount, fill, texture;
-    private final Item item;
+    private final AUIItem item;
     @Nullable
     private Optional<IconReference> icon;
     private List<Component> tooltip = List.of();
@@ -28,7 +28,7 @@ public final class SpiritCraftingAuraRow {
         this.name = part(root, ".name");
         this.amount = part(root, ".amount");
         this.fill = part(root, ".bar .fill");
-        if (!(part(root, ".aura-item") instanceof Item item)) throw new NoSuchElementException("aura_row item");
+        if (!(part(root, ".aura-item") instanceof AUIItem item)) throw new NoSuchElementException("aura_row item");
         this.item = item;
         this.texture = part(root, ".aura-texture");
     }
@@ -54,7 +54,7 @@ public final class SpiritCraftingAuraRow {
         if (display.icon().equals(this.icon)) return;
         this.icon = display.icon();
         ItemStack stack = this.icon.flatMap(IconReference::stack).orElse(ItemStack.EMPTY);
-        if (stack.isEmpty()) this.item.clearDrivenState(Item.Source.INGREDIENT);
+        if (stack.isEmpty()) this.item.clearDrivenState(AUIItem.Source.INGREDIENT);
         else this.item.setIngredientStack(stack);
         this.icon.flatMap(IconReference::texture).ifPresentOrElse(
                 source -> this.texture.setAttribute("src", source.toString()), () -> this.texture.removeAttribute("src"));

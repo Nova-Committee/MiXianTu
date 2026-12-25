@@ -3,6 +3,7 @@ package com.iafenvoy.mxt.runtime.shield;
 import com.iafenvoy.mxt.api.ShieldProjectile;
 import com.iafenvoy.mxt.attachment.ShieldAttachment;
 import com.iafenvoy.mxt.attachment.ShieldAttachment.Field;
+import com.iafenvoy.mxt.data.cost.context.CostSources;
 import com.iafenvoy.mxt.data.shield.EnergyShield;
 import com.iafenvoy.mxt.network.payload.ShieldAccessS2CPayload;
 import com.iafenvoy.mxt.network.payload.ShieldAttackC2SPayload;
@@ -11,7 +12,12 @@ import com.iafenvoy.mxt.network.payload.ShieldContactC2SPayload;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.runtime.friend.FriendService;
 import com.iafenvoy.saturn.data.context.action.EntityActionContext;
+import com.iafenvoy.saturn.data.cost.Cost;
+import com.iafenvoy.saturn.data.cost.CostPayment;
+import com.iafenvoy.saturn.data.cost.context.CostContext;
+import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
+import com.iafenvoy.saturn.util.formula.NumberProvider;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +26,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.TriState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -45,6 +52,8 @@ import java.util.*;
 public final class ShieldService {
     private static final ThreadLocal<Set<Entity>> CHECKING = ThreadLocal.withInitial(HashSet::new);
 
+    private static final ThreadLocal<Set<UUID>> REPAIRING = ThreadLocal.withInitial(HashSet::new);
+
     private ShieldService() {
     }
 
@@ -53,11 +62,94 @@ public final class ShieldService {
             return false;
         ShieldAttachment data = level.getData(MxtAttachments.ENERGY_SHIELDS);
         List<Field> fields = new ArrayList<>(data.fields());
-        fields.removeIf(f -> f.owner().equals(owner.getUUID()) && f.shield().equals(shield));
+        fields.removeIf(f -> f.owner().equals(owner.getUUID()) && f.shield().equals(shield) && f.id().version() == 4);
         fields.add(new Field(UUID.randomUUID(), owner.getUUID(), shield, origin,
                 level.getGameTime() + shield.value().duration(), shield.value().durability()));
         update(level, data, fields);
         return true;
+    }
+
+    public static void openFixed(ServerLevel level, UUID id, UUID owner, Vec3 center, Holder<EnergyShield> shield, long expires) {
+        ShieldAttachment data = level.getData(MxtAttachments.ENERGY_SHIELDS);
+        List<Field> fields = new ArrayList<>(data.fields());
+        fields.removeIf(field -> field.id().equals(id));
+        fields.add(new Field(id, owner, shield, center, expires, shield.value().durability()));
+        update(level, data, fields);
+    }
+
+    public static void maintainFixed(ServerLevel level, UUID id, int repair, long expires) {
+        ShieldAttachment data = level.getExistingData(MxtAttachments.ENERGY_SHIELDS).orElse(null);
+        if (data == null) return;
+        List<Field> fields = new ArrayList<>(data.fields());
+        for (int i = 0; i < fields.size(); i++) {
+            Field field = fields.get(i);
+            if (!field.id().equals(id) || field.expires() <= level.getGameTime()) continue;
+            int remaining = restoredDurability(field, repair);
+            fields.set(i, new Field(id, field.owner(), field.shield(), field.origin(), expires, remaining));
+            update(level, data, fields);
+            return;
+        }
+    }
+
+    public static void close(ServerLevel level, UUID id) {
+        ShieldAttachment data = level.getExistingData(MxtAttachments.ENERGY_SHIELDS).orElse(null);
+        if (data == null) return;
+        List<Field> fields = new ArrayList<>(data.fields());
+        if (fields.removeIf(field -> field.id().equals(id))) update(level, data, fields);
+    }
+
+    private static int restoredDurability(Field field, int repair) {
+        return (int) Math.min((long) field.remaining() + repair, field.shield().value().durability());
+    }
+
+    public static boolean repair(LivingEntity actor, Vec3 position, Holder<EnergyShield> shield,
+                                 NumberProvider amount, List<Cost> costs, FormulaContext formula) {
+        if (!(actor.level() instanceof ServerLevel level) || shield.value().durability() == 0) return false;
+        ShieldAttachment data = level.getExistingData(MxtAttachments.ENERGY_SHIELDS).orElse(null);
+        if (data == null) return false;
+
+        Field target = null;
+        double nearest = Double.POSITIVE_INFINITY;
+        double radius = shield.value().radius();
+        for (Field field : data.fields()) {
+            if (!field.shield().equals(shield) || field.expires() <= level.getGameTime()
+                    || field.remaining() <= 0 || field.remaining() >= shield.value().durability()
+                    || (!field.owner().equals(actor.getUUID()) && !allows(level, field, actor, EnergyShield.Access.FRIENDS)))
+                continue;
+            Vec3 center = field.origin();
+            if (shield.value().follow()) {
+                Player owner = level.getPlayerByUUID(field.owner());
+                if (owner == null || !owner.isAlive()) continue;
+                center = owner.getBoundingBox().getCenter();
+            }
+            double distance = position.distanceToSqr(center);
+            if (distance <= radius * radius && distance < nearest) {
+                target = field;
+                nearest = distance;
+            }
+        }
+        if (target == null) return false;
+        double value = amount.evaluate(formula);
+        if (!Double.isFinite(value) || Math.round(value) <= 0) return false;
+        int repair = (int) Math.min(Math.round(value), shield.value().durability() - target.remaining());
+        Set<UUID> repairing = REPAIRING.get();
+        if (!repairing.add(target.id())) return false;
+        try {
+            if (CostPayment.pay(costs, CostContext.of(actor, formula, CostSources.SHIELD_REPAIR)) instanceof Result.FailureResult<?>)
+                return false;
+            List<Field> fields = new ArrayList<>(data.fields());
+            for (int i = 0; i < fields.size(); i++) {
+                Field field = fields.get(i);
+                if (!field.id().equals(target.id())) continue;
+                int restored = restoredDurability(field, repair);
+                fields.set(i, new Field(field.id(), field.owner(), field.shield(), field.origin(), field.expires(), restored));
+                update(level, data, fields);
+                return true;
+            }
+            return false;
+        } finally {
+            repairing.remove(target.id());
+        }
     }
 
     private static void update(ServerLevel level, ShieldAttachment data, List<Field> fields) {

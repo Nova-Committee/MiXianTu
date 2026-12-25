@@ -1,0 +1,9 @@
+{
+  "type": "mxt:active",
+  "entity_action": {
+    "type": "mxt:repair_shield",
+    "shield": "mxt_test:dome",
+    "amount": 2,
+    "costs": [{ "type": "saturn:resource", "resource": "mxt_test:qi", "amount": 3 }]
+  }
+}

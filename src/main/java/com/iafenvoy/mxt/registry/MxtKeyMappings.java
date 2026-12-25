@@ -14,13 +14,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent.Post;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 
+@SuppressWarnings("unused")
 @EventBusSubscriber(Dist.CLIENT)
 public final class MxtKeyMappings {
     private static final Category CATEGORY = new Category(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "general"));
 
     public static final KeyMappingHolder SWAP_BACK = new KeyMappingHolder("key.mxt.swap_back", Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY).withServerKey(MxtServerKeys.SWAP_BACK);
     public static final KeyMappingHolder CULTIVATE = new KeyMappingHolder("key.mxt.cultivate", Type.KEYSYM, InputConstants.KEY_C, CATEGORY).withServerKey(MxtServerKeys.CULTIVATE);
-    public static final KeyMappingHolder INFORMATION_PANEL = new KeyMappingHolder("key.mxt.information_panel", Type.KEYSYM, InputConstants.KEY_Z, CATEGORY);
+    public static final KeyMappingHolder INFORMATION_PANEL = new KeyMappingHolder("key.mxt.information_panel", Type.KEYSYM, InputConstants.KEY_I, CATEGORY);
     // Descending cannot be vanilla's sneak: sneaking is how a rider gets off a mount, so the flight has its own key.
     public static final KeyMappingHolder FLIGHT_DESCEND = new KeyMappingHolder("key.mxt.flight_descend", Type.KEYSYM, InputConstants.KEY_X, CATEGORY).withServerKey(MxtServerKeys.FLIGHT_DESCEND);
 

@@ -24,6 +24,10 @@ public interface FormationActionType {
     default void activate(FormationActionContext context) {
     }
 
+    default boolean drawsUpkeepAura() {
+        return false;
+    }
+
     // Every upkeep period.
     default void tick(FormationActionContext context) {
     }

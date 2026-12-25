@@ -22,9 +22,15 @@ import com.iafenvoy.mxt.runtime.shield.ShieldBurst;
 import com.iafenvoy.mxt.runtime.shield.ShieldExplosions;
 import com.iafenvoy.mxt.runtime.shield.ShieldService;
 import com.iafenvoy.mxt.runtime.shield.ShieldSweep;
+import com.iafenvoy.saturn.data.resource.Resource;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.iafenvoy.saturn.data.ability.type.ActiveAbilityType;
 import com.iafenvoy.saturn.data.action.EntityAction;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.data.context.action.EntityActionContext;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
@@ -74,6 +80,7 @@ public final class ShieldProbes {
     public static List<Probe> probes() {
         return List.of(Probe.of("world/shield/sweep", ShieldProbes::sweep),
                 Probe.of("world/shield/limits", ShieldProbes::limits),
+                Probe.of("world/shield/repair", ShieldProbes::repair),
                 Probe.of("world/shield/sounds", ShieldProbes::sounds),
                 Probe.of("world/shield/burst", ShieldProbes::burst),
                 Probe.of("world/shield/arrow", ShieldProbes::arrow),
@@ -600,6 +607,51 @@ public final class ShieldProbes {
             c.level().syncData(MxtAttachments.ENERGY_SHIELDS);
             visitor.setGameMode(mode);
             owner.setPos(start);
+        }
+    }
+
+    private static void repair(ProbeContext c) {
+        ServerPlayer owner = c.player();
+        ServerPlayer visitor = c.joinBeside(owner, 1, 0);
+        Holder<Resource> qi = c.require(SaturnResourceKeys.RESOURCE, "qi");
+        ResourceHolderAttachment ownerResources = owner.getData(SaturnAttachments.RESOURCE_HOLDER);
+        ResourceHolderAttachment visitorResources = visitor.getData(SaturnAttachments.RESOURCE_HOLDER);
+        ownerResources.set(qi, 3, 0, 100, 0, "probe");
+        visitorResources.set(qi, 6, 0, 100, 0, "probe");
+        ActiveAbilityType ability = (ActiveAbilityType) c.require(SaturnResourceKeys.ABILITY, "shield_repair").value().type();
+        EntityAction action = ability.entityAction();
+        ShieldAttachment data = c.level().getData(MxtAttachments.ENERGY_SHIELDS);
+        List<ShieldAttachment.Field> before = data.fields();
+        Vec3 center = owner.position();
+        ShieldAttachment.Field damaged = new ShieldAttachment.Field(UUID.randomUUID(), owner.getUUID(),
+                c.require(MxtResourceKeys.ENERGY_SHIELD, "dome"), center, c.level().getGameTime() + 200, 2);
+        List<ShieldAttachment.Field> fields = new ArrayList<>(before);
+        fields.add(damaged);
+        data.setFields(fields);
+        try {
+            EntityActionContext ownerContext = new EntityActionContext(owner, FormulaContext.of(owner), center);
+            EntityActionContext visitorContext = new EntityActionContext(visitor, FormulaContext.of(visitor), center);
+            action.execute(visitorContext);
+            c.check("stranger pays nothing and cannot repair", close(visitorResources.get(qi), 6)
+                    && close(data.fields().getLast().remaining(), 2));
+            action.execute(ownerContext);
+            c.check("owner pays three and restores two", close(ownerResources.get(qi), 0)
+                    && close(data.fields().getLast().remaining(), 4));
+            action.execute(ownerContext);
+            c.check("insufficient resources leave durability unchanged", close(data.fields().getLast().remaining(), 4));
+            owner.getData(MxtAttachments.FRIEND).add(new NameAndId(visitor.getGameProfile()));
+            action.execute(visitorContext);
+            ShieldAttachment.Field repaired = data.fields().getLast();
+            c.check("friend pays three and repair caps at five", close(visitorResources.get(qi), 3)
+                    && close(repaired.remaining(), 5));
+            c.expect("repair preserves the existing instance and expiry", repaired,
+                    new ShieldAttachment.Field(damaged.id(), damaged.owner(), damaged.shield(), center, damaged.expires(), 5));
+            action.execute(visitorContext);
+            c.check("full shield costs nothing", close(visitorResources.get(qi), 3));
+        } finally {
+            owner.getData(MxtAttachments.FRIEND).remove(visitor.getUUID());
+            data.setFields(before);
+            c.level().syncData(MxtAttachments.ENERGY_SHIELDS);
         }
     }
 

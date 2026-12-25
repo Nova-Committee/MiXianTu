@@ -5,7 +5,6 @@ import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtEntityDataSerializers;
 import com.iafenvoy.mxt.registry.MxtEntityTypes;
 import com.iafenvoy.mxt.util.EntityReferences;
-import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -29,7 +28,6 @@ public final class StormCloudEntity extends Entity {
     private static final double ARRIVAL_DISTANCE = 0.01;
     private static final long TIMED = -2L, TRIBULATION_ACTIVE = -1L;
     private static final int DISSOLVE_TICKS = 23;
-    private static final Codec<EntityReference<Entity>> OWNER_CODEC = EntityReference.codec();
     private static final EntityDataAccessor<StormCloudOptions> OPTIONS = SynchedEntityData.defineId(StormCloudEntity.class, MxtEntityDataSerializers.STORM_CLOUD_OPTIONS.get());
     private static final EntityDataAccessor<Long> CREATED_AT = SynchedEntityData.defineId(StormCloudEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> DISSOLVE_AT = SynchedEntityData.defineId(StormCloudEntity.class, EntityDataSerializers.LONG);
@@ -173,7 +171,7 @@ public final class StormCloudEntity extends Entity {
     @Override
     protected void readAdditionalSaveData(@NonNull ValueInput input) {
         this.setOptions(input.read("cloud", StormCloudOptions.CODEC).orElse(StormCloudOptions.DEFAULT));
-        this.owner = input.read("owner", OWNER_CODEC).orElse(null);
+        this.owner = EntityReference.read(input, "owner");
         long now = this.level().getGameTime();
         this.entityData.set(CREATED_AT, Math.clamp(input.getLongOr("cloud_created_at", now), 0, now));
         this.entityData.set(DISSOLVE_AT, Math.clamp(input.getLongOr("cloud_dissolve_at", TIMED), TIMED, now));

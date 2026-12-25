@@ -8,24 +8,16 @@ import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.screen.AuraDisplay;
 import com.iafenvoy.mxt.screen.aui.AuiElements;
-import com.iafenvoy.mxt.screen.aui.AuiTheme;
 import com.iafenvoy.mxt.screen.aui.AuiStyles;
+import com.iafenvoy.mxt.screen.aui.AuiTheme;
 import com.iafenvoy.mxt.screen.gui.SpiritCraftingAuraRow;
-import com.iafenvoy.saturn.data.IconReference;
 import com.iafenvoy.mxt.screen.rift.RiftEditorInputs;
 import com.iafenvoy.mxt.screen.rift.RiftEditorToolbar;
 import com.iafenvoy.mxt.screen.rift.RiftEditorViewport;
+import com.iafenvoy.saturn.data.IconReference;
 import com.sighs.apricityui.dom.SlotContentRules;
 import com.sighs.apricityui.dom.expander.ContainerExpander;
-import com.sighs.apricityui.element.Canvas;
-import com.sighs.apricityui.element.Container;
-import com.sighs.apricityui.element.Input;
-import com.sighs.apricityui.element.Item;
-import com.sighs.apricityui.element.Option;
-import com.sighs.apricityui.element.Select;
-import com.sighs.apricityui.element.Slot;
-import com.sighs.apricityui.element.Translation;
-import com.sighs.apricityui.element.Texture;
+import com.sighs.apricityui.element.*;
 import com.sighs.apricityui.event.Event;
 import com.sighs.apricityui.init.Document;
 import com.sighs.apricityui.init.Element;
@@ -34,15 +26,14 @@ import com.sighs.apricityui.layout.Size;
 import com.sighs.apricityui.parser.HTML;
 import com.sighs.apricityui.render.GeometryQueryScope;
 import com.sighs.apricityui.style.Animation;
-import com.sighs.apricityui.element.Svg;
 import com.sighs.apricityui.style.Style;
 import net.minecraft.locale.Language;
-import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
 
@@ -62,7 +53,7 @@ public final class AuiGeometryVerifyProbes {
     }
 
     private static void auraIcons(ProbeContext context) {
-        Element.register("item", (document, _) -> new Item(document));
+        Element.register("item", (document, _) -> new AUIItem(document));
         Element.register("texture", (document, _) -> new Texture(document));
         String css = resource("apricityui/apricity/mxt/common/theme.css") + "\n"
                 + resource("apricityui/apricity/mxt/spirit_crafting/spirit_crafting.css");
@@ -94,7 +85,7 @@ public final class AuiGeometryVerifyProbes {
                         context.expect("name is the fallback only", root.querySelector(".name").getComputedStyle().display, hasIcon ? "none" : "flex");
                         context.expect("tooltip identifies the aura", row.tooltip().getFirst().getString(), name.getString());
                         context.check("tooltip preserves progress", row.tooltip().get(1).getString().contains("25"));
-                        Item icon = (Item) root.querySelector(".aura-item");
+                        AUIItem icon = (AUIItem) root.querySelector(".aura-item");
                         context.check("item image cannot replace aura tooltip", !icon.canShowItemTooltip());
                         context.expect("item state follows icon kind", icon.resolveDisplayStack().isEmpty(), display != item);
                         context.expect("texture state follows icon kind", root.querySelector(".aura-texture").hasAttribute("src"), display == texture);
@@ -116,7 +107,7 @@ public final class AuiGeometryVerifyProbes {
                     copied.show(136, plain, 50, 50);
                     document.flushPendingStyleUpdates();
                     context.check("cloned icon row resets to a name", !clone.getClassList().contains("has-icon"));
-                    context.expect("cloned row has no stale item", ((Item) clone.querySelector(".aura-item")).resolveDisplayStack().isEmpty(), true);
+                    context.expect("cloned row has no stale item", ((AUIItem) clone.querySelector(".aura-item")).resolveDisplayStack().isEmpty(), true);
                     row.hide();
                     context.check("hidden row leaves no tooltip", row.tooltip().isEmpty());
                     row.show(10, item, 40, 50);
@@ -133,7 +124,7 @@ public final class AuiGeometryVerifyProbes {
 
     private static void themeDetails(ProbeContext context) {
         Element.register("container", (document, _) -> new Container(document));
-        Element.register("slot", (document, _) -> new Slot(document));
+        Element.register("slot", (document, _) -> new AUISlot(document));
         Element.register(Svg.TAG_NAME, (document, _) -> new Svg(document));
         int documents = Document.getAll().size();
         try {
@@ -147,7 +138,8 @@ public final class AuiGeometryVerifyProbes {
                 for (int[] viewport : List.of(new int[]{320, 240}, new int[]{640, 360}, new int[]{960, 540})) {
                     Size.setViewportOverride(viewport[0], viewport[1]);
                     Document document = Document.create(path);
-                    if (!context.check("theme page created: " + page, document != null && document.body != null)) return;
+                    if (!context.check("theme page created: " + page, document != null && document.body != null))
+                        return;
                     assert document != null;
                     try (Document.ContextScope _ = Document.withContext(document)) {
                         document.registerUaStylesheet(resource("apricityui/apricity/global.css"), "mxt_test/actual-global.css");
@@ -236,7 +228,7 @@ public final class AuiGeometryVerifyProbes {
 
     private static void slotGeometry(ProbeContext context) {
         Element.register("container", (document, _) -> new Container(document));
-        Element.register("slot", (document, _) -> new Slot(document));
+        Element.register("slot", (document, _) -> new AUISlot(document));
         List<SlotPage> pages = List.of(
                 new SlotPage("spirit_crafting/spirit_crafting", "spirit_crafting/spirit_crafting.css", List.of(
                         new SlotGrid("crafting", 3, 3, 29, 16), new SlotGrid("result", 1, 1, 123, 34), inventory(83))),
@@ -264,7 +256,8 @@ public final class AuiGeometryVerifyProbes {
                 for (int[] viewport : List.of(new int[]{320, 240}, new int[]{640, 360}, new int[]{960, 540})) {
                     Size.setViewportOverride(viewport[0], viewport[1]);
                     Document document = Document.create(path);
-                    if (!context.check("slot page created: " + page.path(), document != null && document.body != null)) return;
+                    if (!context.check("slot page created: " + page.path(), document != null && document.body != null))
+                        return;
                     assert document != null;
                     try (Document.ContextScope _ = Document.withContext(document)) {
                         document.registerUaStylesheet(resource("apricityui/apricity/global.css"), "mxt_test/actual-global.css");
@@ -275,7 +268,7 @@ public final class AuiGeometryVerifyProbes {
                         try (GeometryQueryScope _ = GeometryQueryScope.open()) {
                             for (SlotGrid grid : page.grids()) slotGrid(context, document, page.path(), grid);
                         }
-                        Slot hovered = (Slot) document.getElementById(page.grids().getFirst().id()).getFirstElementChild();
+                        AUISlot hovered = (AUISlot) document.getElementById(page.grids().getFirst().id()).getFirstElementChild();
                         hovered.setHover(true);
                         document.flushPendingStyleUpdates();
                         document.commitRenderState();
@@ -297,12 +290,12 @@ public final class AuiGeometryVerifyProbes {
         String label = page + " #" + grid.id();
         Element container = document.getElementById(grid.id());
         if (!context.check(label + " container exists", container instanceof Container)) return;
-        List<Slot> slots = container.getChildren().stream().filter(Slot.class::isInstance).map(Slot.class::cast).toList();
+        List<AUISlot> slots = container.getChildren().stream().filter(AUISlot.class::isInstance).map(AUISlot.class::cast).toList();
         context.expect(label + " expanded slot count", slots.size(), grid.columns() * grid.rows());
-        context.expect(label + " unique indices", slots.stream().map(Slot::getSlotIndex).distinct().count(), (long) slots.size());
+        context.expect(label + " unique indices", slots.stream().map(AUISlot::getSlotIndex).distinct().count(), (long) slots.size());
         Element.DOMRect panel = document.getElementById("panel").getBoundingClientRect();
         for (int index = 0; index < slots.size(); index++) {
-            Slot slot = slots.get(index);
+            AUISlot slot = slots.get(index);
             int expectedIndex = grid.playerInventory() ? (index + 9) % 36 : index;
             context.expect(label + " menu slot order " + index, slot.getSlotIndex(), expectedIndex);
             int y = grid.playerInventory() && index >= 27 ? 58 : index / grid.columns() * 18;
@@ -318,7 +311,7 @@ public final class AuiGeometryVerifyProbes {
         }
     }
 
-    private static void slotItem(ProbeContext context, Slot slot, String label) {
+    private static void slotItem(ProbeContext context, AUISlot slot, String label) {
         Element item = SlotContentRules.getDisplayItem(slot);
         if (!context.check(label + " exists", item != null)) return;
         assert item != null;
@@ -398,7 +391,8 @@ public final class AuiGeometryVerifyProbes {
                             Element.DOMRect active = document.getElementById("shape_" + shape).getBoundingClientRect();
                             context.check("active shape tool group has content", active.width > 0 && active.height > 0);
                             for (String other : List.of("generate", "vertices", "transform", "curves"))
-                                if (!other.equals(shape)) close(context, "inactive shape group " + other, document.getElementById("shape_" + other).getBoundingClientRect().height, 0);
+                                if (!other.equals(shape))
+                                    close(context, "inactive shape group " + other, document.getElementById("shape_" + other).getBoundingClientRect().height, 0);
                         }
                         for (String section : List.of("placement", "target", "appearance")) {
                             tab(document, section, "generate");
@@ -411,7 +405,8 @@ public final class AuiGeometryVerifyProbes {
                             }
                         }
                         for (String menu : List.of("blueprint", "edit", "properties")) {
-                            if (menu.equals("properties") && document.getElementById("menu_properties").getChildren().isEmpty()) continue;
+                            if (menu.equals("properties") && document.getElementById("menu_properties").getChildren().isEmpty())
+                                continue;
                             Element.DOMRect before = canvas.getBoundingClientRect();
                             display(document, "menu_" + menu, true);
                             document.commitRenderState();
@@ -422,7 +417,8 @@ public final class AuiGeometryVerifyProbes {
                                 Element file = document.getElementById("file_scroll");
                                 try (GeometryQueryScope _ = GeometryQueryScope.open()) {
                                     boolean scrollable = file.hasVerticalScrollRange();
-                                    if (size[1] <= 360) context.check("short file menu can scroll to export and save", scrollable);
+                                    if (size[1] <= 360)
+                                        context.check("short file menu can scroll to export and save", scrollable);
                                     if (scrollable) {
                                         file.setScrollTop(10000);
                                         document.stepScrollRender();
@@ -440,7 +436,8 @@ public final class AuiGeometryVerifyProbes {
                         Element.DOMRect header = document.getElementById("header").getBoundingClientRect();
                         try (GeometryQueryScope _ = GeometryQueryScope.open()) {
                             boolean scrollable = scroll.hasVerticalScrollRange();
-                            if (size[1] <= 454) context.check("long properties in short windows have a scroll range", scrollable);
+                            if (size[1] <= 454)
+                                context.check("long properties in short windows have a scroll range", scrollable);
                             if (scrollable) {
                                 scroll.setScrollTop(10000);
                                 document.stepScrollRender();
@@ -559,7 +556,8 @@ public final class AuiGeometryVerifyProbes {
                 if (action.parentElement == shortcuts) {
                     inside(context, document, ids.get(i), "header");
                     close(context, "compact button height", action.getBoundingClientRect().height, 16);
-                    if (previous != null) context.check("inline actions never overlap", previous.getBoundingClientRect().right <= action.getBoundingClientRect().left);
+                    if (previous != null)
+                        context.check("inline actions never overlap", previous.getBoundingClientRect().right <= action.getBoundingClientRect().left);
                     previous = action;
                 }
             }
@@ -591,7 +589,8 @@ public final class AuiGeometryVerifyProbes {
         inside(context, document, "canvas", "canvas_stage");
         inside(context, document, "canvas_stage", "workspace");
         inside(context, document, "scroll", "properties");
-        for (String tool : List.of("select", "draw", "edge", "move")) inside(context, document, "tool_" + tool, "tools");
+        for (String tool : List.of("select", "draw", "edge", "move"))
+            inside(context, document, "tool_" + tool, "tools");
         context.check("workspace and properties do not overlap", document.getElementById("properties").getBoundingClientRect().right <= document.getElementById("workspace").getBoundingClientRect().left);
         List<String> rows = List.of("header", "toolbar", "body", "feedback");
         for (int i = 1; i < rows.size(); i++)

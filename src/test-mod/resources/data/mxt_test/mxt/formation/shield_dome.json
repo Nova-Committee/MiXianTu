@@ -1,0 +1,7 @@
+{
+  "structure": [{ "offset": [0, 0, 0], "state": "mxt:spirit_stone_ore" }],
+  "radius": 10,
+  "actions": [
+    { "type": "mxt:shield", "shield": "mxt_test:formation_dome", "aura": "mxt_test:spirit_power", "repair": "absorbed_aura * 0.2" }
+  ]
+}

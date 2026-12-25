@@ -448,8 +448,6 @@
   "config.mxt.server.commands.quality.tooltip": "Top-level alias; /mxt quality keeps working when it is off.",
   "config.mxt.server.commands.realm": "/realm",
   "config.mxt.server.commands.realm.tooltip": "Top-level alias; /mxt realm keeps working when it is off.",
-  "config.mxt.server.commands.resource": "/resource",
-  "config.mxt.server.commands.resource.tooltip": "Top-level alias; /mxt resource keeps working when it is off.",
   "config.mxt.server.commands.rift": "/rift",
   "config.mxt.server.commands.rift.tooltip": "Top-level alias; /mxt rift keeps working when it is off.",
   "config.mxt.server.commands.secret_realm": "/secret_realm",

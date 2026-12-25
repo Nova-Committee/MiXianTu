@@ -255,9 +255,16 @@ public final class ServerProfilingVerifyProbes {
     }
 
     private static ProfilerWindowSnapshot window(long droppedBatches, List<LongList> samples, BooleanList complete, long discardedSpans) {
-        List<ProfilerSource> sources = List.of(SaturnProfilerSources.COST);
+        List<ProfilerSource> sources = ProfilerSource.all();
+        int costColumn = SaturnProfilerSources.COST.index() * 2;
+        List<LongList> rows = samples.stream().map(sample -> {
+            long[] row = new long[sources.size() * 2];
+            row[costColumn] = sample.getLong(0);
+            row[costColumn + 1] = sample.getLong(1);
+            return (LongList) LongArrayList.wrap(row);
+        }).toList();
         return new ProfilerWindowSnapshot(1L, 1L, sources,
-                List.of(new ProfilerWindowSnapshot.Producer(1L, "Server thread", 0L, sources, samples, complete, discardedSpans)),
+                List.of(new ProfilerWindowSnapshot.Producer(1L, "Server thread", 0L, sources, rows, complete, discardedSpans)),
                 droppedBatches);
     }
 

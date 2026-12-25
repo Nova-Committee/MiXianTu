@@ -9,6 +9,9 @@ import com.iafenvoy.saturn.data.resource.ResourceBar.ValueDisplay;
 import com.iafenvoy.saturn.data.resourcebar.builtin.context.SelfHudContext;
 import com.iafenvoy.saturn.data.resourcebar.builtin.renderdata.OriginsRenderData;
 import com.iafenvoy.saturn.screen.resourcebar.ResourceBarRenderState;
+import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.RootCommandNode;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
 
 import java.util.List;
@@ -24,7 +27,18 @@ public final class ResourceBarVerifyProbes {
     }
 
     public static List<Probe> probes() {
-        return List.of(Probe.of("verify/resource_bar_fill", ResourceBarVerifyProbes::fill));
+        return List.of(Probe.of("verify/resource_bar_fill", ResourceBarVerifyProbes::fill),
+                Probe.of("verify/resource_command_registration", ResourceBarVerifyProbes::commands));
+    }
+
+    private static void commands(ProbeContext context) {
+        RootCommandNode<CommandSourceStack> root = context.server().getCommands().getDispatcher().getRoot();
+        CommandNode<CommandSourceStack> saturn = root.getChild("resource");
+        context.check("Saturn owns the root resource command", saturn != null && saturn.getChild("get") != null
+                && saturn.getChild("id") == null);
+        CommandNode<CommandSourceStack> mxt = root.getChild("mxt").getChild("resource");
+        context.check("MXT resource diagnostics keep their namespaced entry", mxt != null && mxt.getChild("id") != null
+                && mxt.getChild("id").getChild("bar") != null);
     }
 
     private static void fill(ProbeContext context) {

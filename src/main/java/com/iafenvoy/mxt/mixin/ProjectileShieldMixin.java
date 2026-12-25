@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(Projectile.class)
-public abstract class ProjectileShieldInvoker implements ShieldProjectile {
+public abstract class ProjectileShieldMixin implements ShieldProjectile {
     @Shadow
     protected abstract ProjectileDeflection hitTargetOrDeflectSelf(HitResult hitResult);
 

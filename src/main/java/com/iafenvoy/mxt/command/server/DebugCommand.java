@@ -83,7 +83,9 @@ public final class DebugCommand {
             source.sendSuccess(() -> Component.translatable("command.mxt.debug.producer", producer.name(), number(producer.sampleCount()),
                     discarded(producer.discardedSpans())), false);
             for (ProfilerSource selectedSource : selected) {
-                ProfilerSource registered = snapshot.sources().stream().filter(value -> value.id().equals(selectedSource.id())).findFirst().orElseThrow();
+                ProfilerSource registered = producer.sources().stream()
+                        .filter(value -> value.id().equals(selectedSource.id())).findFirst().orElse(null);
+                if (registered == null) continue;
                 ProfilerWindowSnapshot.Statistics stats = producer.statistics(registered);
                 source.sendSuccess(() -> Component.translatable("command.mxt.debug.source", selectedSource.id(),
                         millis(stats.minNanos()), millis(stats.averageNanos()), millis(stats.maxNanos()),

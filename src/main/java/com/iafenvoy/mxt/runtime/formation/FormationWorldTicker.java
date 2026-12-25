@@ -1,6 +1,8 @@
 package com.iafenvoy.mxt.runtime.formation;
 
+import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.formation.Formation;
+import com.iafenvoy.mxt.data.formation.FormationActionType;
 import com.iafenvoy.mxt.data.formation.FormationIntervals;
 import com.iafenvoy.mxt.event.FormationEvent.Tick;
 import com.iafenvoy.mxt.event.FormationEvent.TickEffects;
@@ -19,6 +21,7 @@ import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -71,9 +74,13 @@ public final class FormationWorldTicker {
                 // The attachment holds the instance itself, so upkeep and its counter are updated in place:
                 // there is no write-back that a later branch could skip and silently drop the payment.
                 FormationInstance instance = entry.getValue();
+                Map<Holder<Aura>, Double> supply = Map.of();
                 if (period) {
-                    if (!definition.get().maintenanceCosts().isEmpty() && !chargeUpkeep(level, entry.getKey(), instance, definition.get()))
-                        continue;
+                    if (!definition.get().maintenanceCosts().isEmpty()
+                            || definition.get().actions().stream().anyMatch(FormationActionType::drawsUpkeepAura)) {
+                        supply = AuraDistributionService.takeUpkeep(level, entry.getKey());
+                        if (!chargeUpkeep(level, entry.getKey(), instance, definition.get(), supply)) continue;
+                    }
                     NeoForge.EVENT_BUS.post(new Tick(level, entry.getKey(), instance));
                 }
                 // Settled and paid for, so observers see it. Cancelling TickEffects skips the work of this one beat.
@@ -81,7 +88,8 @@ public final class FormationWorldTicker {
                 // The array's own beat first, then the entities it covers: a per-entity module reads the state the
                 // array's own modules left behind.
                 FormationActionRunner.periodic(definition.get(),
-                        FormationActionContext.array(level, entry.getKey(), instance), gameTime);
+                        new FormationActionContext(level, entry.getKey(), FormationActionContext.carrier(instance, entry.getKey()),
+                                null, 0.0D, supply), gameTime);
                 executeEntityActions(level, entry.getKey(), instance, definition.get());
             }
             if (period) for (ServerPlayer player : level.players()) releaseOutside(level, player);
@@ -91,7 +99,8 @@ public final class FormationWorldTicker {
     // Returns whether the beat may continue; false means the formation was taken down, or a listener cancelled
     // UpkeepFailed to let it stand through a period it could not pay for. A forgiven period is not a frozen one: it
     // pays nothing, and its remaining beats still run.
-    private static boolean chargeUpkeep(ServerLevel level, BlockPos controller, FormationInstance instance, Formation definition) {
+    private static boolean chargeUpkeep(ServerLevel level, BlockPos controller, FormationInstance instance, Formation definition,
+                                        Map<Holder<Aura>, Double> supply) {
         Entity payer = instance.owners().primaryEntity(level);
         // A formation with a store can pay while its owner is absent, which is most of what storing aura is
         // for; whatever the store cannot cover still fails the period.
@@ -101,8 +110,7 @@ public final class FormationWorldTicker {
                 : payer.getData(SaturnAttachments.RESOURCE_HOLDER);
         // The formation draws its share of the chunk stock through the same prepass cultivators use, so what it
         // was granted over this period pays the upkeep before the store and then the owner are asked for the rest.
-        Result<Void> result = FormationService.maintain(instance, definition, resources, context,
-                AuraDistributionService.takeUpkeep(level, controller));
+        Result<Void> result = FormationService.maintain(instance, definition, resources, context, supply);
         if (result instanceof Result.SuccessResult<Void>) return true;
         // Cancelling keeps the formation registered: it pays nothing and does nothing this period, which is
         // the hook for content that wants a formation to survive a lean stretch.

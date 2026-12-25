@@ -41,7 +41,6 @@ public final class ServerCommandManager {
         builder.put(PhysiqueCommand::build, config.physique);
         builder.put(QualityCommand::build, config.quality);
         builder.put(RealmCommand::build, config.realm);
-        builder.put(ResourceCommand::build, config.resource);
         builder.put(RiftCommand::build, config.rift);
         builder.put(SecretRealmCommand::build, config.secretRealm);
         builder.put(SpiritRootCommand::build, config.spiritRoot);
@@ -65,6 +64,7 @@ public final class ServerCommandManager {
 
         LiteralArgumentBuilder<CommandSourceStack> root = literal(MiXianTu.MOD_ID);
         root.then(DebugCommand.build());
+        root.then(ResourceCommand.build(context));
         for (Entry<Function<CommandBuildContext, LiteralArgumentBuilder<CommandSourceStack>>, BooleanEntry> entry : NODES.entrySet()) {
             LiteralArgumentBuilder<CommandSourceStack> node = entry.getKey().apply(context);
             root.then(node);

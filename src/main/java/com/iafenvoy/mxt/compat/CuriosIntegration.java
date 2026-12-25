@@ -21,7 +21,7 @@ import top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler;
 import java.util.*;
 
 public final class CuriosIntegration {
-    public static void registerPredicates() {
+    public static void register() {
         CuriosSlotTypes.registerPredicate(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "back_weapon_auto"), (context, stack) -> acceptsBack(MxtServerConfig.INSTANCE.curios.backMode.getValue(), context, stack));
         CuriosSlotTypes.registerPredicate(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "belt_item_auto"), (context, stack) -> acceptsBelt(MxtServerConfig.INSTANCE.curios.beltMode.getValue(), context, stack));
         CuriosSlotTypes.registerPredicate(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "charm_artifact_auto"), CuriosIntegration::acceptsCharm);

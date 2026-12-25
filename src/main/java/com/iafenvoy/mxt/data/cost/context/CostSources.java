@@ -13,6 +13,8 @@ public final class CostSources {
     public static final String QUALITY_UPGRADE = "QUALITY_UPGRADE";
     public static final String TALISMAN = "TALISMAN";
 
+    public static final String SHIELD_REPAIR = "SHIELD_REPAIR";
+
     private CostSources() {
     }
 }

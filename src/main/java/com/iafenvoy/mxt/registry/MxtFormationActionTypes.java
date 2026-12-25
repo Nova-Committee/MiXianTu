@@ -16,6 +16,7 @@ public final class MxtFormationActionTypes {
     public static final DeferredRegister<MapCodec<? extends FormationActionType>> REGISTRY = DeferredRegister.create(MxtRegistries.FORMATION_ACTION_TYPE, MiXianTu.MOD_ID);
 
     public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<EmptyFormationAction>> EMPTY = REGISTRY.register("empty", () -> EmptyFormationAction.CODEC);
+    public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<ShieldFormationAction>> SHIELD = REGISTRY.register("shield", () -> ShieldFormationAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<AttackFormationAction>> ATTACK = REGISTRY.register("attack", () -> AttackFormationAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<BuffFormationAction>> BUFF = REGISTRY.register("buff", () -> BuffFormationAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<AuraFormationAction>> AURA = REGISTRY.register("aura", () -> AuraFormationAction.CODEC);

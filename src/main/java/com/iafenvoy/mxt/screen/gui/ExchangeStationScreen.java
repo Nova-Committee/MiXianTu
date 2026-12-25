@@ -4,7 +4,7 @@ import com.iafenvoy.mxt.data.economy.CurrencyValue;
 import com.iafenvoy.mxt.screen.aui.AuiContainerScreen;
 import com.iafenvoy.mxt.screen.aui.AuiElements;
 import com.iafenvoy.mxt.screen.menu.ExchangeStationMenu;
-import com.sighs.apricityui.element.Item;
+import com.sighs.apricityui.element.AUIItem;
 import com.sighs.apricityui.init.Element;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -55,7 +55,7 @@ public final class ExchangeStationScreen extends AuiContainerScreen<ExchangeStat
         this.offerCells.clear();
         List<Element> roots = this.byIdPrefix("offer-", OFFER_CELLS);
         for (int cell = 0; cell < OFFER_CELLS; cell++) {
-            Item icon = this.getOrThrow("offer_item-" + cell, Item.class);
+            AUIItem icon = this.getOrThrow("offer_item-" + cell, AUIItem.class);
             this.offerCells.add(new OfferCell(roots.get(cell), icon));
             int offset = cell;
             // The window start is read when the click happens, not when the cell was bound.
@@ -160,19 +160,19 @@ public final class ExchangeStationScreen extends AuiContainerScreen<ExchangeStat
      */
     private static final class OfferCell {
         private final Element root;
-        private final Item icon;
+        private final AUIItem icon;
         private ItemStack shownStack = ItemStack.EMPTY;
         private boolean shownFilled;
         private boolean shownSelected;
 
-        private OfferCell(Element root, Item icon) {
+        private OfferCell(Element root, AUIItem icon) {
             this.root = root;
             this.icon = icon;
         }
 
         private void show(ItemStack stack, boolean selected, boolean filled) {
             if (!ItemStack.matches(stack, this.shownStack)) {
-                if (stack.isEmpty()) this.icon.clearDrivenState(Item.Source.INGREDIENT);
+                if (stack.isEmpty()) this.icon.clearDrivenState(AUIItem.Source.INGREDIENT);
                 else this.icon.setIngredientStack(stack);
                 this.shownStack = stack;
             }

@@ -448,8 +448,6 @@
   "config.mxt.server.commands.quality.tooltip": "命令顶层别名；关闭后仍可用 /mxt quality。",
   "config.mxt.server.commands.realm": "/realm",
   "config.mxt.server.commands.realm.tooltip": "命令顶层别名；关闭后仍可用 /mxt realm。",
-  "config.mxt.server.commands.resource": "/resource",
-  "config.mxt.server.commands.resource.tooltip": "命令顶层别名；关闭后仍可用 /mxt resource。",
   "config.mxt.server.commands.rift": "/rift",
   "config.mxt.server.commands.rift.tooltip": "命令顶层别名；关闭后仍可用 /mxt rift。",
   "config.mxt.server.commands.secret_realm": "/secret_realm",

@@ -99,7 +99,8 @@ public final class AuraDoubleVerifyProbes {
         for (ItemStack stack : List.of(stone, talisman)) {
             Holder<Aura> aura = stack == stone ? qi : spirit;
             ItemAuraAccess access = (ItemAuraAccess) stack.getItem();
-            SpiritStorageComponent original = SpiritStorageComponent.EMPTY.with(aura, 1.75D);
+            SpiritStorageComponent empty = stack == stone ? SpiritStorageComponent.EMPTY_PER_ITEM : SpiritStorageComponent.EMPTY;
+            SpiritStorageComponent original = empty.with(aura, 1.75D);
             stack.set(MxtDataComponents.SPIRIT_STORAGE, original);
             close(context, "exact shortage returns the entire request", access.extract(context.player(), context.registries(), stack, aura, 2.0D, true, false), 2.0D);
             context.check("exact shortage does not rewrite the component", stack.get(MxtDataComponents.SPIRIT_STORAGE) == original);

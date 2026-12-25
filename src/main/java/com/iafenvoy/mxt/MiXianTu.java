@@ -75,7 +75,7 @@ public final class MiXianTu {
 
         // Old packs and scripts name the built-ins as mxt:<path>; Saturn answers to saturn:<path> and keeps the alias.
         SaturnAliases.add(MOD_ID);
-        MxtAbilityHooks.install();
+        MxtAbilityHooks.register();
         MxtWheelSources.register();
         MxtServerKeys.register();
         MxtProfilerSources.init();
@@ -84,7 +84,7 @@ public final class MiXianTu {
     @SubscribeEvent
     public static void onInit(FMLCommonSetupEvent event) {
         MxtRegistryCaches.init();
-        CuriosIntegration.registerPredicates();
+        CuriosIntegration.register();
         PickerCategories.register();
     }
 
