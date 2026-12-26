@@ -21,13 +21,9 @@ import com.iafenvoy.saturn.util.chain.Chain;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.Identifier;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 import java.util.*;
 
-@EventBusSubscriber
 public final class MxtRegistryCaches {
     public static final RealmChainCache REALM_CHAIN = new RealmChainCache().validateOrder(RealmStage::aura, Objects::equals).validateChain(ladder -> ladder.nodes().stream().map(node -> node.value().aura()).distinct().count() == 1);
     public static final ChainCache<Progression> PROGRESSION_CHAIN = new ChainCache<>(MxtResourceKeys.PROGRESSION).callback(MxtRegistryCaches::validateTechniqueLevels);
@@ -52,12 +48,6 @@ public final class MxtRegistryCaches {
     public static void init() {
         // Change is made greedily, so the set it is made from is checked when the pack loads.
         CurrencyChangeCache.of();
-    }
-
-    @SubscribeEvent
-    public static void onIntegratedServerAboutToStart(ServerAboutToStartEvent event) {
-        // Opening a singleplayer world fires a client logout after the initial tag load.
-        if (!event.getServer().isDedicatedServer()) BLOCK_AURA.restore(event.getServer().registryAccess());
     }
 
     // One link of a ladder may leave the name out and inherit it from the tier below, so the rule only refuses a

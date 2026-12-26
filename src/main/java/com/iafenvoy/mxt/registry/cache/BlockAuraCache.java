@@ -10,14 +10,16 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 
 public final class BlockAuraCache extends ReverseMappingListCache<Block, BlockAura> {
-    private long version;
+    private volatile long version;
 
     public BlockAuraCache() {
         super(MxtResourceKeys.BLOCK_AURA, aura -> RegistryCodecs.resolve(aura.value().blocks(), BuiltInRegistries.BLOCK).map(Holder::value).toList());
     }
 
-    public void restore(RegistryAccess access) {
-        this.rebuild(access);
+    @Override
+    protected void build(RegistryAccess access) {
+        super.build(access);
+        this.version++;
     }
 
     @Override
