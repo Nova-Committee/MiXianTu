@@ -1,0 +1,40 @@
+{
+  "structure_check": "always",
+  "radius": 4,
+  "lifetime_ticks": 30,
+  "actions": [
+    {
+      "type": "mxt:entity_trigger",
+      "phase": "interval",
+      "min_age": 10,
+      "first_target": true,
+      "max_triggers": 2,
+      "target_cooldown": 20,
+      "action": {
+        "type": "mxt:apply_effect",
+        "effect": "minecraft:glowing",
+        "duration_ticks": 30
+      }
+    },
+    {
+      "type": "mxt:entity_trigger",
+      "phase": "enter",
+      "target_cooldown": 1,
+      "action": {
+        "type": "mxt:apply_effect",
+        "effect": "minecraft:speed",
+        "duration_ticks": 60
+      }
+    },
+    {
+      "type": "mxt:entity_trigger",
+      "phase": "leave",
+      "target_cooldown": 1,
+      "action": {
+        "type": "mxt:apply_effect",
+        "effect": "minecraft:slowness",
+        "duration_ticks": 60
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package com.iafenvoy.mxt.data.cost.context;
 
 public final class CostSources {
+    public static final String TECHNIQUE_FOCUS = "TECHNIQUE_FOCUS";
     public static final String BREAKTHROUGH = "BREAKTHROUGH";
     public static final String CONTRACT = "CONTRACT";
     public static final String CULTIVATION = "CULTIVATION";

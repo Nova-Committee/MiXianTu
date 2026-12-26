@@ -46,9 +46,24 @@ public abstract class FormationEvent extends Event {
         }
     }
 
+    public enum EndReason {
+        STOPPED, EXPIRED, STRUCTURE_CHANGED, UPKEEP_FAILED, MISSING_DEFINITION
+    }
+
     public static final class Deactivate extends FormationEvent {
+        private final EndReason reason;
+
         public Deactivate(ServerLevel level, BlockPos pos, FormationInstance instance) {
+            this(level, pos, instance, EndReason.STOPPED);
+        }
+
+        public Deactivate(ServerLevel level, BlockPos pos, FormationInstance instance, EndReason reason) {
             super(level, pos, instance);
+            this.reason = reason;
+        }
+
+        public EndReason getReason() {
+            return this.reason;
         }
     }
 

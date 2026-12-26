@@ -41,8 +41,7 @@ final class FormationEntityActions {
             if (entity.distanceToSqr(entry.getKey().getCenter()) > instance.radius() * instance.radius()) continue;
             // A sibling in range still covers the spot, but it only covers this entity if it would affect it at all: a
             // spared entity must not keep a grant on the strength of a formation that lets it through.
-            Optional<Formation> sibling = MxtDatapackRegistries.get(level.registryAccess(), MxtResourceKeys.FORMATION,
-                    instance.formation());
+            Optional<Formation> sibling = MxtDatapackRegistries.get(level.registryAccess(), MxtResourceKeys.FORMATION, instance.formation());
             if (sibling.isPresent() && FormationRelations.affects(sibling.get(), instance.owners(), level, entity))
                 return true;
         }
@@ -70,18 +69,18 @@ final class FormationEntityActions {
             if (entity == null) continue;
             releaseIfUncovered(level, entity, instance.formation(), null);
             if (definition != null)
-                FormationActionRunner.inactivate(definition, new FormationActionContext(level, carrier, entity));
+                FormationActionRunner.inactivate(definition, new FormationActionContext(level, controller, carrier, entity, entity.distanceToSqr(carrier.center()), Map.of(), instance));
         }
     }
 
     static Set<UUID> tracked(ServerLevel level, BlockPos controller) {
         SetMultimap<BlockPos, UUID> tracked = PRESENCE.get(level.dimension());
-        Set<UUID> previous = tracked == null ? null : tracked.get(controller);
-        return previous == null ? Set.of() : previous;
+        return tracked == null ? Set.of() : Set.copyOf(tracked.get(controller));
     }
 
     static void remember(ServerLevel level, BlockPos controller, Set<UUID> present) {
-        PRESENCE.computeIfAbsent(level.dimension(), _ -> HashMultimap.create()).putAll(controller, present);
+        if (present.isEmpty()) forget(level, controller);
+        else PRESENCE.computeIfAbsent(level.dimension(), _ -> HashMultimap.create()).replaceValues(controller, present);
     }
 
     static Set<UUID> forget(ServerLevel level, BlockPos controller) {

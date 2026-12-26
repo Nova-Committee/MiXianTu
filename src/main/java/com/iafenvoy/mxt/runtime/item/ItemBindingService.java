@@ -10,8 +10,11 @@ import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.saturn.data.AttributeEntry;
+import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.runtime.ability.AbilityService;
 import com.iafenvoy.saturn.runtime.hold.ItemUseCycles;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.matcher.ItemMatcher;
@@ -24,8 +27,10 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -39,6 +44,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemAttributeModifiers.Builder;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone;
@@ -48,6 +54,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClick
 import net.neoforged.neoforge.event.tick.EntityTickEvent.Post;
 
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 /**
@@ -58,6 +65,7 @@ import java.util.stream.Stream;
 @EventBusSubscriber
 public final class ItemBindingService {
     // One consume must not settle again when its own action finishes another use on the same body.
+    private static final ThreadLocal<WeaponHit> WEAPON_HIT = new ThreadLocal<>();
     private static final ThreadLocal<Set<UUID>> SETTLING = ThreadLocal.withInitial(HashSet::new);
 
     private ItemBindingService() {
@@ -222,6 +230,45 @@ public final class ItemBindingService {
         }
     }
 
+    public static boolean trackWeaponHit(ServerPlayer player, Entity target, DamageSource source, BooleanSupplier attack) {
+        ItemStack stack = player.getWeaponItem();
+        if (!(target instanceof LivingEntity) || WEAPON_HIT.get() != null || !MxtRegistryCaches.WEAPON_BINDINGS.mayMatch(stack))
+            return attack.getAsBoolean();
+        ResolvedBindings bindings = resolve(player.level().registryAccess(), stack);
+        Holder<Ability> ability = bindings.weapon().flatMap(WeaponBinding::hitAbility).orElse(null);
+        if (ability == null || !QualityService.canUse(player, stack, bindings)) return attack.getAsBoolean();
+        WeaponHit hit = new WeaponHit(target, source);
+        WEAPON_HIT.set(hit);
+        try {
+            boolean landed = attack.getAsBoolean();
+            if (landed && hit.damage > 0.0F) {
+                FormulaContext context = FormulaContext.of(player).withTarget(target).with("hit_damage", hit.damage);
+                AbilityService.useCarried(ability, player, player.getData(SaturnAttachments.ABILITY_HOLDER), player.getData(SaturnAttachments.RESOURCE_HOLDER), player.level().getGameTime(), context, target.position());
+            }
+            return landed;
+        } finally {
+            WEAPON_HIT.remove();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onWeaponDamage(LivingDamageEvent.Post event) {
+        WeaponHit hit = WEAPON_HIT.get();
+        if (hit != null && hit.target == event.getEntity() && hit.source == event.getSource())
+            hit.damage = event.getInflictedDamage();
+    }
+
+    private static final class WeaponHit {
+        private final Entity target;
+        private final DamageSource source;
+        private float damage;
+
+        private WeaponHit(Entity target, DamageSource source) {
+            this.target = target;
+            this.source = source;
+        }
+    }
+
     public static void onMainHandWeaponAttack(LivingEntity holder, Entity target) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.ITEM)) {
             if (holder.level().isClientSide()) return;
@@ -260,10 +307,11 @@ public final class ItemBindingService {
                 ResolvedBindings bindings = resolve(entity.level().registryAccess(), stack);
                 PillResolution pill = bindings.pill();
                 boolean consumed = ItemUseCycles.isConsumption(entity, stack);
-                if (consumed) pill.identity().ifPresent(identity -> PillService.registerUse(entity, identity));
                 FormulaContext context = FormulaContext.of(entity);
-                bindings.item().map(ItemBinding::actions).orElse(List.of()).forEach(action -> action.execute(entity, context));
-                if (consumed) pill.effects().ifPresent(effects -> PillService.apply(entity, effects));
+                Runnable itemActions = () -> bindings.item().map(ItemBinding::actions).orElse(List.of())
+                        .forEach(action -> action.execute(entity, context));
+                if (consumed) PillService.settleDose(entity, pill, itemActions);
+                else itemActions.run();
             } finally {
                 settling.remove(entity.getUUID());
                 if (settling.isEmpty()) SETTLING.remove();

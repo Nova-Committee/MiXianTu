@@ -1,6 +1,7 @@
 package com.iafenvoy.mxt.runtime.formation;
 
 import com.iafenvoy.mxt.data.formation.Formation;
+import com.iafenvoy.mxt.event.FormationEvent;
 import com.iafenvoy.mxt.event.FormationEvent.Activate;
 import com.iafenvoy.mxt.event.FormationEvent.Deactivate;
 import com.iafenvoy.mxt.registry.MxtAttachments;
@@ -33,15 +34,13 @@ public final class FormationWorldService {
     private FormationWorldService() {
     }
 
-    public static Result<FormationInstance> activate(ServerLevel level, BlockPos controller, Identifier id, Formation definition,
-                                                     ResourceHolderAttachment resources, FormulaContext context) {
+    public static Result<FormationInstance> activate(ServerLevel level, BlockPos controller, Identifier id, Formation definition, ResourceHolderAttachment resources, FormulaContext context) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.FORMATION)) {
             return activate(level, controller, id, definition, resources, context, null);
         }
     }
 
-    public static Result<FormationInstance> activate(ServerLevel level, BlockPos controller, Identifier id, Formation definition,
-                                                     ResourceHolderAttachment resources, FormulaContext context, UUID owner) {
+    public static Result<FormationInstance> activate(ServerLevel level, BlockPos controller, Identifier id, Formation definition, ResourceHolderAttachment resources, FormulaContext context, UUID owner) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.FORMATION)) {
             FormationWorldAttachment world = level.getData(MxtAttachments.FORMATION_WORLD);
             if (world.get(controller).isPresent()) return Result.failure(FormationWorldFailure.OCCUPIED);
@@ -61,9 +60,7 @@ public final class FormationWorldService {
             if (NeoForge.EVENT_BUS.post(new Activate(level, controller, preview)).isCanceled())
                 return Result.failure(Failures.CANCELLED);
             Result<FormationInstance> activated = FormationService.activate(id, definition, resources, context, owner);
-            if (activated instanceof Result.FailureResult<FormationInstance>(
-                    Failure failure
-            ))
+            if (activated instanceof Result.FailureResult<FormationInstance>(Failure failure))
                 return Result.failure(FormationWorldFailure.ACTIVATION_FAILED, failure.resource().orElse(null));
             FormationInstance instance = activated.getData().orElseThrow();
             if (!world.put(controller, instance))
@@ -84,16 +81,19 @@ public final class FormationWorldService {
     // The entities the formation was tracking are released first, because its own closing beat is a block action and
     // cannot see them.
     public static boolean deactivate(ServerLevel level, BlockPos controller) {
+        return deactivate(level, controller, FormationEvent.EndReason.STOPPED);
+    }
+
+    static boolean deactivate(ServerLevel level, BlockPos controller, FormationEvent.EndReason reason) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.FORMATION)) {
             FormationInstance instance = level.getData(MxtAttachments.FORMATION_WORLD).remove(controller).orElse(null);
             if (instance == null) return false;
             AuraQueryCache.invalidateFormationZones(level);
-            Formation definition = MxtDatapackRegistries.get(level.registryAccess(), MxtResourceKeys.FORMATION, instance.formation())
-                    .orElse(null);
+            Formation definition = MxtDatapackRegistries.get(level.registryAccess(), MxtResourceKeys.FORMATION, instance.formation()).orElse(null);
             FormationEntityActions.releaseTracked(level, controller, instance, definition);
             if (definition != null)
                 FormationActionRunner.inactivate(definition, FormationActionContext.array(level, controller, instance));
-            NeoForge.EVENT_BUS.post(new Deactivate(level, controller, instance));
+            NeoForge.EVENT_BUS.post(new Deactivate(level, controller, instance, reason));
             return true;
         }
     }

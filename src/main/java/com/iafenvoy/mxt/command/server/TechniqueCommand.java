@@ -9,6 +9,7 @@ import com.iafenvoy.mxt.data.progression.Progression;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
+import com.iafenvoy.mxt.runtime.cultivation.TechniqueFocus;
 import com.iafenvoy.mxt.runtime.cultivation.TechniqueHold;
 import com.iafenvoy.mxt.runtime.cultivation.TechniqueItemService;
 import com.iafenvoy.mxt.runtime.cultivation.TechniqueService;
@@ -18,12 +19,14 @@ import com.iafenvoy.mxt.runtime.item.QualityService;
 import com.iafenvoy.saturn.runtime.ability.AbilityGrantService;
 import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Result;
+import com.iafenvoy.saturn.util.DefinitionText;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
@@ -47,6 +50,10 @@ import static net.minecraft.commands.Commands.literal;
 public final class TechniqueCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> build(CommandBuildContext context) {
         return literal("technique")
+                .then(literal("focus").then(argument("id", ResourceArgument.resource(context, MxtResourceKeys.TECHNIQUE))
+                        .executes(ctx -> focus(ctx.getSource(), ResourceArgument.getResource(ctx, "id", MxtResourceKeys.TECHNIQUE)))))
+                .then(literal("unfocus").then(argument("group", IdentifierArgument.id())
+                        .executes(ctx -> TechniqueFocus.clear(ctx.getSource().getPlayerOrException(), IdentifierArgument.getId(ctx, "group")).getFailure().isEmpty() ? 1 : 0)))
                 .then(literal("repair")
                         .requires(ServerCommandManager::mayChange)
                         .executes(ctx -> repair(ctx.getSource(), false))
@@ -63,6 +70,16 @@ public final class TechniqueCommand {
                         .then(argument("id", ResourceArgument.resource(context, MxtResourceKeys.TECHNIQUE))
                                 .executes(ctx -> forget(ctx.getSource(), ResourceArgument.getResource(ctx, "id", MxtResourceKeys.TECHNIQUE)))))
                 .then(literal("diagnose").executes(ctx -> diagnose(ctx.getSource())));
+    }
+
+    private static int focus(CommandSourceStack source, Holder<Technique> technique) throws CommandSyntaxException {
+        Result<Void> result = TechniqueFocus.select(source.getPlayerOrException(), technique);
+        if (result.getFailure().isPresent()) {
+            source.sendFailure(result.getFailure().orElseThrow().message());
+            return 0;
+        }
+        source.sendSuccess(() -> DefinitionText.nameOrId(technique), false);
+        return 1;
     }
 
     private static int diagnose(CommandSourceStack source) throws CommandSyntaxException {

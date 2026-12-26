@@ -11,6 +11,7 @@ import com.iafenvoy.saturn.data.AttributeEntry;
 import com.iafenvoy.saturn.data.IconReference;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.condition.EntityCondition;
+import com.iafenvoy.saturn.data.cost.Cost;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.util.codec.RegistryCodecs;
@@ -49,7 +50,16 @@ public record Technique(Optional<Holder<ItemQuality>> quality, Optional<IconRefe
                         NumberProvider cultivationModifier, List<AttributeEntry> passiveModifiers,
                         List<Either<Holder<Ability>, TagKey<Ability>>> grantedAbilities,
                         Optional<Holder<Progression>> defaultLevel, Optional<Holder<Resource>> masteryResource,
-                        Map<Holder<Progression>, ProgressionConfig> configuration) implements ProgressionOwner, QualityProvider {
+                        Map<Holder<Progression>, ProgressionConfig> configuration, Optional<Focus> focus) implements ProgressionOwner, QualityProvider {
+    public record Focus(Identifier group, EntityCondition condition, int cooldownTicks, List<Cost> switchCosts) {
+        public static final Codec<Focus> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Identifier.CODEC.fieldOf("group").forGetter(Focus::group),
+                EntityCondition.optionalCodec("condition").forGetter(Focus::condition),
+                Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("cooldown_ticks", 0).forGetter(Focus::cooldownTicks),
+                Cost.LIST_CODEC.optionalFieldOf("switch_costs", List.of()).forGetter(Focus::switchCosts)
+        ).apply(i, Focus::new));
+    }
+
     public static final int DEFAULT_PRIMARY_COLOR = 0x0E54A0, DEFAULT_SECONDARY_COLOR = 0xE4E8EB;
     public static final Codec<Holder<Technique>> CODEC = RegistryFixedCodec.create(MxtResourceKeys.TECHNIQUE);
     public static final Codec<Technique> DIRECT_CODEC = RecordCodecBuilder.<Technique>create(i -> i.group(
@@ -69,7 +79,8 @@ public record Technique(Optional<Holder<ItemQuality>> quality, Optional<IconRefe
             RegistryCodecs.holderOrTagList(SaturnResourceKeys.ABILITY).optionalFieldOf("granted_abilities", List.of()).forGetter(Technique::grantedAbilities),
             Progression.CODEC.optionalFieldOf("default_level").forGetter(Technique::defaultLevel),
             Resource.CODEC.optionalFieldOf("mastery_resource").forGetter(Technique::masteryResource),
-            Codec.unboundedMap(Progression.CODEC, ProgressionConfig.CODEC).optionalFieldOf("configuration", Map.of()).forGetter(Technique::configuration)
+            Codec.unboundedMap(Progression.CODEC, ProgressionConfig.CODEC).optionalFieldOf("configuration", Map.of()).forGetter(Technique::configuration),
+            Focus.CODEC.optionalFieldOf("focus").forGetter(Technique::focus)
     ).apply(i, Technique::new)).validate(Technique::validate);
 
     private static DataResult<Technique> validate(Technique technique) {

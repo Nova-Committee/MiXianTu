@@ -1,0 +1,13 @@
+{
+  "focus": {
+    "group": "mxt_test:spirit_power",
+    "cooldown_ticks": 40,
+    "switch_costs": [
+      {
+        "type": "saturn:resource",
+        "resource": "mxt_test:spirit_power",
+        "amount": 3
+      }
+    ]
+  }
+}

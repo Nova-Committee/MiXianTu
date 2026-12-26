@@ -174,8 +174,15 @@ public final class MxtPlayerView {
     static void techniques(@Nullable TechniqueAttachment techniques, Map<String, Row> rows) {
         if (techniques == null || techniques.learnedTechniques().isEmpty()) return;
         List<Component> names = new ArrayList<>();
-        for (Holder<Technique> technique : techniques.learnedTechniques())
-            names.add(DefinitionText.nameOrId(technique));
+        for (Holder<Technique> technique : techniques.learnedTechniques()) {
+            Component name = DefinitionText.nameOrId(technique);
+            Technique.Focus focus = technique.value().focus().orElse(null);
+            if (focus != null && techniques.focus(focus.group()).technique().filter(technique::is).isPresent()) {
+                int level = techniques.techniqueLevels().current(technique).map(current -> Math.max(1, techniques.techniqueLevels().rank(technique, current) + 1)).orElse(1);
+                name = Component.translatable("info.mxt.technique.focus", name, level);
+            }
+            names.add(name);
+        }
         rows.put(MxtPlayerInformation.TECHNIQUES, new Row(names, Optional.empty(), InformationRow.Tone.NORMAL));
     }
 

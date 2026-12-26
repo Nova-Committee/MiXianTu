@@ -93,6 +93,17 @@ public final class PillService {
         usage.record(pill, usage.uses(pill) + 1, until);
     }
 
+    public static Optional<Result> settleDose(LivingEntity entity, PillResolution dose) {
+        return settleDose(entity, dose, () -> {});
+    }
+
+    static Optional<Result> settleDose(LivingEntity entity, PillResolution dose, Runnable itemActions) {
+        if (entity.level().isClientSide()) return Optional.empty();
+        dose.identity().ifPresent(identity -> registerUse(entity, identity));
+        itemActions.run();
+        return dose.effects().map(definition -> apply(entity, definition));
+    }
+
     public static Result apply(LivingEntity entity, Pill definition) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.ITEM)) {
             // Toxicity and the overdose action are state: the settlement is the server's, and the caller already is.

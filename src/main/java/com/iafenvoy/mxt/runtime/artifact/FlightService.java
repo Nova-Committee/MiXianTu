@@ -11,6 +11,7 @@ import com.iafenvoy.mxt.data.cost.context.CostSources;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtEntityTypes;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
+import com.iafenvoy.mxt.runtime.formation.FormationProtection;
 import com.iafenvoy.mxt.runtime.resulting.failures.FlightFailure;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.cost.Cost;
@@ -19,11 +20,13 @@ import com.iafenvoy.saturn.data.cost.Debit;
 import com.iafenvoy.saturn.data.cost.context.CostContext;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
+import com.iafenvoy.saturn.runtime.movement.SafeMovement;
 import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Failures;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
+import com.iafenvoy.saturn.util.formula.NumberProvider;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.HolderLookup.Provider;
@@ -42,6 +45,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import org.jetbrains.annotations.Nullable;
 
@@ -100,6 +104,7 @@ public final class FlightService {
     public static @Nullable Failure canMount(LivingEntity holder, Holder<Ability> skill, FormulaContext context) {
         if (!(skill.value().type() instanceof FlightControlAbilityType control))
             return FlightFailure.NOT_FLYABLE;
+        if (!control.takeoffCondition().test(holder, context)) return Failures.CONDITIONS;
         Mount found = find(holder, control.hand());
         if (found == null) return FlightFailure.NO_VEHICLE;
         Provider access = holder.level().registryAccess();
@@ -125,6 +130,8 @@ public final class FlightService {
             // only an entity can be ridden, so this cast cannot fail where it is made.
             Entity body = (Entity) vehicle;
             body.setPos(holder.getX(), holder.getY(), holder.getZ());
+            if (!(holder.level() instanceof ServerLevel level) || !SafeMovement.loadedArea(level, body.getBoundingBox()) || level.getBlockCollisions(body, body.getBoundingBox()).iterator().hasNext())
+                return Result.failure(FlightFailure.CANNOT_MOUNT);
             vehicle.setFlightSpeed(speed);
             vehicle.setOwner(holder.getUUID());
             // The artifact leaves the hand and rides inside the mount: that is the custody this design has, and it is also
@@ -193,6 +200,11 @@ public final class FlightService {
             if (!(body instanceof MountVehicle mountVehicle) || data.mount().filter(body.getUUID()::equals).isEmpty()) {
                 return dismount(holder, FlightFailure.MOUNT_LOST);
             }
+            if (!holder.getUUID().equals(mountVehicle.getOwnerReference() == null ? null : mountVehicle.getOwnerReference().getUUID()))
+                return dismount(holder, FlightFailure.NOT_OWNED);
+            Reference<Artifact> artifact = ArtifactService.definition(holder.registryAccess(), mountVehicle.visual()).orElse(null);
+            if (artifact == null || !ArtifactService.mayUse(mountVehicle.visual(), artifact, holder.getUUID()))
+                return dismount(holder, FlightFailure.NOT_OWNED);
             double speed = speed(mount, control, context);
             if (!mount.canMove(speed)) return dismount(holder, Failures.INVALID_FORMULA);
             mountVehicle.setFlightSpeed(speed);
@@ -201,8 +213,9 @@ public final class FlightService {
             // along it - see the vehicle's own tick for why the prediction that used to guard this made it dead code.
             if (body.horizontalCollision || body.verticalCollision) return dismount(holder, FlightFailure.COLLISION);
             List<Cost> costs = vehicle.value().costs();
-            if (!costs.isEmpty() && !payFuel(holder, mountVehicle, body.level(), costs, context))
-                return dismount(holder, Failures.INSUFFICIENT_RESOURCE);
+            if ((!costs.isEmpty() || !control.returnReserve().isEmpty())
+                    && !payFuel(holder, mountVehicle, body.level(), costs, control, context))
+                return land(holder, control, Failures.INSUFFICIENT_RESOURCE);
             // After the fuel, so a tick this hook runs for is a tick that was paid for.
             mount.actions().tick().execute(holder, context);
             return Result.success(State.FLYING);
@@ -213,14 +226,20 @@ public final class FlightService {
     // vehicle carries the aura it burns, so what it holds is spent first and only the rest falls back on the
     // pilot. The whole price is planned first, the artifact's share is taken out of that plan, and the payment
     // pays what is left - the artifact's share is handed back when the remainder cannot be paid.
-    private static boolean payFuel(LivingEntity holder, MountVehicle vehicle, Level level, List<Cost> costs,
-                                   FormulaContext context) {
+    private static boolean payFuel(LivingEntity holder, MountVehicle vehicle, Level level, List<Cost> costs, FlightControlAbilityType control, FormulaContext context) {
         CostContext costContext = CostContext.of(holder, context, CostSources.ARTIFACT_FLIGHT);
         CostPayment planning = CostPayment.of(costContext);
         if (planning.price(costs).isPresent()) return false;
         List<Fuel> burned = burn(vehicle, level, planning, context);
         // The bill could not be reduced to what the pilot owes, so this tick has no answer it can trust.
         if (burned == null) return false;
+        for (Map.Entry<Holder<Aura>, NumberProvider> entry : control.returnReserve().entrySet()) {
+            double reserve = entry.getValue().evaluate(context);
+            if (!Double.isFinite(reserve) || reserve < 0.0D || ArtifactService.stored(vehicle.visual(), entry.getKey()) < reserve) {
+                refund(vehicle, level, burned, context);
+                return false;
+            }
+        }
         Result<List<Debit>> payment = planning.pay();
         if (payment instanceof Result.SuccessResult<List<Debit>>) return true;
         refund(vehicle, level, burned, context);
@@ -310,6 +329,13 @@ public final class FlightService {
 
     // Whatever is left of the flight restores the holder's own pre-flight state, which only a player has. The mount
     // hands the artifact back from its own removal path, so this only has to end the ride.
+    public static Result<State> land(LivingEntity holder, FlightControlAbilityType control, Failure reason) {
+        Result<State> result = dismount(holder, reason);
+        if (control.safeDrop() > 0)
+            SafeMovement.move(holder, new Vec3(0.0D, -control.safeDrop(), 0.0D), true, true, pos -> !(holder.level() instanceof ServerLevel level) || !FormationProtection.prevented(level, FormationProtection.Action.ENTITY_INTERACT, pos, holder.getUUID()));
+        return result;
+    }
+
     public static Result<State> dismount(LivingEntity holder, Failure reason) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.ARTIFACT)) {
             FlightAttachment data = holder.getData(MxtAttachments.FLIGHT);

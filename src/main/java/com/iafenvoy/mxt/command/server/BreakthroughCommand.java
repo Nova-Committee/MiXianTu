@@ -5,7 +5,7 @@ import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationService;
-import com.iafenvoy.mxt.runtime.curse.CurseService;
+import com.iafenvoy.saturn.data.cost.CostDisplay;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Result;
@@ -22,18 +22,33 @@ import net.minecraft.server.level.ServerPlayer;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-/**
- * The {@code /curse} command; also reachable as {@code /mxt curse}. Reading the executing player's own curses needs
- * no permission, while changing anybody's - applying, removing or cleansing - keeps its operator requirement in
- * both positions. It is an administrator's mirror of the transactions content uses, going through
- * {@link CurseService}, so a curse applied here obeys its own condition and stacking.
- */
 public final class BreakthroughCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> build(CommandBuildContext context) {
         return literal("breakthrough")
                 .requires(ServerCommandManager::mayChange)
+                .then(literal("preview").then(argument("aura", ResourceArgument.resource(context, MxtResourceKeys.AURA))
+                        .executes(ctx -> preview(ctx.getSource(), ResourceArgument.getResource(ctx, "aura", MxtResourceKeys.AURA)))))
                 .then(argument("aura", ResourceArgument.resource(context, MxtResourceKeys.AURA))
                         .executes(ctx -> attemptBreakthrough(ctx.getSource(), ResourceArgument.getResource(ctx, "aura", MxtResourceKeys.AURA))));
+    }
+
+    private static int preview(CommandSourceStack source, Reference<Aura> aura) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) return 0;
+        CultivationService.BreakthroughPreview view = CultivationService.preview(player, aura, FormulaContext.of(player));
+        source.sendSuccess(() -> Component.translatable("command.mxt.breakthrough.preview",
+                value(view.currentRealm()), value(view.nextRealm()), value(view.progress()), value(view.requiredProgress()),
+                value(view.maximumProgress()), value(view.minorStage())), false);
+        for (CostDisplay cost : view.costs()) {
+            cost.descriptions().forEach(description -> source.sendSuccess(() -> description, false));
+            cost.items().forEach(item -> source.sendSuccess(() -> Component.translatable("command.mxt.breakthrough.preview.cost", item.item().create().getHoverName(), item.amount()), false));
+        }
+        source.sendSuccess(() -> view.failure().map(Failure::message).orElseGet(() -> Component.translatable("command.mxt.breakthrough.preview.ready")), false);
+        return 1;
+    }
+
+    private static Component value(Object value) {
+        return value == null ? Component.literal("—") : Component.literal(value.toString());
     }
 
     private static int attemptBreakthrough(CommandSourceStack source, Reference<Aura> aura) {

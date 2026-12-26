@@ -8,6 +8,7 @@ import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
+import com.iafenvoy.saturn.runtime.movement.SafeMovement;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -127,6 +128,11 @@ public final class FlyingSwordEntity extends Entity implements MountVehicle {
             }
             // Every tick really moves, because the flags it leaves behind are what ends a flight that hit something: a
             // move that is only predicted reports nothing, so the collision check downstream could never fire.
+            if (this.level() instanceof ServerLevel level && !SafeMovement.loadedArea(level, this.getBoundingBox().expandTowards(movement))) {
+                this.setDeltaMovement(Vec3.ZERO);
+                this.emitTrail(false);
+                return;
+            }
             this.move(MoverType.SELF, movement);
             boolean collided = this.horizontalCollision || this.verticalCollision;
             this.setDeltaMovement(collided ? Vec3.ZERO : movement);

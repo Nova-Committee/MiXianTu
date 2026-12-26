@@ -1,21 +1,32 @@
 package com.iafenvoy.mxt.command.server;
 
+import com.iafenvoy.mxt.data.talisman.type.EmptyTalismanType;
+import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
+import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.util.ProfilerSubscriptions;
+import com.iafenvoy.saturn.data.ability.type.ActiveAbilityType;
+import com.iafenvoy.saturn.data.action.NoOpAction;
 import com.iafenvoy.saturn.profiling.Profiler;
 import com.iafenvoy.saturn.profiling.ProfilerSource;
 import com.iafenvoy.saturn.profiling.ProfilerWindowSnapshot;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import com.iafenvoy.saturn.util.HolderHelper;
+import com.iafenvoy.saturn.util.matcher.builtin.ItemEntry;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.item.Item;
 
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -26,6 +37,7 @@ public final class DebugCommand {
 
     public static LiteralArgumentBuilder<CommandSourceStack> build() {
         return literal("debug").requires(source -> ProfilerSubscriptions.mayView(source.permissions()))
+                .then(literal("datapack").executes(ctx -> datapack(ctx.getSource())))
                 .then(literal("gui").executes(ctx -> ProfilerSubscriptions.open(ctx.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(literal("on").executes(ctx -> toggle(ctx.getSource(), true)))
                 .then(literal("off").executes(ctx -> toggle(ctx.getSource(), false)))
@@ -38,6 +50,39 @@ public final class DebugCommand {
                                             builder.createOffset(builder.getStart() + offset));
                                 })
                                 .executes(ctx -> status(ctx.getSource(), StringArgumentType.getString(ctx, "sources")))));
+    }
+
+    private static int datapack(CommandSourceStack source) {
+        RegistryAccess.Frozen access = source.getServer().registryAccess();
+        List<String> findings = new ArrayList<>();
+        ResourceManager packs = source.getServer().getResourceManager();
+        MxtDatapackRegistries.holders(access, MxtResourceKeys.TALISMAN)
+                .filter(holder -> holder.value().type() instanceof EmptyTalismanType)
+                .forEach(holder -> findings.add(finding(packs, "INFO", "mxt:talisman", HolderHelper.id(holder), "$.type mxt:empty")));
+        access.lookupOrThrow(SaturnResourceKeys.ABILITY).listElements()
+                .filter(holder -> holder.value().type() instanceof ActiveAbilityType active && active.entityAction() == NoOpAction.INSTANCE && active.biEntityAction() == NoOpAction.INSTANCE)
+                .forEach(holder -> findings.add(finding(packs, "WARN", "saturn:ability", HolderHelper.id(holder), "$.entity_action, $.bi_entity_action")));
+        Map<Item, Identifier> artifactUses = new HashMap<>();
+        MxtDatapackRegistries.holders(access, MxtResourceKeys.ARTIFACT)
+                .filter(holder -> holder.value().useAction() != NoOpAction.INSTANCE)
+                .forEach(holder -> holder.value().items().forEach(entry -> {
+                    if (entry instanceof ItemEntry(Item item)) artifactUses.putIfAbsent(item, HolderHelper.id(holder));
+                }));
+        MxtDatapackRegistries.holders(access, MxtResourceKeys.WEAPON_BINDING)
+                .filter(holder -> holder.value().useAction() != NoOpAction.INSTANCE)
+                .forEach(holder -> holder.value().entries().forEach(entry -> {
+                    if (entry instanceof ItemEntry(Item item) && artifactUses.containsKey(item))
+                        findings.add(finding(packs, "WARN", "mxt:weapon_binding", HolderHelper.id(holder), "$.use_action overlaps mxt:artifact " + artifactUses.get(item)));
+                }));
+        findings.stream().sorted().forEach(finding -> source.sendSuccess(() -> Component.literal(finding), false));
+        source.sendSuccess(() -> Component.translatable("command.mxt.debug.datapack", findings.size()), false);
+        return findings.size();
+    }
+
+    private static String finding(ResourceManager packs, String severity, String registry, Identifier id, String field) {
+        Identifier file = Identifier.fromNamespaceAndPath(id.getNamespace(), registry.replace(':', '/') + "/" + id.getPath() + ".json");
+        String pack = packs.getResource(file).map(Resource::sourcePackId).orElse("?");
+        return severity + " [" + pack + "] " + registry + " " + id + " " + field;
     }
 
     private static int toggle(CommandSourceStack source, boolean enabled) {

@@ -1,24 +1,29 @@
 package com.iafenvoy.mxt.data.ability.type;
 
 import com.iafenvoy.mxt.attachment.FlightAttachment;
+import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.runtime.artifact.FlightService;
 import com.iafenvoy.mxt.runtime.resulting.failures.FlightFailure;
 import com.iafenvoy.saturn.data.ability.*;
+import com.iafenvoy.saturn.data.condition.EntityCondition;
 import com.iafenvoy.saturn.data.storage.DataStorageCollector;
 import com.iafenvoy.saturn.data.storage.builtin.CooldownDataStorage;
 import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.OptionalBoolean;
+import com.iafenvoy.saturn.util.codec.CollectionCodecs;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.iafenvoy.saturn.util.formula.number.Constant;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.Holder;
 import net.minecraft.util.StringRepresentable;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -26,12 +31,17 @@ import java.util.Optional;
  * command of the art adds to its speed. This is the pressable half - the wheel draws this entry, and what it summons
  * is data the artifact declares.
  */
-public record FlightControlAbilityType(Hand hand, NumberProvider speedMultiplier,
-                                       NumberProvider cooldown) implements AbilityType, Togglable, CooldownSource {
+public record FlightControlAbilityType(Hand hand, NumberProvider speedMultiplier, NumberProvider cooldown,
+                                       EntityCondition takeoffCondition,
+                                       Map<Holder<Aura>, NumberProvider> returnReserve,
+                                       int safeDrop) implements AbilityType, Togglable, CooldownSource {
     public static final MapCodec<FlightControlAbilityType> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Hand.CODEC.optionalFieldOf("hand", Hand.EITHER).forGetter(FlightControlAbilityType::hand),
             NumberProvider.CODEC.optionalFieldOf("speed_multiplier", new Constant(1.0D)).forGetter(FlightControlAbilityType::speedMultiplier),
-            NumberProvider.CODEC.optionalFieldOf("cooldown", new Constant(0.0D)).forGetter(FlightControlAbilityType::cooldown)
+            NumberProvider.CODEC.optionalFieldOf("cooldown", new Constant(0.0D)).forGetter(FlightControlAbilityType::cooldown),
+            EntityCondition.optionalCodec("takeoff_condition").forGetter(FlightControlAbilityType::takeoffCondition),
+            CollectionCodecs.map(Aura.CODEC, NumberProvider.CODEC).optionalFieldOf("return_reserve", Map.of()).forGetter(FlightControlAbilityType::returnReserve),
+            Codec.intRange(0, 64).optionalFieldOf("safe_drop", 0).forGetter(FlightControlAbilityType::safeDrop)
     ).apply(i, FlightControlAbilityType::new));
 
     // Which hand a flight may start from. Either is main hand first, so a pack that wants a sword fought with keeps

@@ -31,7 +31,6 @@ public final class MxtSources {
 
     public static Identifier formation(Identifier definition) {
         // Keep persisted ledger ids stable while ownership moves out of the library.
-        return Identifier.fromNamespaceAndPath(Saturn.MOD_ID,
-                "formation/" + definition.getNamespace() + "/" + definition.getPath());
+        return Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "formation/" + definition.getNamespace() + "/" + definition.getPath());
     }
 }

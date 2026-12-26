@@ -1,0 +1,7 @@
+{
+  "type": "mxt:flight_control",
+  "takeoff_condition": {
+    "type": "saturn:never"
+  },
+  "safe_drop": 4
+}

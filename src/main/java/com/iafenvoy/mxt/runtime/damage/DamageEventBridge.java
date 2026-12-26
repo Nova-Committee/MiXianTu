@@ -4,6 +4,7 @@ import com.iafenvoy.mxt.runtime.ElementReactionService;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
+import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,7 +45,7 @@ public final class DamageEventBridge {
             // Only a strike that declared what it was made of rubs off. The amounts come from the same reading, and
             // what the target carries decides how much gets through.
             if (strike.attaches())
-                ElementReactionService.applyFromStrike(target, strike.attachment(), FormulaContext.of(target), DamageCalculationService.attachmentMultiplier(target));
+                ElementReactionService.applyFromStrike(target, strike.attachment(), FormulaContext.of(target), DamageCalculationService.attachmentMultiplier(target), new ElementReactionService.Origin(HolderHelper.id(source.typeHolder()), source.getEntity(), target.position()));
         }
     }
 }

@@ -16,6 +16,7 @@ import com.iafenvoy.mxt.runtime.resulting.MessageFailure;
 import com.iafenvoy.mxt.runtime.resulting.failures.CultivationFailure;
 import com.iafenvoy.mxt.runtime.tribulation.TribulationService;
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.cost.CostDisplay;
 import com.iafenvoy.saturn.data.cost.CostPayment;
 import com.iafenvoy.saturn.data.cost.Debit;
 import com.iafenvoy.saturn.data.cost.context.CostContext;
@@ -35,6 +36,7 @@ import com.iafenvoy.saturn.util.codec.RegistryCodecs;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -44,6 +46,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
@@ -79,17 +82,10 @@ public final class CultivationService {
             FormulaContext resourceContext = ResourceService.formulaContext(entity, aura.value().resource(), context);
             Threshold threshold = threshold(stage, resourceContext);
             if (threshold == null) return Result.failure(Failures.INVALID_FORMULA);
-            double minimum = threshold.breakthroughExp();
-            double maximum = threshold.maxExperience();
-            if (!Double.isFinite(minimum) || !Double.isFinite(maximum) || minimum < 0.0D || maximum < 0.0D || minimum > maximum)
-                return Result.failure(Failures.INVALID_FORMULA);
-            double progress = spirit.cultivationProgress(aura);
-            if (progress < minimum) return Result.failure(CultivationFailure.INSUFFICIENT_PROGRESS);
-            boolean configuredConditions = target.breakthrough().test(entity, context);
-            boolean requiredAbilities = RegistryCodecs.resolve(target.abilityRequirements(), entity.level().registryAccess(), SaturnResourceKeys.ABILITY)
-                    .allMatch(ability -> entity.getData(SaturnAttachments.ABILITY_HOLDER).has(ability));
-            Result<Void> result = commit(entity, spirit, resources, aura, stage, resourceContext,
-                    () -> configuredConditions && requiredAbilities && conditionsMet.getAsBoolean());
+            if (spirit.cultivationProgress(aura) < threshold.breakthroughExp())
+                return Result.failure(CultivationFailure.INSUFFICIENT_PROGRESS);
+            boolean configured = meetsRequirements(entity, target, context);
+            Result<Void> result = commit(entity, spirit, resources, aura, stage, resourceContext, threshold, () -> configured && conditionsMet.getAsBoolean());
             if (result instanceof Result.SuccessResult<?>) {
                 if (entity instanceof ServerPlayer player)
                     MxtCriteriaTriggers.BREAKTHROUGH.get().trigger(player, HolderHelper.id(stage));
@@ -109,10 +105,8 @@ public final class CultivationService {
         }
     }
 
-    private static Result<Void> commit(LivingEntity entity, CultivationAttachment spirit, ResourceHolderAttachment resources, @NotNull Holder<Aura> aura, @NotNull Holder<RealmStage> stage, FormulaContext context, BooleanSupplier conditionsMet) {
+    private static Result<Void> commit(LivingEntity entity, CultivationAttachment spirit, ResourceHolderAttachment resources, @NotNull Holder<Aura> aura, @NotNull Holder<RealmStage> stage, FormulaContext context, Threshold threshold, BooleanSupplier conditionsMet) {
         RealmStage target = stage.value();
-        Threshold threshold = threshold(stage, context);
-        if (threshold == null) return Result.failure(Failures.INVALID_FORMULA);
         double minimum = threshold.breakthroughExp();
         double progress = spirit.cultivationProgress(aura);
         if (progress < minimum) return Result.failure(CultivationFailure.INSUFFICIENT_PROGRESS);
@@ -245,8 +239,51 @@ public final class CultivationService {
         } finally {
             RESOLVING_MINOR_STAGE.set(Boolean.FALSE);
         }
-        if (MiscUtil.positive(total) <= 0.0D) return Double.NaN;
+        return minorStageIndex(count, progress, total);
+    }
+
+    private static double minorStageIndex(int count, double progress, double total) {
+        if (count == 0 || !Double.isFinite(progress) || progress < 0.0D || MiscUtil.positive(total) <= 0.0D)
+            return Double.NaN;
         return Math.min(count - 1, Math.floor(progress * count / total));
+    }
+
+    private static boolean meetsRequirements(LivingEntity entity, RealmStage target, FormulaContext context) {
+        return target.breakthrough().test(entity, context)
+                && RegistryCodecs.resolve(target.abilityRequirements(), entity.level().registryAccess(), SaturnResourceKeys.ABILITY)
+                .allMatch(ability -> entity.getExistingData(SaturnAttachments.ABILITY_HOLDER).map(owned -> owned.has(ability)).orElse(false));
+    }
+
+    public static BreakthroughPreview preview(LivingEntity entity, Holder<Aura> aura, FormulaContext context) {
+        CultivationAttachment spirit = entity.getExistingData(MxtAttachments.CULTIVATION).orElseGet(CultivationAttachment::new);
+        Holder<RealmStage> current = spirit.realmStage(aura);
+        Holder<RealmStage> target = next(aura, spirit);
+        double progress = spirit.cultivationProgress(aura);
+        FormulaContext resourceContext = ResourceService.formulaContext(entity, aura.value().resource(), context);
+        Threshold threshold = target == null ? null : threshold(target, resourceContext);
+        double minor = current == null || threshold == null ? Double.NaN : minorStageIndex(current.value().minorStages(), progress, threshold.breakthroughExp());
+        CostPayment bill = CostPayment.of(CostContext.of(entity, resourceContext, CostSources.BREAKTHROUGH));
+        Optional<Failure> failure;
+        if (entity.level().isClientSide()) failure = Optional.of(Failures.SERVER_ONLY);
+        else if (target == null) failure = Optional.of(CultivationFailure.NO_NEXT_REALM);
+        else if (threshold == null) failure = Optional.of(Failures.INVALID_FORMULA);
+        else {
+            Optional<Failure> pricing = bill.price(target.value().breakthroughCosts());
+            if (progress < threshold.breakthroughExp()) failure = Optional.of(CultivationFailure.INSUFFICIENT_PROGRESS);
+            else if (!meetsRequirements(entity, target.value(), context)) failure = Optional.of(Failures.CONDITIONS);
+            else failure = pricing.or(bill::test);
+        }
+        return new BreakthroughPreview(current == null ? null : HolderHelper.id(current),
+                target == null ? null : HolderHelper.id(target), progress,
+                threshold == null ? null : threshold.breakthroughExp(), threshold == null ? null : threshold.maxExperience(),
+                Double.isFinite(minor) ? (int) minor : null, Map.copyOf(bill.resources()), bill.beyondResources(), bill.quote(), failure);
+    }
+
+    public record BreakthroughPreview(@Nullable Identifier currentRealm, @Nullable Identifier nextRealm,
+                                      double progress, @Nullable Double requiredProgress,
+                                      @Nullable Double maximumProgress, @Nullable Integer minorStage,
+                                      Map<Identifier, Double> resourceCosts, boolean hasOtherCosts,
+                                      List<CostDisplay> costs, Optional<Failure> failure) {
     }
 
     // Read-only, shared by the automatic breakthrough tick and the information screen.

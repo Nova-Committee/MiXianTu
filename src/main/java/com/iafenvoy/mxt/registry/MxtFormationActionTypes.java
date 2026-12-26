@@ -15,6 +15,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MxtFormationActionTypes {
     public static final DeferredRegister<MapCodec<? extends FormationActionType>> REGISTRY = DeferredRegister.create(MxtRegistries.FORMATION_ACTION_TYPE, MiXianTu.MOD_ID);
 
+    public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<EntityTriggerFormationAction>> ENTITY_TRIGGER = REGISTRY.register("entity_trigger", () -> EntityTriggerFormationAction.CODEC);
+    public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<PullFormationAction>> PULL = REGISTRY.register("pull", () -> PullFormationAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<EmptyFormationAction>> EMPTY = REGISTRY.register("empty", () -> EmptyFormationAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<ShieldFormationAction>> SHIELD = REGISTRY.register("shield", () -> ShieldFormationAction.CODEC);
     public static final DeferredHolder<MapCodec<? extends FormationActionType>, MapCodec<AttackFormationAction>> ATTACK = REGISTRY.register("attack", () -> AttackFormationAction.CODEC);

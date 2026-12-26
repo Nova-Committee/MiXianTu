@@ -19,6 +19,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryFixedCodec;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,7 +43,8 @@ import java.util.function.Function;
 public record Formation(Optional<Holder<ItemQuality>> quality, Optional<Identifier> structureTemplate,
                         StructureCheck structureCheck, List<RequiredBlock> structure, NumberProvider radius,
                         List<Cost> activationCosts, List<Cost> maintenanceCosts, Optional<Storage> storage,
-                        List<FormationActionType> actions, boolean spareFriends) implements QualityProvider {
+                        List<FormationActionType> actions, boolean spareFriends,
+                        long lifetimeTicks) implements QualityProvider {
     public static final Codec<Holder<Formation>> CODEC = RegistryFixedCodec.create(MxtResourceKeys.FORMATION);
     public static final Codec<Formation> DIRECT_CODEC = RecordCodecBuilder.<Formation>create(i -> i.group(
             ItemQuality.CODEC.optionalFieldOf("quality").forGetter(Formation::quality),
@@ -57,7 +59,8 @@ public record Formation(Optional<Holder<ItemQuality>> quality, Optional<Identifi
             // and absent is the answer most arrays give, so this is one field rather than a module.
             Storage.CODEC.optionalFieldOf("storage").forGetter(Formation::storage),
             FormationActionType.CODEC.listOf().optionalFieldOf("actions", List.of()).forGetter(Formation::actions),
-            Codec.BOOL.optionalFieldOf("spare_friends", false).forGetter(Formation::spareFriends)
+            Codec.BOOL.optionalFieldOf("spare_friends", false).forGetter(Formation::spareFriends),
+            ExtraCodecs.NON_NEGATIVE_LONG.optionalFieldOf("lifetime_ticks", 0L).forGetter(Formation::lifetimeTicks)
     ).apply(i, Formation::new)).flatXmap(Formation::validate, Formation::validate);
 
     /**
@@ -94,8 +97,7 @@ public record Formation(Optional<Holder<ItemQuality>> quality, Optional<Identifi
         if (template && inline)
             return DataResult.error(() -> "A formation declares both structure_template and structure; keep exactly one");
         if (!template && !inline)
-            return DataResult.error(() -> "A formation needs either structure_template or a non-empty structure, "
-                    + "or structure_check always");
+            return DataResult.error(() -> "A formation needs either structure_template or a non-empty structure, or structure_check always");
         return DataResult.success(formation);
     }
 
@@ -107,8 +109,7 @@ public record Formation(Optional<Holder<ItemQuality>> quality, Optional<Identifi
          * Accepts a bare block id, falling back to vanilla's {@code {"Name": ..., "Properties": ...}} object only
          * for a non-default state; on write the bare id comes back wherever it can.
          */
-        private static final Codec<BlockState> STATE = Codec.either(BuiltInRegistries.BLOCK.byNameCodec(), BlockState.CODEC)
-                .xmap(e -> e.map(Block::defaultBlockState, Function.identity()), Either::right);
+        private static final Codec<BlockState> STATE = Codec.either(BuiltInRegistries.BLOCK.byNameCodec(), BlockState.CODEC).xmap(e -> e.map(Block::defaultBlockState, Function.identity()), Either::right);
         public static final Codec<RequiredBlock> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockPos.CODEC.fieldOf("offset").forGetter(RequiredBlock::offset),
                 STATE.fieldOf("state").forGetter(RequiredBlock::state)

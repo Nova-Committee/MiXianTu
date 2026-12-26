@@ -12,8 +12,10 @@ import com.iafenvoy.saturn.profiling.ServerProfiling;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent.Post;
 
 /**
@@ -26,6 +28,13 @@ public final class FlightEventBridge {
     }
 
     @SubscribeEvent
+    public static void onLogout(PlayerLoggedOutEvent event) {
+        Player player = event.getEntity();
+        if (!player.level().isClientSide() && player.getExistingData(MxtAttachments.FLIGHT).filter(FlightAttachment::active).isPresent())
+            FlightService.dismount(player, FlightFailure.STOPPED);
+    }
+
+    @SubscribeEvent
     public static void onEntityTick(Post event) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.ARTIFACT)) {
             // getExistingData: every living entity ticks here, and getData would put an empty flight record on each of
@@ -33,16 +42,12 @@ public final class FlightEventBridge {
             if (!(event.getEntity() instanceof LivingEntity holder) || holder.level().isClientSide()) return;
             FlightAttachment data = holder.getExistingData(MxtAttachments.FLIGHT).orElse(null);
             if (data == null || !data.active()) return;
-            // Both halves are the holders the flight was started with, and a stored holder keeps the definition it was
-            // written with, so these are type checks rather than a way to notice a definition leaving the pack.
             Holder<Ability> skill = data.archetype().filter(archetype -> archetype.value().type() instanceof FlightControlAbilityType).orElse(null);
             if (skill == null) {
                 FlightService.dismount(holder, FlightFailure.NOT_FLYABLE);
                 return;
             }
-            Holder<Ability> vehicle = data.vehicle()
-                    .filter(mount -> mount.value().type() instanceof MountAbilityType)
-                    .orElse(null);
+            Holder<Ability> vehicle = data.vehicle().filter(mount -> mount.value().type() instanceof MountAbilityType).orElse(null);
             if (vehicle == null) {
                 FlightService.dismount(holder, FlightFailure.NOT_FLYABLE);
                 return;

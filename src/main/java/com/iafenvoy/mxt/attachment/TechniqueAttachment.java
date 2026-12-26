@@ -5,6 +5,11 @@ import com.iafenvoy.mxt.data.progression.ProgressionHolder;
 import com.iafenvoy.saturn.util.AbstractChangeTrackable;
 import com.iafenvoy.saturn.util.codec.CollectionCodecs;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
+import net.minecraft.resources.Identifier;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 
@@ -20,22 +25,42 @@ public final class TechniqueAttachment extends AbstractChangeTrackable {
     public static final MapCodec<TechniqueAttachment> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             CollectionCodecs.list(Technique.CODEC).lenientOptionalFieldOf("learned_techniques", List.of()).forGetter(TechniqueAttachment::learnedTechniques),
             // The absent-field default is one instance every decode shares, so the constructor copies it.
-            ProgressionHolder.codec(Technique.CODEC).lenientOptionalFieldOf("technique_levels", new ProgressionHolder<>()).forGetter(TechniqueAttachment::techniqueLevels)
+            ProgressionHolder.codec(Technique.CODEC).lenientOptionalFieldOf("technique_levels", new ProgressionHolder<>()).forGetter(TechniqueAttachment::techniqueLevels),
+            Codec.unboundedMap(Identifier.CODEC, FocusSlot.CODEC).optionalFieldOf("focus_slots", Map.of()).forGetter(data -> data.focusSlots)
     ).apply(i, TechniqueAttachment::new));
     private final List<Holder<Technique>> learnedTechniques;
     private final ProgressionHolder<Technique> techniqueLevels;
+    private final Map<Identifier, FocusSlot> focusSlots;
 
-    public TechniqueAttachment() {
-        this(List.of(), new ProgressionHolder<>());
+    public record FocusSlot(Optional<Identifier> technique, long lockedUntil) {
+        private static final Codec<FocusSlot> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Identifier.CODEC.optionalFieldOf("technique").forGetter(FocusSlot::technique),
+                Codec.LONG.fieldOf("locked_until").forGetter(FocusSlot::lockedUntil)
+        ).apply(i, FocusSlot::new));
     }
 
-    private TechniqueAttachment(List<Holder<Technique>> learnedTechniques, ProgressionHolder<Technique> techniqueLevels) {
+    public FocusSlot focus(Identifier group) {
+        return this.focusSlots.getOrDefault(group, new FocusSlot(Optional.empty(), 0L));
+    }
+
+    public void setFocus(Identifier group, FocusSlot value) {
+        this.focusSlots.put(group, value);
+        this.markDirty();
+    }
+
+    public TechniqueAttachment() {
+        this(List.of(), new ProgressionHolder<>(), Map.of());
+    }
+
+    private TechniqueAttachment(List<Holder<Technique>> learnedTechniques, ProgressionHolder<Technique> techniqueLevels,
+                                Map<Identifier, FocusSlot> focusSlots) {
         this.learnedTechniques = new LinkedList<>(learnedTechniques);
         this.techniqueLevels = new ProgressionHolder<>(techniqueLevels);
+        this.focusSlots = new LinkedHashMap<>(focusSlots);
     }
 
     public TechniqueAttachment copy() {
-        return new TechniqueAttachment(this.learnedTechniques, this.techniqueLevels);
+        return new TechniqueAttachment(this.learnedTechniques, this.techniqueLevels, this.focusSlots);
     }
 
     @Override
@@ -58,6 +83,9 @@ public final class TechniqueAttachment extends AbstractChangeTrackable {
         this.learnedTechniques.addAll(values);
         // A record for a technique the body no longer learned is state nothing can read, so it goes with it.
         this.techniqueLevels.retainOnly(this.learnedTechniques);
+        this.focusSlots.replaceAll((_, slot) -> slot.technique().isPresent()
+                && this.learnedTechniques.stream().noneMatch(technique -> technique.is(slot.technique().orElseThrow()))
+                ? new FocusSlot(Optional.empty(), slot.lockedUntil()) : slot);
         this.markDirty();
     }
 

@@ -1,0 +1,10 @@
+{
+  "amounts": {
+    "mxt_test:reaction_probe": 1
+  },
+  "sources": [
+    "mxt_test:ignition"
+  ],
+  "consume_fraction": 0.5,
+  "max_per_trigger": 1
+}

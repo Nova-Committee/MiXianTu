@@ -1,0 +1,6 @@
+{
+  "items": [
+    "minecraft:wooden_sword"
+  ],
+  "hit_ability": "mxt_test:weapon_hit_demo"
+}

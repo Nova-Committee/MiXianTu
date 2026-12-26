@@ -520,6 +520,13 @@ public final class MxtKubeJsApi {
         return null;
     }
 
+    public static Result<CultivationService.BreakthroughPreview> previewBreakthrough(LivingEntity entity, Identifier auraId, FormulaContext context) {
+        if (entity.level().isClientSide()) return Result.failure(Failures.SERVER_ONLY);
+        Holder<Aura> aura = MxtDatapackRegistries.holder(entity.level().registryAccess(), MxtResourceKeys.AURA, auraId).orElse(null);
+        if (aura == null) return Result.failure(Failures.DISABLED);
+        return Result.success(CultivationService.preview(entity, aura, context));
+    }
+
     public static Result<Void> tryBreakthrough(@NotNull LivingEntity entity, @NotNull Identifier auraId, FormulaContext context) {
         if (entity.level().isClientSide())
             return Result.failure(Failures.SERVER_ONLY);

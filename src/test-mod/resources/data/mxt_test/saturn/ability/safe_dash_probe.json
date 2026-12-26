@@ -1,0 +1,7 @@
+{
+  "type": "mxt:active",
+  "entity_action": {
+    "type": "saturn:safe_dash",
+    "distance": 3
+  }
+}

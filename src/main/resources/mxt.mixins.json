@@ -5,6 +5,7 @@
   "mixins": [
     "EntityShieldMixin",
     "PlayerShieldMixin",
+    "PlayerWeaponHitMixin",
     "ProjectileShieldMixin",
     "EntityMountRemovalMixin",
     "EntityPerchMixin",

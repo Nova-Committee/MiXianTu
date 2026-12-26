@@ -20,6 +20,11 @@ public final class MxtKubeJsCultivationBindings {
         return MxtKubeJsApi.tryBreakthrough(entity, id(resource), FormulaContext.of(entity));
     }
 
+    @Info("Reads the current realm, progress, resource quote and breakthrough refusal for an aura.")
+    public Object previewBreakthrough(LivingEntity entity, String aura) {
+        return MxtKubeJsApi.previewBreakthrough(entity, id(aura), FormulaContext.of(entity));
+    }
+
     private static Identifier id(String raw) {
         Identifier id = Identifier.tryParse(raw);
         if (id == null) throw new IllegalArgumentException("Invalid MXT identifier: " + raw);

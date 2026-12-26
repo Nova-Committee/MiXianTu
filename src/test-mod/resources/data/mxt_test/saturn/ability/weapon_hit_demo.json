@@ -1,0 +1,15 @@
+{
+  "type": "mxt:active",
+  "costs": [
+    {
+      "type": "saturn:resource",
+      "resource": "mxt_test:spirit_power",
+      "amount": 3
+    }
+  ],
+  "entity_action": {
+    "type": "mxt:apply_effect",
+    "effect": "minecraft:glowing",
+    "duration_ticks": 60
+  }
+}

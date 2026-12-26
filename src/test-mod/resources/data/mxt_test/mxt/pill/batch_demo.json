@@ -1,0 +1,9 @@
+{
+  "toxicity_threshold": 20,
+  "toxicity_after_overdose": 0,
+  "on_overdose": {
+    "type": "mxt:apply_effect",
+    "effect": "minecraft:poison",
+    "duration_ticks": 100
+  }
+}

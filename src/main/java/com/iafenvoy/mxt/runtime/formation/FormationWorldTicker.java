@@ -4,6 +4,7 @@ import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.formation.Formation;
 import com.iafenvoy.mxt.data.formation.FormationActionType;
 import com.iafenvoy.mxt.data.formation.FormationIntervals;
+import com.iafenvoy.mxt.event.FormationEvent;
 import com.iafenvoy.mxt.event.FormationEvent.Tick;
 import com.iafenvoy.mxt.event.FormationEvent.TickEffects;
 import com.iafenvoy.mxt.event.FormationEvent.UpkeepFailed;
@@ -11,7 +12,6 @@ import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
-import com.iafenvoy.mxt.runtime.MxtSources;
 import com.iafenvoy.mxt.runtime.cultivation.AuraDistributionService;
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
@@ -64,11 +64,17 @@ public final class FormationWorldTicker {
                 // A definition that no longer resolves is taken down at once; a standing structure is re-checked on its
                 // own period, because re-reading a template twice a second is not what a finer beat is for.
                 if (definition.isEmpty()) {
-                    FormationWorldService.deactivate(level, entry.getKey());
+                    FormationWorldService.deactivate(level, entry.getKey(), FormationEvent.EndReason.MISSING_DEFINITION);
+                    continue;
+                }
+                if (!level.hasChunkAt(entry.getKey())) continue;
+                long lifetime = definition.get().lifetimeTicks();
+                if (lifetime > 0L && gameTime - entry.getValue().activatedAt() >= lifetime) {
+                    FormationWorldService.deactivate(level, entry.getKey(), FormationEvent.EndReason.EXPIRED);
                     continue;
                 }
                 if (period && !FormationStructureValidator.of(definition.get()).matches(level, entry.getKey(), definition.get())) {
-                    FormationWorldService.deactivate(level, entry.getKey());
+                    FormationWorldService.deactivate(level, entry.getKey(), FormationEvent.EndReason.STRUCTURE_CHANGED);
                     continue;
                 }
                 // The attachment holds the instance itself, so upkeep and its counter are updated in place:
@@ -76,8 +82,7 @@ public final class FormationWorldTicker {
                 FormationInstance instance = entry.getValue();
                 Map<Holder<Aura>, Double> supply = Map.of();
                 if (period) {
-                    if (!definition.get().maintenanceCosts().isEmpty()
-                            || definition.get().actions().stream().anyMatch(FormationActionType::drawsUpkeepAura)) {
+                    if (!definition.get().maintenanceCosts().isEmpty() || definition.get().actions().stream().anyMatch(FormationActionType::drawsUpkeepAura)) {
                         supply = AuraDistributionService.takeUpkeep(level, entry.getKey());
                         if (!chargeUpkeep(level, entry.getKey(), instance, definition.get(), supply)) continue;
                     }
@@ -87,9 +92,7 @@ public final class FormationWorldTicker {
                 if (NeoForge.EVENT_BUS.post(new TickEffects(level, entry.getKey(), instance)).isCanceled()) continue;
                 // The array's own beat first, then the entities it covers: a per-entity module reads the state the
                 // array's own modules left behind.
-                FormationActionRunner.periodic(definition.get(),
-                        new FormationActionContext(level, entry.getKey(), FormationActionContext.carrier(instance, entry.getKey()),
-                                null, 0.0D, supply), gameTime);
+                FormationActionRunner.periodic(definition.get(), new FormationActionContext(level, entry.getKey(), FormationActionContext.carrier(instance, entry.getKey()), null, 0.0D, supply), gameTime);
                 executeEntityActions(level, entry.getKey(), instance, definition.get());
             }
             if (period) for (ServerPlayer player : level.players()) releaseOutside(level, player);
@@ -99,37 +102,31 @@ public final class FormationWorldTicker {
     // Returns whether the beat may continue; false means the formation was taken down, or a listener cancelled
     // UpkeepFailed to let it stand through a period it could not pay for. A forgiven period is not a frozen one: it
     // pays nothing, and its remaining beats still run.
-    private static boolean chargeUpkeep(ServerLevel level, BlockPos controller, FormationInstance instance, Formation definition,
-                                        Map<Holder<Aura>, Double> supply) {
+    private static boolean chargeUpkeep(ServerLevel level, BlockPos controller, FormationInstance instance, Formation definition, Map<Holder<Aura>, Double> supply) {
         Entity payer = instance.owners().primaryEntity(level);
         // A formation with a store can pay while its owner is absent, which is most of what storing aura is
         // for; whatever the store cannot cover still fails the period.
         FormulaContext context = payer == null ? FormulaContext.of(level) : FormulaContext.of(payer);
-        ResourceHolderAttachment resources = payer == null
-                ? new ResourceHolderAttachment()
-                : payer.getData(SaturnAttachments.RESOURCE_HOLDER);
+        ResourceHolderAttachment resources = payer == null ? new ResourceHolderAttachment() : payer.getData(SaturnAttachments.RESOURCE_HOLDER);
         // The formation draws its share of the chunk stock through the same prepass cultivators use, so what it
         // was granted over this period pays the upkeep before the store and then the owner are asked for the rest.
         Result<Void> result = FormationService.maintain(instance, definition, resources, context, supply);
         if (result instanceof Result.SuccessResult<Void>) return true;
         // Cancelling keeps the formation registered: it pays nothing and does nothing this period, which is
         // the hook for content that wants a formation to survive a lean stretch.
-        if (NeoForge.EVENT_BUS.post(new UpkeepFailed(level, controller, instance, Optional.ofNullable(payer),
-                result.getFailure().flatMap(Failure::resource))).isCanceled())
+        if (NeoForge.EVENT_BUS.post(new UpkeepFailed(level, controller, instance, Optional.ofNullable(payer), result.getFailure().flatMap(Failure::resource))).isCanceled())
             return false;
-        FormationWorldService.deactivate(level, controller);
+        FormationWorldService.deactivate(level, controller, FormationEvent.EndReason.UPKEEP_FAILED);
         return false;
     }
 
     // An entity the formation does not affect is treated as absent rather than present-but-skipped, which is what
     // makes the exit path release what the formation granted it.
-    private static void executeEntityActions(ServerLevel level, BlockPos controller, FormationInstance instance,
-                                             Formation definition) {
+    private static void executeEntityActions(ServerLevel level, BlockPos controller, FormationInstance instance, Formation definition) {
         double radius = instance.radius();
         double radiusSquared = radius * radius;
         Vec3 center = controller.getCenter();
         FormationCarrier carrier = FormationActionContext.carrier(instance, controller);
-        Identifier source = MxtSources.formation(instance.formation());
         // Resolved once per formation rather than per entity: the id outlives the owner logging out and the
         // entity does not, so a manager-level source can still answer for an absent owner.
         FormationOwners owners = instance.owners();

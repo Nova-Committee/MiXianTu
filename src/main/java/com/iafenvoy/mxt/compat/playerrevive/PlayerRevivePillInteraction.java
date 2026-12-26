@@ -62,8 +62,7 @@ public final class PlayerRevivePillInteraction {
             ItemStack remaining = remainder.convertIntoRemainder(stack, count, helper.hasInfiniteMaterials(), helper.getInventory()::placeItemBackInInventory);
             if (remaining != stack) helper.setItemInHand(InteractionHand.MAIN_HAND, remaining);
         }
-        PillService.registerUse(target, binding);
-        PillService.apply(target, dose.effects().orElseThrow());
+        PillService.settleDose(target, dose);
         event.setCancellationResult(InteractionResult.SUCCESS_SERVER);
     }
 }

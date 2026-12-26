@@ -1,6 +1,7 @@
 package com.iafenvoy.mxt.runtime.formation;
 
 import com.iafenvoy.mxt.data.aura.Aura;
+import com.iafenvoy.mxt.data.formation.FormationActionType;
 import com.iafenvoy.saturn.util.MiscUtil;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -10,11 +11,8 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.Map.Entry;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * A live formation instance: which definition it runs, where it reaches, who pays for it, how much upkeep it
@@ -28,7 +26,7 @@ public final class FormationInstance {
             Codec.DOUBLE.fieldOf("radius").forGetter(FormationInstance::radius),
             FormationOwners.CODEC.lenientOptionalFieldOf("owners", FormationOwners.NONE).forGetter(FormationInstance::owners),
             // The shape of the one field an older save has; read so an existing array keeps its owner.
-            UUIDUtil.CODEC.lenientOptionalFieldOf("owner").forGetter(instance -> Optional.empty()),
+            UUIDUtil.CODEC.lenientOptionalFieldOf("owner").forGetter(_ -> Optional.empty()),//FIXME::Empty
             Codec.LONG.lenientOptionalFieldOf("maintenance_count", 0L).forGetter(FormationInstance::maintenanceCount),
             // Kept so a display module can time an animation from the moment the array was raised. A row without it
             // reads as raised at time zero, which puts any animation already past its end.
@@ -36,8 +34,7 @@ public final class FormationInstance {
             // Written only when something is banked, so a save of the common case does not grow a field. Strict
             // rather than tolerant: this map is written by the mod itself, so a row that does not read back is a
             // bug worth seeing, not a row to drop silently.
-            Codec.unboundedMap(Aura.CODEC, Codec.DOUBLE).lenientOptionalFieldOf("stored")
-                    .forGetter(instance -> instance.stored.isEmpty() ? Optional.empty() : Optional.of(instance.stored))
+            Codec.unboundedMap(Aura.CODEC, Codec.DOUBLE).lenientOptionalFieldOf("stored").forGetter(instance -> instance.stored.isEmpty() ? Optional.empty() : Optional.of(instance.stored))
     ).apply(i, FormationInstance::new)).validate(FormationInstance::validate);
 
     // Reports the problem instead of throwing it, so one malformed row does not fail the whole attachment by
@@ -47,13 +44,29 @@ public final class FormationInstance {
             return DataResult.error(() -> "Formation radius must be finite and positive: " + instance.radius);
         if (instance.maintenanceCount < 0L)
             return DataResult.error(() -> "Formation upkeep count must not be negative: " + instance.maintenanceCount);
-        for (Entry<Holder<Aura>, Double> entry : instance.stored.entrySet()) {
-            if (entry.getKey() == null || entry.getValue() == null
-                    || !Double.isFinite(entry.getValue()) || entry.getValue() < 0.0D)
-                return DataResult.error(() -> "Formation stock must be a finite, non-negative amount of a named aura: "
-                        + entry.getKey() + "=" + entry.getValue());
-        }
+        for (Entry<Holder<Aura>, Double> entry : instance.stored.entrySet())
+            if (entry.getKey() == null || entry.getValue() == null || !Double.isFinite(entry.getValue()) || entry.getValue() < 0.0D)
+                return DataResult.error(() -> "Formation stock must be a finite, non-negative amount of a named aura: " + entry.getKey() + "=" + entry.getValue());
         return DataResult.success(instance);
+    }
+
+    private final Map<FormationActionType, Triggers> triggers = new IdentityHashMap<>();
+
+    boolean claimTrigger(FormationActionType module, UUID target, long now, int cooldown, int limit, boolean first) {
+        Triggers state = this.triggers.computeIfAbsent(module, ignored -> new Triggers());
+        state.cooldowns.values().removeIf(until -> until <= now);
+        if ((first && state.lastTick == now) || (limit > 0 && state.count >= limit) || state.cooldowns.containsKey(target))
+            return false;
+        state.lastTick = now;
+        if (limit > 0) state.count++;
+        if (cooldown > 0) state.cooldowns.put(target, now + cooldown);
+        return true;
+    }
+
+    private static final class Triggers {
+        private final Map<UUID, Long> cooldowns = new LinkedHashMap<>();
+        private long lastTick = Long.MIN_VALUE;
+        private int count;
     }
 
     private final Identifier formation;
@@ -71,15 +84,11 @@ public final class FormationInstance {
         this(formation, radius, FormationOwners.of(owner), 0L, 0L, Map.of());
     }
 
-    private FormationInstance(@NotNull Identifier formation, double radius, @NotNull FormationOwners owners,
-                              @NotNull Optional<UUID> legacyOwner, long maintenanceCount, long activatedAt,
-                              @NotNull Optional<Map<Holder<Aura>, Double>> stored) {
-        this(formation, radius, owners.isEmpty() && legacyOwner.isPresent() ? FormationOwners.of(legacyOwner.get()) : owners,
-                maintenanceCount, activatedAt, stored.orElse(Map.of()));
+    private FormationInstance(@NotNull Identifier formation, double radius, @NotNull FormationOwners owners, @NotNull Optional<UUID> legacyOwner, long maintenanceCount, long activatedAt, @NotNull Optional<Map<Holder<Aura>, Double>> stored) {
+        this(formation, radius, owners.isEmpty() && legacyOwner.isPresent() ? FormationOwners.of(legacyOwner.get()) : owners, maintenanceCount, activatedAt, stored.orElse(Map.of()));
     }
 
-    private FormationInstance(@NotNull Identifier formation, double radius, @NotNull FormationOwners owners,
-                              long maintenanceCount, long activatedAt, @NotNull Map<Holder<Aura>, Double> stored) {
+    private FormationInstance(@NotNull Identifier formation, double radius, @NotNull FormationOwners owners, long maintenanceCount, long activatedAt, @NotNull Map<Holder<Aura>, Double> stored) {
         this.formation = formation;
         this.radius = radius;
         this.owners = owners;

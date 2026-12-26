@@ -1,6 +1,19 @@
 package com.iafenvoy.mxt.probe.item;
 
 import com.iafenvoy.mxt.probe.Probe;
+import com.iafenvoy.mxt.probe.ProbeDefinitions;
+import com.iafenvoy.mxt.probe.ProbeKit;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.item.Items;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.runtime.item.ItemBindingService;
 import com.iafenvoy.mxt.testmod.MxtTestWeaponItems;
@@ -35,6 +48,7 @@ public final class WeaponBindingProbes {
 
     public static List<Probe> probes() {
         return List.of(
+                Probe.of("item/weapon/hit_ability", WeaponBindingProbes::hitAbility),
                 Probe.of("item/weapon/dynamic_value", WeaponBindingProbes::dynamicValue),
                 Probe.of("item/weapon/reevaluated", WeaponBindingProbes::reevaluated),
                 Probe.of("item/weapon/zero_skipped", WeaponBindingProbes::zeroSkipped),
@@ -43,6 +57,35 @@ public final class WeaponBindingProbes {
                 Probe.of("item/weapon/idempotent", WeaponBindingProbes::idempotent),
                 Probe.of("item/weapon/formula_function", WeaponBindingProbes::formulaFunction),
                 Probe.of("item/weapon/formula_clamped", WeaponBindingProbes::formulaClamped));
+    }
+
+    private static void hitAbility(ProbeContext context) {
+        ServerPlayer player = context.player();
+        ServerLevel level = context.level();
+        Holder<Resource> resource = context.require(SaturnResourceKeys.RESOURCE, ProbeDefinitions.SPIRIT_POWER);
+        ResourceHolderAttachment balance = player.getData(SaturnAttachments.RESOURCE_HOLDER);
+        ProbeKit.ensureResource(player, balance, resource, 20.0D);
+        balance.set(resource, 20.0D);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WOODEN_SWORD));
+        player.swing(InteractionHand.MAIN_HAND);
+        context.expect("swing does not pay", balance.get(resource), 20.0D);
+
+        Pig pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
+        if (!context.check("target created", pig != null)) return;
+        pig.setNoAi(true);
+        pig.setPos(player.getX() + 1.0D, player.getY(), player.getZ());
+        level.addFreshEntity(pig);
+        try {
+            pig.setInvulnerable(true);
+            player.attack(pig);
+            context.expect("an invulnerable target does not charge", balance.get(resource), 20.0D);
+            pig.setInvulnerable(false);
+            player.attack(pig);
+            context.expect("damage charges exactly once", balance.get(resource), 17.0D);
+            context.check("the carried ability executed", player.hasEffect(MobEffects.GLOWING));
+        } finally {
+            pig.discard();
+        }
     }
 
     // The provider replaces the written amount, and it is re-read every tick rather than baked at load.

@@ -23,6 +23,7 @@ import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.List;
@@ -37,7 +38,35 @@ public final class BreakthroughPaymentVerifyProbes {
     }
 
     public static List<Probe> probes() {
-        return List.of(Probe.of("verify/breakthrough_payment", BreakthroughPaymentVerifyProbes::breakthroughPayment));
+        return List.of(Probe.of("verify/breakthrough_payment", BreakthroughPaymentVerifyProbes::breakthroughPayment),
+                Probe.of("verify/breakthrough_preview", BreakthroughPaymentVerifyProbes::breakthroughPreview));
+    }
+
+    private static void breakthroughPreview(ProbeContext context) {
+        LivingEntity body = context.player();
+        Holder<Aura> aura = context.require(MxtResourceKeys.AURA, ProbeDefinitions.QI);
+        Holder<Resource> resource = context.require(SaturnResourceKeys.RESOURCE, ProbeDefinitions.SPIRIT_POWER);
+        CultivationAttachment spirit = body.getData(MxtAttachments.CULTIVATION);
+        ResourceHolderAttachment resources = body.getData(SaturnAttachments.RESOURCE_HOLDER);
+        FormulaContext formula = FormulaContext.of(body);
+        CultivationService.BreakthroughPreview initial = CultivationService.preview(body, aura, formula);
+        context.check("mortal starts below the threshold", initial.failure().isPresent());
+        context.expect("entry quote", initial.resourceCosts().get(ProbeDefinitions.SPIRIT_POWER), 25.0D);
+        spirit.setCultivationProgress(aura, 100.0D);
+        resources.set(resource, 0.0D);
+        CultivationService.BreakthroughPreview empty = CultivationService.preview(body, aura, formula);
+        context.expect("empty account is refused", MessageFailure.reason(empty.failure().orElseThrow()), Failures.INSUFFICIENT_RESOURCE);
+        ProbeKit.ensureResource(body, resources, resource, 30.0D);
+        CultivationService.BreakthroughPreview ready = CultivationService.preview(body, aura, formula);
+        context.check("funded preview passes", ready.failure().isEmpty());
+        context.expect("preview keeps the balance", resources.get(resource), 30.0D);
+        context.expect("preview keeps the progress", spirit.cultivationProgress(aura), 100.0D);
+        context.check("preview keeps the realm", spirit.realmStage(aura) == null);
+        Holder<RealmStage> last = context.require(MxtResourceKeys.REALM_STAGE,
+                Identifier.fromNamespaceAndPath("mxt_test", "tribulation"));
+        context.check("chain tail can be selected", CultivationService.setRealm(spirit, last));
+        CultivationService.BreakthroughPreview tail = CultivationService.preview(body, aura, formula);
+        context.check("the chain tail has no target", tail.nextRealm() == null && tail.failure().isPresent());
     }
 
     private static void breakthroughPayment(ProbeContext context) {

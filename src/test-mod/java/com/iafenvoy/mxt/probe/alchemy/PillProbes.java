@@ -12,6 +12,7 @@ import com.iafenvoy.mxt.data.item.PillComponent;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.registry.*;
+import com.iafenvoy.mxt.runtime.item.ItemBindingService;
 import com.iafenvoy.mxt.runtime.item.PillService;
 import com.iafenvoy.mxt.runtime.item.PillService.ModifyMode;
 import com.iafenvoy.mxt.runtime.item.PillUseService;
@@ -57,6 +58,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -74,6 +76,7 @@ public final class PillProbes {
 
     public static List<Probe> probes() {
         return List.of(
+                Probe.of("alchemy/pill/batch_settlement", PillProbes::batchSettlement),
                 Probe.of("alchemy/pill/illegal_start", PillProbes::illegalStart),
                 Probe.of("alchemy/pill/illegal_tick", PillProbes::illegalTick),
                 Probe.of("alchemy/pill/finish_after_saturation", PillProbes::finishAfterSaturation),
@@ -85,6 +88,25 @@ public final class PillProbes {
                 Probe.of("alchemy/pill/overlay_keeps_limits", PillProbes::overlayKeepsLimits),
                 Probe.of("alchemy/pill/component_over_binding", PillProbes::componentOverBinding),
                 Probe.of("alchemy/pill/component_only", PillProbes::componentOnly));
+    }
+
+    private static void batchSettlement(ProbeContext context) {
+        ServerPlayer player = context.player();
+        Holder<PillBinding> binding = binding(context, "batch_demo");
+        ItemStack stack = new ItemStack(Items.BEETROOT);
+        for (int gain : new int[]{0, 2, 5, 8}) {
+            stack.set(MxtDataComponents.PILL, new PillComponent(Optional.empty(), Optional.empty(),
+                    Optional.of(new Constant(gain)), Optional.empty(),
+                    Optional.empty(), Optional.empty()));
+            ItemBindingService.PillResolution dose = ItemBindingService.resolvePill(context.level().registryAccess(), stack);
+            PillService.modify(player, ModifyMode.SET, 19.0D - gain);
+            PillService.Result normal = PillService.settleDose(player, dose).orElseThrow();
+            context.check("batch " + gain + " stays below the threshold", !normal.overdosed() && close(normal.toxicity(), 19.0D));
+            PillService.modify(player, ModifyMode.SET, 20.0D - gain);
+            PillService.Result overdose = PillService.settleDose(player, dose).orElseThrow();
+            context.check("batch " + gain + " trips at the threshold", overdose.overdosed() && close(overdose.toxicity(), 0.0D));
+        }
+        context.expect("all batches share the binding ledger", PillService.uses(player, binding), 8);
     }
 
     // The six bindings and the absent pill the old command resolved once, before it ran any leg.
