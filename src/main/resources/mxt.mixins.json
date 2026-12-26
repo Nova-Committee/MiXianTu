@@ -4,6 +4,8 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "EntityShieldMixin",
+    "FreeFlightPlayerMixin",
+    "FreeFlightServerPacketMixin",
     "PlayerShieldMixin",
     "PlayerWeaponHitMixin",
     "ProjectileShieldMixin",
@@ -14,6 +16,8 @@
   ],
   "client": [
     "AbstractContainerScreenAccessor",
+    "FreeFlightClientImpulseMixin",
+    "FreeFlightLocalPlayerMixin",
     "BossHealthOverlayMixin",
     "ClientInputAccessor",
     "ClientShieldMixin",

@@ -64,6 +64,7 @@ import java.util.function.Supplier;
 public final class ProbeTests {
     private static final List<Supplier<List<Probe>>> DOMAINS = List.<Supplier<List<Probe>>>of(
             DataDrivenP1Probes::probes,
+            FreeFlightProbes::probes,
             MessageProbes::probes,
             FormationProbes::probes,
             FormationPreviewVerifyProbes::probes,

@@ -11,8 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Server-owned flight mount state. What is saved is the flight <em>attribute</em> value, not the deprecated
- * {@code Abilities#mayfly} flag: if the attribute stayed raised after dismounting, the player would keep flying.
+ * Server-owned flight mount state. Legacy permission snapshots are decoded for compatibility.
  *
  * <p>The archetype is the skill the flight was started with, and the vehicle is the mount entry that skill picked up:
  * two artifacts that both declare a mount are told apart by which one is underfoot rather than by which is held. The
@@ -90,6 +89,10 @@ public final class FlightAttachment extends AbstractChangeTrackable {
 
     private Optional<String> mountRaw() {
         return Optional.ofNullable(this.mount);
+    }
+
+    public void start(Holder<Ability> archetype, Holder<Ability> vehicle, long gameTime, UUID mount) {
+        this.start(archetype, vehicle, gameTime, 0.0, false, 0.05F, mount);
     }
 
     public void start(Holder<Ability> archetype, Holder<Ability> vehicle, long gameTime, double flight, boolean flying, float flyingSpeed, UUID mount) {

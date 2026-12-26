@@ -1,0 +1,15 @@
+{
+  "aura": "mxt_test:flight_training",
+  "minor_stages": 2,
+  "breakthrough_exp": 20,
+  "max_experience": 20,
+  "minor_stage_abilities": [
+    {
+      "stage": 0,
+      "ability": [
+        "mxt_test:free_flight_mid"
+      ]
+    }
+  ],
+  "next_realm": "mxt_test:flight_training_tail"
+}

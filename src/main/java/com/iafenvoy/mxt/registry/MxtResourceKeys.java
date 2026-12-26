@@ -4,6 +4,7 @@ import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.data.Tribulation;
 import com.iafenvoy.mxt.data.ability.AbilityAffinity;
 import com.iafenvoy.mxt.data.ability.render.MountRender;
+import com.iafenvoy.mxt.data.flight.FlightAltitude;
 import com.iafenvoy.mxt.data.alchemy.HeatSource;
 import com.iafenvoy.mxt.data.alchemy.MedicinalProperty;
 import com.iafenvoy.mxt.data.alchemy.SpiritHerb;
@@ -44,6 +45,7 @@ public final class MxtResourceKeys {
     public static final ResourceKey<Registry<MapCodec<? extends TalismanType>>> TALISMAN_TYPE = create("talisman_type");
     public static final ResourceKey<Registry<MapCodec<? extends CurseType>>> CURSE_TYPE = create("curse_type");
     public static final ResourceKey<Registry<MapCodec<? extends AuraMaximum>>> AURA_MAXIMUM_TYPE = create("aura_maximum_type");
+    public static final ResourceKey<Registry<MapCodec<? extends FlightAltitude>>> FLIGHT_ALTITUDE_TYPE = create("flight_altitude_type");
     public static final ResourceKey<Registry<MapCodec<? extends MountRender>>> MOUNT_RENDER_TYPE = create("mount_render_type");
     public static final ResourceKey<Registry<MapCodec<? extends FormationActionType>>> FORMATION_ACTION_TYPE = create("formation_action_type");
     public static final ResourceKey<Registry<MapCodec<? extends FormationStroke>>> FORMATION_STROKE_TYPE = create("formation_stroke_type");

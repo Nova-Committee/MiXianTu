@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.runtime.wheel;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.runtime.creature.ContractBells;
 import com.iafenvoy.mxt.runtime.wheel.builtin.AuraKind;
 import com.iafenvoy.mxt.runtime.wheel.builtin.BehaviorKind;
@@ -20,7 +21,7 @@ public final class MxtWheelSources {
     public static final WheelSource CONTRACT = new WheelSource() {
         @Override
         public Identifier id() {
-            return Identifier.fromNamespaceAndPath("mxt", "contract");
+            return Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "contract");
         }
 
         @Override

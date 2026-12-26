@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.runtime.hold;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.data.item.HoldBinding;
 import com.iafenvoy.saturn.api.ItemUseCycle;
 import com.iafenvoy.saturn.event.ResolveItemUseCycleEvent;
@@ -20,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 
 @EventBusSubscriber
 public final class HoldService {
-    private static final Identifier PURPOSE = Identifier.fromNamespaceAndPath("mxt", "hold");
+    private static final Identifier PURPOSE = Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "hold");
     private static final int SOUND_INTERVAL_TICKS = 4;
     private static final float SOUND_VOLUME = 1.0F;
     private static final float SOUND_PITCH_SPREAD = 0.2F;

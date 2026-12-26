@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.iafenvoy.jupiter.ConfigManager;
 import com.iafenvoy.jupiter.ServerConfigManager;
 import com.iafenvoy.jupiter.config.container.AbstractConfigContainer;
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.config.MxtServerConfig;
 import com.iafenvoy.mxt.data.alchemy.HeatSource;
 import com.iafenvoy.mxt.probe.Probe;
@@ -62,7 +63,7 @@ public final class WorkstationBoundaryProbes {
             Identifier id = Identifier.fromNamespaceAndPath(mod, path);
             context.expect(path + " block", BuiltInRegistries.BLOCK.containsKey(id), loaded);
             context.expect(path + " item", BuiltInRegistries.ITEM.containsKey(id), loaded);
-            Identifier legacy = Identifier.fromNamespaceAndPath("mxt", path);
+            Identifier legacy = Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, path);
             context.expect(path + " old block absent", BuiltInRegistries.BLOCK.containsKey(legacy), false);
             context.expect(path + " old item absent", BuiltInRegistries.ITEM.containsKey(legacy), false);
         }));
@@ -71,7 +72,7 @@ public final class WorkstationBoundaryProbes {
             boolean loaded = ModList.get().isLoaded(mod);
             context.expect(path + " registry", context.registries().lookup(key).isPresent(), loaded);
             context.expect(path + " registry listing", MxtDatapackRegistries.registries().contains(key), loaded);
-            ResourceKey<Registry<Object>> legacy = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath("mxt", path));
+            ResourceKey<Registry<Object>> legacy = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, path));
             context.expect(path + " old registry absent", context.registries().lookup(legacy).isPresent(), false);
             context.expect(path + " old registry unlisted", MxtDatapackRegistries.registries().contains(legacy), false);
         }));

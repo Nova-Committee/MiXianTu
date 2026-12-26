@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.testmod;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.attachment.ShieldAttachment;
 import com.iafenvoy.mxt.attachment.ShieldAttachment.Field;
 import com.iafenvoy.mxt.command.ServerCommandManager;
@@ -38,7 +39,7 @@ final class ShieldTestCommand {
                             .executes(c -> open(c, cracked, c.getSource().getPosition()))
                             .then(argument("pos", Vec3Argument.vec3()).executes(c -> open(c, cracked, Vec3Argument.getVec3(c, "pos"))))));
         }
-        event.getDispatcher().register(literal("mxt").then(literal("test").then(shield)));
+        event.getDispatcher().register(literal(MiXianTu.MOD_ID).then(literal("test").then(shield)));
     }
 
     private static int open(CommandContext<CommandSourceStack> context, boolean cracked, Vec3 origin) throws CommandSyntaxException {

@@ -38,15 +38,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForgeMod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -149,15 +146,7 @@ public final class FlightService {
                 body.discard();
                 return Result.failure(FlightFailure.CANNOT_MOUNT);
             }
-            // The flight allowance is an attribute ({@code NeoForgeMod.CREATIVE_FLIGHT}); the mayfly flag is the
-            // deprecated view of it, and reading the attribute is what can actually be written back. Only a player has
-            // any of that to remember, and only a player's entity type carries the attribute at all - asking a beast for
-            // it throws - so the snapshot stays at its defaults for anything else.
-            Player pilot = holder instanceof Player value ? value : null;
-            data.start(skill, found.ability(), holder.level().getGameTime(),
-                    pilot == null ? 0.0D : pilot.getAttributeValue(NeoForgeMod.CREATIVE_FLIGHT),
-                    pilot != null && pilot.getAbilities().flying,
-                    pilot == null ? 0.0F : pilot.getAbilities().getFlyingSpeed(), body.getUUID());
+            data.start(skill, found.ability(), holder.level().getGameTime(), body.getUUID());
             // The mount's own "the flight has begun" hook. It runs on the driver, because that is the entity a pack can
             // actually give an effect or a resource to; the mount itself is data with a body.
             found.type().actions().onMount().execute(holder, context);
@@ -348,13 +337,6 @@ public final class FlightService {
                 // Discarding is a removal, and a removal is what hands the artifact back and clears the seat markers:
                 // see EntityMountRemovalMixin, which is the one place that rule lives.
                 body.discard();
-            }
-            if (holder instanceof Player player) {
-                player.getAbilities().flying = data.previousFlight() > 0.0D && data.previousFlying();
-                AttributeInstance flight = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
-                if (flight != null) flight.setBaseValue(data.previousFlight());
-                player.getAbilities().setFlyingSpeed(data.previousFlyingSpeed());
-                player.onUpdateAbilities();
             }
             data.stop();
             return Result.failure(reason);

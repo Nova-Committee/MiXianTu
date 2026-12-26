@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.probe.verify;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.compat.ponder.PonderPickingCompatibility;
 import com.iafenvoy.mxt.compat.ponder.PonderTooltipCompatibility;
 import com.iafenvoy.mxt.data.formation.Formation.RequiredBlock;
@@ -47,8 +48,8 @@ public final class PonderSceneVerifyProbes {
 
     private static PonderScene fixture(ProbeContext context) {
         PonderLevel world = new PonderLevel(BlockPos.ZERO, context.level());
-        PonderScene scene = new PonderScene(world, new PonderLocalization(), "mxt",
-                Identifier.fromNamespaceAndPath("mxt", "formation_plate"), List.of(), List.of());
+        PonderScene scene = new PonderScene(world, new PonderLocalization(), MiXianTu.MOD_ID,
+                Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "formation_plate"), List.of(), List.of());
         FormationPreview preview = FormationPreview.prepare(List.of(
                 new RequiredBlock(new BlockPos(-1, 0, -1), Blocks.STONE.defaultBlockState()),
                 new RequiredBlock(new BlockPos(1, 2, 1), Blocks.GOLD_BLOCK.defaultBlockState()))).orElseThrow();

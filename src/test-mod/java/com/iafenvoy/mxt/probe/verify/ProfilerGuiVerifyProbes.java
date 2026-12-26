@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.probe.verify;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.network.payload.ProfilerSnapshotS2CPayload;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
@@ -64,7 +65,7 @@ public final class ProfilerGuiVerifyProbes {
         expect(context, "level 2 cannot receive profiling", ProfilerSubscriptions.mayView(LevelBasedPermissionSet.GAMEMASTER), false);
         expect(context, "level 3 can receive profiling", ProfilerSubscriptions.mayView(LevelBasedPermissionSet.ADMIN), true);
         expect(context, "level 4 can receive profiling", ProfilerSubscriptions.mayView(LevelBasedPermissionSet.OWNER), true);
-        CommandNode<CommandSourceStack> root = context.server().getCommands().getDispatcher().getRoot().getChild("mxt").getChild("debug");
+        CommandNode<CommandSourceStack> root = context.server().getCommands().getDispatcher().getRoot().getChild(MiXianTu.MOD_ID).getChild("debug");
         CommandSourceStack source = context.server().createCommandSourceStack();
         expect(context, "the whole debug subtree rejects level 2", root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER)), false);
         expect(context, "the whole debug subtree accepts level 3", root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN)), true);

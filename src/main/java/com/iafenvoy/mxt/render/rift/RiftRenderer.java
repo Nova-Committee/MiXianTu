@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.render.rift;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.config.MxtClientConfig;
 import com.iafenvoy.mxt.data.rift.RiftAppearance;
 import com.iafenvoy.mxt.data.rift.RiftPlacement;
@@ -39,7 +40,7 @@ import java.util.*;
 @EventBusSubscriber(Dist.CLIENT)
 public final class RiftRenderer {
     private static final CloseableResources.Slot<Cache> CACHE = ClientRenderResources.world(Cache::new);
-    private static final ContextKey<List<RiftClientState.Entry>> FALLBACK = new ContextKey<>(Identifier.fromNamespaceAndPath("mxt", "rift_fallback"));
+    private static final ContextKey<List<RiftClientState.Entry>> FALLBACK = new ContextKey<>(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "rift_fallback"));
 
     private RiftRenderer() {
     }

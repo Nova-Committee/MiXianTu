@@ -1,6 +1,7 @@
 package com.iafenvoy.mxt.registry;
 
 import com.iafenvoy.mxt.data.ability.render.MountRender;
+import com.iafenvoy.mxt.data.flight.FlightAltitude;
 import com.iafenvoy.mxt.data.aura.AuraMaximum;
 import com.iafenvoy.mxt.data.curse.CurseType;
 import com.iafenvoy.mxt.data.formation.FormationActionType;
@@ -35,6 +36,7 @@ public final class MxtRegistries {
     public static final DefaultedRegistry<MapCodec<? extends FormationActionType>> FORMATION_ACTION_TYPE = create("empty", MxtResourceKeys.FORMATION_ACTION_TYPE);
     public static final DefaultedRegistry<MapCodec<? extends FormationStroke>> FORMATION_STROKE_TYPE = create("circle", MxtResourceKeys.FORMATION_STROKE_TYPE);
     public static final DefaultedRegistry<MapCodec<? extends SecretRealmGeneration>> SECRET_REALM_GENERATION_TYPE = create("stem", MxtResourceKeys.SECRET_REALM_GENERATION_TYPE);
+    public static final DefaultedRegistry<MapCodec<? extends FlightAltitude>> FLIGHT_ALTITUDE_TYPE = create("unlimited", MxtResourceKeys.FLIGHT_ALTITUDE_TYPE);
 
     private static <T> DefaultedRegistry<T> create(String defaultKey, ResourceKey<? extends Registry<T>> key) {
         DefaultedRegistry<T> registry = new DefaultedMappedRegistry<>(defaultKey, key, Lifecycle.stable(), false);

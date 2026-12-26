@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.probe.verify;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.testmod.MxtTestMod;
@@ -36,7 +37,7 @@ public final class ResourceBarVerifyProbes {
         CommandNode<CommandSourceStack> saturn = root.getChild("resource");
         context.check("Saturn owns the root resource command", saturn != null && saturn.getChild("get") != null
                 && saturn.getChild("id") == null);
-        CommandNode<CommandSourceStack> mxt = root.getChild("mxt").getChild("resource");
+        CommandNode<CommandSourceStack> mxt = root.getChild(MiXianTu.MOD_ID).getChild("resource");
         context.check("MXT resource diagnostics keep their namespaced entry", mxt != null && mxt.getChild("id") != null
                 && mxt.getChild("id").getChild("bar") != null);
     }

@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.runtime.item;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.item.PillItem;
 import com.iafenvoy.saturn.api.ItemUseCycle;
 import com.iafenvoy.saturn.event.ResolveItemUseCycleEvent;
@@ -30,7 +31,7 @@ public final class PillUseService {
     }
 
     private record PillCycle() implements ItemUseCycle {
-        private static final Identifier PURPOSE = Identifier.fromNamespaceAndPath("mxt", "pill");
+        private static final Identifier PURPOSE = Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "pill");
 
         @Override
         public Identifier id() {

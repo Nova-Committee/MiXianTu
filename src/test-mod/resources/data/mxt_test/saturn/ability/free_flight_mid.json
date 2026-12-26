@@ -1,0 +1,11 @@
+{
+  "type": "mxt:free_flight",
+  "priority": 20,
+  "horizontal_speed": 12,
+  "ascent_speed": 6,
+  "descent_speed": 6,
+  "altitude": {
+    "type": "mxt:surface",
+    "height": 96
+  }
+}

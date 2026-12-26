@@ -2,6 +2,7 @@ package com.iafenvoy.mxt.probe.verify;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.attachment.TribulationAttachment;
 import com.iafenvoy.mxt.data.StormCloudOptions;
 import com.iafenvoy.mxt.data.Tribulation;
@@ -68,7 +69,7 @@ public final class StormCloudVerifyProbes {
         context.expect("storm cloud proxy includes the downward bolt", options.bounds(-100, 80, 30),
                 new AABB(-356, -50.5, -226, 156, 82.5, 286));
         context.expect("storm cloud registration", BuiltInRegistries.ENTITY_TYPE.getValue(
-                Identifier.fromNamespaceAndPath("mxt", "storm_cloud")), MxtEntityTypes.STORM_CLOUD.get());
+                Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "storm_cloud")), MxtEntityTypes.STORM_CLOUD.get());
         context.expect("storm cloud tracking range in chunks", MxtEntityTypes.STORM_CLOUD.get().clientTrackingRange(), 24);
 
         ServerLevel level = context.level();

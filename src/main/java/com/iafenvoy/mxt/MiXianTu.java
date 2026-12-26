@@ -50,6 +50,7 @@ public final class MiXianTu {
         MxtEntityDataSerializers.REGISTRY.register(bus);
         MxtEntityTypes.REGISTRY.register(bus);
         MxtEntityValueGetters.REGISTRY.register(bus);
+        MxtFlightAltitudes.REGISTRY.register(bus);
         MxtFormationActionTypes.REGISTRY.register(bus);
         MxtFormationStrokeTypes.REGISTRY.register(bus);
         MxtFormulaVariables.REGISTRY.register(bus);

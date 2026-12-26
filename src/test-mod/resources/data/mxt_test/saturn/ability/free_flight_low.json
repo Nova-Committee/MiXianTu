@@ -1,0 +1,25 @@
+{
+  "type": "mxt:free_flight",
+  "priority": 10,
+  "horizontal_speed": 6,
+  "ascent_speed": 3,
+  "descent_speed": 3,
+  "altitude": {
+    "type": "mxt:surface",
+    "height": 24
+  },
+  "costs": [
+    {
+      "type": "saturn:resource",
+      "resource": "mxt_test:flight_training",
+      "amount": 2
+    }
+  ],
+  "takeoff_costs": [
+    {
+      "type": "saturn:resource",
+      "resource": "mxt_test:flight_training",
+      "amount": 3
+    }
+  ]
+}

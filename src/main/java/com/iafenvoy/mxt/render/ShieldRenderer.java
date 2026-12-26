@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.render;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.attachment.ShieldAttachment;
 import com.iafenvoy.mxt.data.shield.EnergyShield;
 import com.iafenvoy.mxt.registry.MxtAttachments;
@@ -23,7 +24,7 @@ import java.util.List;
 
 @EventBusSubscriber(Dist.CLIENT)
 public final class ShieldRenderer {
-    private static final ContextKey<List<Shell>> SHELLS = new ContextKey<>(Identifier.fromNamespaceAndPath("mxt", "energy_shields"));
+    private static final ContextKey<List<Shell>> SHELLS = new ContextKey<>(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "energy_shields"));
     private static final Vertex[] SMALL = mesh(48), LARGE = mesh(160);
 
     private ShieldRenderer() {

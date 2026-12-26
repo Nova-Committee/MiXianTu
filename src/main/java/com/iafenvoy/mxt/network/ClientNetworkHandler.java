@@ -2,6 +2,7 @@ package com.iafenvoy.mxt.network;
 
 import com.iafenvoy.mxt.network.payload.*;
 import com.iafenvoy.mxt.render.rift.RiftClientState;
+import com.iafenvoy.mxt.runtime.flight.FreeFlightPrediction;
 import com.iafenvoy.mxt.runtime.world.AuraClientState;
 import com.iafenvoy.mxt.screen.menu.SpiritCraftingMenu;
 import com.iafenvoy.mxt.screen.ponder.FormationPonder;
@@ -25,6 +26,10 @@ public final class ClientNetworkHandler {
 
     static void onProfilerSnapshot(ProfilerSnapshotS2CPayload payload, IPayloadContext context) {
         ProfilerScreen.receive(payload);
+    }
+
+    static void onFreeFlight(FreeFlightS2CPayload payload, IPayloadContext context) {
+        FreeFlightPrediction.receive(context.player(), payload.motion());
     }
 
     static void onAuraState(AuraStateS2CPayload payload, IPayloadContext context) {

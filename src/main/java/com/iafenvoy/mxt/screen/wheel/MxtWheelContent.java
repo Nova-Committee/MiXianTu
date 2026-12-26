@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.screen.wheel;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.data.ability.AbilityAffinity;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.quality.ItemQuality;
@@ -36,10 +37,10 @@ public final class MxtWheelContent {
 
     public static void register() {
         WheelContent.register(MxtWheelSources.AURA, MxtWheelContent::auras);
-        WheelMenuContent.register(MxtWheelSources.CONTRACT, (player, source) -> player == null ? List.of() :
+        WheelMenuContent.register(MxtWheelSources.CONTRACT, (player, _) -> player == null ? List.of() :
                 ContractBells.selection(player).map(selection -> selection.orders().stream()
                         .<WheelMenuEntry>map(ContractWheelEntry::new).toList()).orElse(List.of()));
-        AbilityWheelTooltips.register(Identifier.fromNamespaceAndPath("mxt", "ability"), (player, ability, carrier, lines) -> {
+        AbilityWheelTooltips.register(Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "ability"), (player, ability, carrier, lines) -> {
             AbilityAffinity affinity = MxtRegistryCaches.ABILITY_AFFINITY.of(ability);
             if (affinity != null && !affinity.isEmpty())
                 lines.add(Component.translatable("wheel.mxt.tooltip.element", WheelTooltips.elements(affinity.elements())));

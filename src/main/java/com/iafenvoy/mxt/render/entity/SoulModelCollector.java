@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.render.entity;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.Model;
@@ -33,7 +34,7 @@ import java.util.List;
 // Local to a soul submission: shared vanilla renderers and models are never patched or mutated.
 final class SoulModelCollector implements SubmitNodeCollector {
     static final int TINT = 0x668FDFFF;
-    private static final Identifier WHITE = Identifier.fromNamespaceAndPath("mxt", "textures/entity/soul/white.png");
+    private static final Identifier WHITE = Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "textures/entity/soul/white.png");
     private final OrderedSubmitNodeCollector delegate;
     private final @Nullable Model<?> body;
     private final @Nullable Identifier texture;

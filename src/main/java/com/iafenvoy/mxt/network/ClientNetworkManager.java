@@ -17,6 +17,7 @@ public final class ClientNetworkManager {
         event.register(RiftSyncS2CPayload.TYPE, new MainThreadPayloadHandler<>(ClientNetworkHandler::onRiftSync));
         event.register(RiftEditorS2CPayload.TYPE, new MainThreadPayloadHandler<>(ClientNetworkHandler::onRiftEditor));
         event.register(ProfilerSnapshotS2CPayload.TYPE, new MainThreadPayloadHandler<>(ClientNetworkHandler::onProfilerSnapshot));
+        event.register(FreeFlightS2CPayload.TYPE, new MainThreadPayloadHandler<>(ClientNetworkHandler::onFreeFlight));
         event.register(AuraStateS2CPayload.TYPE, new MainThreadPayloadHandler<>(ClientNetworkHandler::onAuraState));
         event.register(SpiritCraftingStateS2CPayload.TYPE, new MainThreadPayloadHandler<>(ClientNetworkHandler::onSpiritCraftingState));
         event.register(FormationStructureS2CPayload.TYPE, new MainThreadPayloadHandler<>(ClientNetworkHandler::onFormationStructure));

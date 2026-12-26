@@ -2,6 +2,7 @@ package com.iafenvoy.mxt.registry;
 
 import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.data.ability.type.FlightControlAbilityType;
+import com.iafenvoy.mxt.data.ability.type.FreeFlightAbilityType;
 import com.iafenvoy.mxt.data.ability.type.MountAbilityType;
 import com.iafenvoy.mxt.data.ability.type.StorageAbilityType;
 import com.iafenvoy.mxt.data.ability.type.WordAbilityType;
@@ -16,6 +17,7 @@ public final class MxtAbilityTypes {
     public static final DeferredRegister<MapCodec<? extends AbilityType>> REGISTRY = DeferredRegister.create(SaturnRegistries.ABILITY_TYPE, MiXianTu.MOD_ID);
 
     public static final DeferredHolder<MapCodec<? extends AbilityType>, MapCodec<WordAbilityType>> WORD = REGISTRY.register("word", () -> WordAbilityType.CODEC);
+    public static final DeferredHolder<MapCodec<? extends AbilityType>, MapCodec<FreeFlightAbilityType>> FREE_FLIGHT = REGISTRY.register("free_flight", () -> FreeFlightAbilityType.CODEC);
     // What used to be the artifact ability table: two capabilities and a vehicle declaration, now ordinary ability
     // types, so any source that can grant an ability can grant storage, a periodic price or the skill that flies.
     public static final DeferredHolder<MapCodec<? extends AbilityType>, MapCodec<MountAbilityType>> MOUNT = REGISTRY.register("mount", () -> MountAbilityType.CODEC);
