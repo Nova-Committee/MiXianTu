@@ -39,7 +39,7 @@ public final class MiXianTu {
         MxtBlockEntities.REGISTRY.register(bus);
         MxtBlocks.REGISTRY.register(bus);
         MxtCosts.REGISTRY.register(bus);
-        MxtCreativeModeTabs.REGISTRY.register(bus);
+        MxtCreativeTabs.REGISTRY.register(bus);
         MxtCriteriaTriggers.REGISTRY.register(bus);
         MxtCurseTypes.REGISTRY.register(bus);
         MxtDamageConditions.REGISTRY.register(bus);
