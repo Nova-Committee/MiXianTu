@@ -242,10 +242,11 @@ public final class CultivationService {
         return minorStageIndex(count, progress, total);
     }
 
-    private static double minorStageIndex(int count, double progress, double total) {
+    public static double minorStageIndex(int count, double progress, double total) {
         if (count == 0 || !Double.isFinite(progress) || progress < 0.0D || MiscUtil.positive(total) <= 0.0D)
             return Double.NaN;
-        return Math.min(count - 1, Math.floor(progress * count / total));
+        double scaled = progress * count;
+        return Math.min(count - 1, Math.floor(Double.isFinite(scaled) ? scaled / total : progress / total * count));
     }
 
     private static boolean meetsRequirements(LivingEntity entity, RealmStage target, FormulaContext context) {
@@ -321,9 +322,11 @@ public final class CultivationService {
         RealmStage stage = target.value();
         double breakthroughExp = stage.breakthroughExp().evaluate(context);
         double maxExperience = stage.maxExperience().evaluate(context);
-        return Double.isFinite(breakthroughExp) && Double.isFinite(maxExperience)
-                && breakthroughExp >= 0.0D && maxExperience >= breakthroughExp
-                ? new Threshold(breakthroughExp, maxExperience) : null;
+        return validThreshold(breakthroughExp, maxExperience) ? new Threshold(breakthroughExp, maxExperience) : null;
+    }
+
+    public static boolean validThreshold(double breakthroughExp, double maxExperience) {
+        return Double.isFinite(breakthroughExp) && Double.isFinite(maxExperience) && breakthroughExp >= 0.0D && maxExperience >= breakthroughExp;
     }
 
     private record Threshold(double breakthroughExp, double maxExperience) {

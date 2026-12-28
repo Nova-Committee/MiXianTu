@@ -3,6 +3,7 @@ import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 
 import com.google.gson.JsonParser;
+import com.iafenvoy.mxt.api.CultivationChain;
 import com.iafenvoy.saturn.attachment.AbilityAttachment;
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
@@ -15,6 +16,7 @@ import com.iafenvoy.mxt.data.cultivation.Technique;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.mxt.event.FriendEvent;
 import com.iafenvoy.mxt.probe.Probe;
+import com.iafenvoy.mxt.probe.RuntimeBenchmarks;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.probe.ProbeKit;
@@ -67,7 +69,59 @@ public final class CultivationProbes {
     }
 
     public static List<Probe> probes() {
-        return List.of(Probe.on(Probe.GRID, "cultivation/method/baseline", CultivationProbes::baseline), Probe.on(Probe.GRID, "cultivation/method/technique", CultivationProbes::technique), Probe.on(Probe.GRID, "cultivation/method/attachment", CultivationProbes::attachment), Probe.on(Probe.GRID, "cultivation/method/upkeep", CultivationProbes::upkeep), Probe.on(Probe.GRID, "cultivation/method/pair", CultivationProbes::pair), Probe.on(Probe.GRID, "cultivation/method/partner", CultivationProbes::partner), Probe.on(Probe.GRID, "cultivation/method/actions", CultivationProbes::actions), Probe.on(Probe.GRID, "cultivation/method/pick", CultivationProbes::pick), Probe.on(Probe.GRID, "cultivation/method/forget", CultivationProbes::forget), Probe.on(Probe.GRID, "cultivation/method/mutual", CultivationProbes::mutual));
+        return List.of(Probe.of("cultivation/chain_snapshot", CultivationProbes::chainSnapshot),
+                Probe.of("cultivation/chain_snapshot_benchmark", CultivationProbes::chainBenchmark),
+                Probe.on(Probe.GRID, "cultivation/method/baseline", CultivationProbes::baseline), Probe.on(Probe.GRID, "cultivation/method/technique", CultivationProbes::technique), Probe.on(Probe.GRID, "cultivation/method/attachment", CultivationProbes::attachment), Probe.on(Probe.GRID, "cultivation/method/upkeep", CultivationProbes::upkeep), Probe.on(Probe.GRID, "cultivation/method/pair", CultivationProbes::pair), Probe.on(Probe.GRID, "cultivation/method/partner", CultivationProbes::partner), Probe.on(Probe.GRID, "cultivation/method/actions", CultivationProbes::actions), Probe.on(Probe.GRID, "cultivation/method/pick", CultivationProbes::pick), Probe.on(Probe.GRID, "cultivation/method/forget", CultivationProbes::forget), Probe.on(Probe.GRID, "cultivation/method/mutual", CultivationProbes::mutual));
+    }
+
+    private static void chainSnapshot(ProbeContext context) {
+        Identifier aura = Identifier.parse("mxt_test:flight_training");
+        CultivationChain chain = CultivationChain.find(context.registries(), aura).orElseThrow();
+        report(context, "cultivation chain: shared index", chain.isCurrent()
+                && chain == CultivationChain.inspect(context.registries(), aura).chain().orElseThrow());
+        CultivationChain.Stage first = chain.stages().getFirst();
+        CultivationChain.Stage tail = chain.stages().getLast();
+        Identifier mid = Identifier.parse("mxt_test:flight_training_mid");
+        report(context, "cultivation chain: navigation and ratio", chain.isCurrent() && chain.auraId().equals(aura)
+                && chain.next(first.id()).orElseThrow().id().equals(mid) && chain.previous(mid).orElseThrow().equals(first)
+                && chain.previous(first.id()).isEmpty() && chain.next(tail.id()).isEmpty()
+                && close(chain.progressRatio(35).orElseThrow(), .5) && chain.progressRatio(50).isEmpty());
+        report(context, "cultivation chain: assessment", chain.assess(mid, 19) == CultivationChain.Assessment.INSUFFICIENT_PROGRESS
+                && chain.assess(mid, 20) == CultivationChain.Assessment.ELIGIBLE
+                && chain.assess(mid, Double.NaN) == CultivationChain.Assessment.INVALID_PROGRESS
+                && chain.assess(aura, 20) == CultivationChain.Assessment.UNKNOWN_STAGE
+                && CultivationChain.inspect(context.registries(), Identifier.parse("mxt_test:missing_aura"))
+                .failure().orElseThrow() == CultivationChain.Failure.UNKNOWN_AURA);
+        Identifier foundation = Identifier.parse("mxt_test:foundation");
+        CultivationChain qi = CultivationChain.find(context.registries(), Identifier.parse("mxt_test:qi")).orElseThrow();
+        CultivationChain.Requirements entry = qi.requirements(foundation).orElseThrow();
+        report(context, "cultivation chain: contextual gates remain unknown", entry.conditions().size() == 1
+                && entry.costs().size() == 1 && entry.tribulation().isPresent()
+                && qi.assess(foundation, 100) == CultivationChain.Assessment.REQUIRES_CONTEXT
+                && CultivationChain.focusGroup(context.registries(), Identifier.parse("mxt_test:focus_one"))
+                .orElseThrow().equals(Identifier.parse("mxt_test:spirit_power")));
+        CultivationChain.Position below = chain.position(19).orElseThrow();
+        CultivationChain.Position entered = chain.position(20).orElseThrow();
+        report(context, "cultivation chain: entry thresholds",
+                chain.stages().size() == 3 && close(first.baseExperience(), 0) && close(first.requiredProgress(), 10)
+                        && close(tail.baseExperience(), 50) && close(tail.maximumProgress(), 30));
+        report(context, "cultivation chain: boundary and minor stages",
+                below.stage().equals(first) && below.minorStage().orElse(-1) == 1
+                        && entered.stage().index() == 1 && close(entered.progress(), 0)
+                        && entered.minorStage().orElse(-1) == 0 && chain.position(50).orElseThrow().minorStage().isEmpty());
+        report(context, "cultivation chain: caller ceiling and invalid inputs",
+                close(chain.advance(18, 5, 19), 19) && close(chain.advance(18, 5, 50), 23)
+                        && close(chain.advance(20, 1, 19), 20) && close(chain.advance(18, Double.NaN, 50), 18)
+                        && chain.position(-1).isEmpty()
+                        && CultivationChain.find(context.registries(), Identifier.parse("mxt_test:missing_aura")).isEmpty());
+    }
+
+    private static void chainBenchmark(ProbeContext context) {
+        Identifier aura = Identifier.parse("mxt_test:flight_training");
+        CultivationChain chain = CultivationChain.find(context.registries(), aura).orElseThrow();
+        RuntimeBenchmarks.measure(context, "cultivation position", 100_000, i -> chain.position(i % 100).orElseThrow().stage().index(), 130_000);
+        RuntimeBenchmarks.measure(context, "cultivation cached lookup", 10_000, i -> CultivationChain.find(context.registries(), aura)
+                .orElseThrow().stages().size(), 30_000);
     }
 
     // 1. Asking starts nothing, and the method that asks for nothing (requirement ②) answers for a body with no

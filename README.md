@@ -16,7 +16,7 @@ and gameplay definitions, while MiXianTu's data tables and item bindings connect
 
 ## Links
 
-- **[Documentation](https://docs.iafenvoy.com/docs/mod/mxt)**: player, datapack, KubeJS and Java development guides.
+- **[Documentation](https://docs.iafenvoy.com/en/docs/mod/mxt)**: player, datapack, KubeJS and Java development guides.
 - **[Datapack Visual Editor](https://datapack.mcdev.tech/)**: edit this mod's datapacks in the browser as a form, with
   field descriptions and registry completion, so you never have to write JSON by hand.
 
@@ -54,36 +54,56 @@ datapacks or content packs; installing the mod alone does not give you a complet
   publish and subscribe to; register items from a script first and let the binding tables handle them.
 - **Java API**: interfaces for data table registration, attachments, networking, screens and client rendering.
 
-See the [Documentation](https://docs.iafenvoy.com/docs/mod/mxt/tutorial/) for more information.
+See the [Documentation](https://docs.iafenvoy.com/en/docs/mod/mxt/tutorial/) for more information.
 
 ## Core Mod Content
 
-| Module                         | Description                                                                                                                                                                      |
-|--------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Character UI                   | Browse equipment and contract ability pages and view character information, resources and aura.                                                                                  |
-| Resources                      | Define numeric resources such as cultivation progress and spirit power, with regeneration, consumption rules and HUD bars.                                                       |
-| Aura                           | Configure aura concentration by dimension, biome and block, with changes over time, formation interactions, queries and visual feedback.                                         |
-| Cultivation and Realms         | Accumulate cultivation progress through meditation and advance through realms according to datapack requirements; optionally integrate lifespan changes with Reincarnation.      |
-| Elements                       | Define elements and their overcoming and adaptation relations for spirit roots, aura and other systems.                                                                          |
-| Spirit Roots and Physiques     | Grant cultivation modifiers, ability effects and passive attributes, with configurable acquisition requirements, exclusions and activation.                                      |
-| Techniques                     | Learn active abilities and passive bonuses from technique books, with exclusion rules controlling which techniques can be studied together.                                      |
-| Abilities and Curses           | Configure ability costs, cooldowns, duration, targeting and event triggers, plus visual effects and curses that trigger periodically or can be purified.                         |
-| Formations                     | Build and activate formations that consume resources, apply area effects and temporarily grant buffs or debuffs.                                                                 |
-| Tribulations                   | Run sequences of actions, delays and condition checks during breakthroughs, with scaling difficulty and separate success and failure outcomes.                                   |
-| Souls                          | Preserve entity snapshots as translucent apparitions, with configurable death generation, command creation, reclaiming and expiry.                                               |
-| Creature Profiles & Contracts  | Define creature attributes, inner cores and mastery progression; contract creatures and command them to follow, wander, hold position or return.                                 |
-| Secret Realms                  | Create instance dimensions with configurable generation, structures, landing positions, limits and entry rules; edit planar portals, summon them with tokens and export layouts. |
-| Spirit Crafting Table          | Craft with recipes that consume both materials and aura, charging aura when the result is taken.                                                                                 |
-| Pills and Medicinal Properties | Define pills, medicinal properties, usage limits, cooldowns and toxicity, alongside shared heat sources.                                                                         |
-| Spirit Herbs                   | Add growth, age and harvesting rules to existing blocks, with fruit quality determined by herb age.                                                                              |
-| Item Binding                   | Attach passive behavior, attribute modifiers and abilities triggered by use or attack to existing items.                                                                         |
-| Talismans                      | Provide carriers, aura infusion, invocation rules and shared tools, with configurable targeting, costs, consumption and durability.                                              |
-| Quality                        | Define quality tiers and resolve an item's quality from its component, its definition or a registry default.                                                                     |
-| Artifacts                      | Give existing items aura storage and abilities, and configure flying artifacts with speed, seats, fuel and appearance.                                                           |
-| Economy                        | Define item currencies and denominations, exchange money with change, and settle player trades through stations and cheques.                                                     |
-| Curios Slots                   | Equip back weapons, belt items and artifacts, with character rendering and keybinds for main-hand swapping.                                                          |
-| Energy Shields | Fixed and player-following spheres filter entry and exit independently, intercept projectiles and show cracks as durability falls. |
-| Friend and Foe Identification  | Maintain temporary or persistent friend lists and let mods or scripts provide relationship checks.                                                                               |
+### Shared rules and resources
+
+| Module | Description |
+| --- | --- |
+| Datapack rules | Combine Saturn conditions, actions, triggers, formulas and costs to control loading and runtime behavior. |
+| Resources | Define recovery and costs for cultivation experience, spiritual power and other resources. Show balances on the HUD. |
+| Elements and reactions | Define elemental affinities, resistances and reactions, including trigger sources and consumption. |
+| Ambient aura | Set aura levels by dimension, biome and block. Time and formations affect local readings, particles, fog and HUD feedback. |
+| Item binding and quality | Attach attributes, passive effects and abilities to existing items. Resolve quality from stack components, item definitions or registry defaults, in that order. |
+| Abilities | Configure targets, costs, cooldowns, duration and triggers. Add sword arcs, meteors or beams. |
+| Friends and targeting | Resolve temporary and permanent friendships by UUID. Mods and scripts can contribute decisions. FTB Teams supports offline teammates. |
+
+### Characters and progression
+
+| Module | Description |
+| --- | --- |
+| Spirit roots and physiques | Set acquisition rules and exclusions that affect cultivation speed, abilities, attributes and damage. |
+| Techniques | Learn active and passive abilities from manuals. Set prerequisites, costs and cooldowns for switching focus within a group. |
+| Cultivation and realms | Gain experience through meditation and advance through realms and minor stages. Query progress without an entity or adjust lifespan through Reincarnation. |
+| Creature progression | Define attributes, inner cores and level chains in creature profiles. Let spirit beasts grow through proficiency. |
+| Contracts and commands | Form contracts and use a bell to command spirit beasts to follow, wander, guard or return. Store them in a spirit beast bag. |
+| Character screen and wheel | Inspect equipment, contracts and resources. Hold R to select an ability or aura. Secondary wheels reflect equipment and contracted beasts. |
+
+### Combat and exploration
+
+| Module | Description |
+| --- | --- |
+| Curses | Apply recurring effects to characters and configure how they trigger and clear. |
+| Energy shields | Deploy stationary or mobile shields with separate entry and exit rules, projectile interception and visible cracks as durability drops. |
+| Formations | Build area effects that consume resources over time and temporarily grant buffs or debuffs. |
+| Free flight | Set speeds, altitude limits, upkeep and controlled descent on ability loss. Players and other living entities can share flight rules. |
+| Tribulations | Sequence actions, delays and checks during breakthroughs. Scale difficulty by realm and aura and define separate outcomes. |
+| Souls | Preserve an entity snapshot as a translucent apparition on death. Support command-based creation, retrieval and expiry. |
+| Secret realms | Create instanced dimensions with custom terrain, structures, spawn points, capacity and time limits. Summon portals with tokens and export layouts. |
+
+### Equipment, crafting and trade
+
+| Module | Description |
+| --- | --- |
+| Equipment slots | Equip back, waist and artifact slots, display equipment on the character and swap items with the main hand by hotkey. |
+| Artifacts and mounted flight | Store spiritual power and grant abilities through items. Configure speed, seats, fuel and appearance for flying artifacts. |
+| Spirit crafting table | Combine ingredients according to a recipe and charge aura when the output is collected. |
+| Spirit herbs | Give existing blocks growth and harvest rules. Determine yield quality from plant age. |
+| Pills and medicinal properties | Define medicinal properties, uses, cooldowns and toxicity. Integrate custom heat sources. |
+| Talismans | Define carriers, infusion and activation rules, including targets, costs, consumption and durability. |
+| Currency and trade | Assign denominations to items and support exchange, change, direct trades, trading stations and checks. |
 
 Reincarnation is optional and provides lifespan, aging, reincarnation and past-life queries. Datapacks can adjust
 lifespan through breakthrough success actions. Reincarnation's attachment tags determine which data survives
@@ -91,7 +111,7 @@ reincarnation. By default, that data is cleared.
 
 Supported Yes Steve Model packs can switch to the meditation pose during cultivation. To hide the notice shown
 when you join a world, turn off **Client Settings → Compatibility → YSM Compatibility Notice**.
-For model pack setup, see [Yes Steve Model Compatibility](https://docs.iafenvoy.com/docs/mod/mxt/player-guide/ysm).
+For model pack setup, see [Yes Steve Model Compatibility](https://docs.iafenvoy.com/en/docs/mod/mxt/player-guide/ysm).
 
 ## Addons
 
@@ -101,7 +121,7 @@ items appear in the MiXianTu creative tab. Datapacks or content packs define the
 
 | Addon                                                                              | Features                                                                                                                   |
 |------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| [Alchemy Workstations](https://docs.iafenvoy.com/docs/mod/mxt/addons/alchemy/)     | Modular furnaces, walls and input/output bins, with furnace and wall definitions, temperature control and alchemy recipes. |
+| [Alchemy Workstations](https://www.curseforge.com/minecraft/mc-mods/alchemy-workstations)     | Modular furnaces, walls and input/output bins, with furnace and wall definitions, temperature control and alchemy recipes. |
 | [Forging Workstations](https://www.curseforge.com/minecraft/mc-mods/mxt-forging)   | Forge tables, forging workflows, blueprints, methods and tool/blueprint bindings.                                          |
 | [Talisman Workstations](https://www.curseforge.com/minecraft/mc-mods/mxt-talisman) | Drawing workstations, guided talisman tracing, stroke scoring, quality grading and drawing recipes.                        |
 
@@ -111,7 +131,7 @@ items appear in the MiXianTu creative tab. Datapacks or content packs define the
 
 | Dependency                                         | Requirement                                     |
 |----------------------------------------------------|-------------------------------------------------|
-| Jupiter, Saturn, ApricityUI                        | Required; install separately.                   |
+| Jupiter, Saturn 1.7.0+, ApricityUI                        | Required; install separately.                   |
 | Curios, Ponder, Catnip and other bundled libraries | Included; no separate installation needed.      |
 | Reincarnation                                      | Optional; lifespan and reincarnation.           |
 | KubeJS                                             | Optional; scripted content.                     |

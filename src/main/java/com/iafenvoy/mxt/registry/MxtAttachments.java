@@ -3,6 +3,7 @@ package com.iafenvoy.mxt.registry;
 import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.attachment.*;
 import com.iafenvoy.mxt.runtime.creature.BoundBeastsAttachment;
+import com.iafenvoy.mxt.runtime.flight.LivingFlightService;
 import com.iafenvoy.mxt.runtime.formation.FormationWorldAttachment;
 import com.iafenvoy.mxt.runtime.world.AuraWorldAttachment;
 import com.iafenvoy.mxt.runtime.world.SecretRealmWorldAttachment;
@@ -46,6 +47,7 @@ public final class MxtAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CreatureSpiritAttachment>> CREATURE_SPIRIT = entity("creature_spirit", CreatureSpiritAttachment::new, CreatureSpiritAttachment.CODEC);
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<PillToxicityAttachment>> PILL_TOXICITY = entity("pill_toxicity", PillToxicityAttachment::new, PillToxicityAttachment.CODEC);
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<PillUsageAttachment>> PILL_USAGE = entity("pill_usage", PillUsageAttachment::new, PillUsageAttachment.CODEC);
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<LivingFlightService.State>> FREE_FLIGHT = REGISTRY.register("free_flight", () -> AttachmentType.builder(LivingFlightService.State::new).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<FlightAttachment>> FLIGHT = entityWithoutDeathCopy("flight", FlightAttachment::new, FlightAttachment.CODEC);
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<PerchAttachment>> PERCH = entityWithoutDeathCopy("perch", PerchAttachment::new, PerchAttachment.CODEC);
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<FriendAttachment>> FRIEND = entityServerOnly("friend", FriendAttachment::new, FriendAttachment.CODEC);

@@ -24,8 +24,7 @@ public abstract class SoulEvent extends EntityEvent {
     }
 
     public State getState() {
-        return new State(this.soul.active(), this.soul.origin(), this.soul.createdAt(), this.soul.source(),
-                this.soul.manifestation());
+        return new State(this.soul.active(), this.soul.origin(), this.soul.createdAt(), this.soul.source(), this.soul.manifestation());
     }
 
     public record State(boolean active, String origin, long createdAt, String source, Optional<UUID> manifestation) {

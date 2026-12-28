@@ -4,7 +4,7 @@ import com.iafenvoy.mxt.data.flight.FlightAltitude;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.function.DoubleSupplier;
 
@@ -20,8 +20,8 @@ public record SurfaceFlightAltitude(double height, FlightAltitude fallback) impl
     }
 
     @Override
-    public double ceiling(ServerPlayer player, double takeoffY, DoubleSupplier naturalSurface) {
+    public double ceiling(LivingEntity entity, double takeoffY, DoubleSupplier naturalSurface) {
         double ground = naturalSurface.getAsDouble();
-        return Double.isFinite(ground) ? ground + this.height : this.fallback.ceiling(player, takeoffY, naturalSurface);
+        return Double.isFinite(ground) ? ground + this.height : this.fallback.ceiling(entity, takeoffY, naturalSurface);
     }
 }

@@ -14,6 +14,7 @@ import com.iafenvoy.mxt.data.progression.Progression;
 import com.iafenvoy.mxt.data.quality.ItemQuality;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.registry.RegistryPrecedence;
+import com.iafenvoy.mxt.runtime.hold.HoldLookup;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.cache.*;
 import com.iafenvoy.saturn.util.HolderHelper;
@@ -46,6 +47,7 @@ public final class MxtRegistryCaches {
     public static final ItemMatcherCache<TechniqueBinding> TECHNIQUE_BINDINGS = new ItemMatcherCache<>(MxtResourceKeys.TECHNIQUE_BINDING);
 
     public static void init() {
+        HoldLookup.init();
         // Change is made greedily, so the set it is made from is checked when the pack loads.
         CurrencyChangeCache.of();
     }

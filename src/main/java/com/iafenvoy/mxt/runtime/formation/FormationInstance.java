@@ -25,8 +25,8 @@ public final class FormationInstance {
             Identifier.CODEC.fieldOf("formation").forGetter(FormationInstance::formation),
             Codec.DOUBLE.fieldOf("radius").forGetter(FormationInstance::radius),
             FormationOwners.CODEC.lenientOptionalFieldOf("owners", FormationOwners.NONE).forGetter(FormationInstance::owners),
-            // The shape of the one field an older save has; read so an existing array keeps its owner.
-            UUIDUtil.CODEC.lenientOptionalFieldOf("owner").forGetter(_ -> Optional.empty()),//FIXME::Empty
+            // Read the legacy UUID only. Writing owners alone prevents a removed owner returning on reload.
+            UUIDUtil.CODEC.lenientOptionalFieldOf("owner").forGetter(_ -> Optional.empty()),
             Codec.LONG.lenientOptionalFieldOf("maintenance_count", 0L).forGetter(FormationInstance::maintenanceCount),
             // Kept so a display module can time an animation from the moment the array was raised. A row without it
             // reads as raised at time zero, which puts any animation already past its end.

@@ -118,6 +118,20 @@ public final class AuraHudVerifyProbes {
         ServerLevel level = context.level();
         BlockPos position = context.at(4, 2, 4);
         LevelChunk chunk = level.getChunkAt(position);
+        var previous = level.getBlockState(position);
+        var original = chunk.getData(MxtAttachments.AURA_CHUNK);
+        // Other arenas can share this chunk. This sample needs fresh stock with no other visitors.
+        chunk.setData(MxtAttachments.AURA_CHUNK, new AuraChunkAttachment());
+        try {
+            positionSample(context, aura, level, position, chunk);
+        } finally {
+            level.setBlockAndUpdate(position, previous);
+            chunk.setData(MxtAttachments.AURA_CHUNK, original);
+            com.iafenvoy.mxt.runtime.world.AuraQueryCache.invalidateResults(level);
+        }
+    }
+
+    private static void positionSample(ProbeContext context, Holder<Aura> aura, ServerLevel level, BlockPos position, LevelChunk chunk) {
         AuraService.ensureInitialized(chunk, position);
         level.setBlockAndUpdate(position, MxtBlocks.SPIRIT_STONE_ORE.get().defaultBlockState());
         BlockAuraService.rebuild(chunk, SectionPos.blockToSectionCoord(position.getY()));
@@ -126,6 +140,8 @@ public final class AuraHudVerifyProbes {
         AuraResult actual = AuraService.getPositionAura(level, position);
         AuraResult environment = AuraService.getSensedAura(level, position);
         AuraPool localPool = actual.pool(aura);
+        context.note("ore supplied=" + localPool.supplied() + " actual=" + localPool.amount()
+                + " environment=" + environment.pool(aura).amount());
         context.check("the adjacent stock supplies almost the whole ore contribution", localPool.supplied() > 4.9D);
         context.check("the ore contributes to actual rather than environmental concentration",
                 localPool.amount() > environment.pool(aura).amount());

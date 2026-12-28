@@ -1,6 +1,12 @@
 package com.iafenvoy.mxt.probe.verify;
 
+import com.iafenvoy.mxt.api.FreeFlight;
+import com.iafenvoy.mxt.event.FreeFlightPermissionEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import java.util.function.Consumer;
 import com.iafenvoy.mxt.probe.Probe;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.probe.ProbeKit;
@@ -20,6 +26,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 
 import java.util.List;
+import java.util.Arrays;
+import java.util.function.IntPredicate;
+import net.minecraft.world.entity.LivingEntity;
 
 public final class FreeFlightProbes {
     private FreeFlightProbes() {
@@ -27,10 +36,121 @@ public final class FreeFlightProbes {
 
     public static List<Probe> probes() {
         return List.of(Probe.of("verify/free_flight/payment", FreeFlightProbes::payment),
+                Probe.of("verify/free_flight/performance", FreeFlightProbes::performance),
+                Probe.of("verify/free_flight/living", FreeFlightProbes::living),
                 Probe.of("verify/free_flight/permission", FreeFlightProbes::permission),
                 Probe.of("verify/free_flight/movement", FreeFlightProbes::movement),
                 Probe.of("verify/free_flight/realm", FreeFlightProbes::realm),
                 Probe.of("verify/free_flight/exhaustion", FreeFlightProbes::exhaustion));
+    }
+
+    private static void performance(ProbeContext context) {
+        LivingEntity[] entities = new LivingEntity[128];
+        var source = context.id("pilot");
+        var resource = context.require(SaturnResourceKeys.RESOURCE, "flight_training");
+        for (int i = 0; i < entities.length; i++) {
+            var cow = EntityType.COW.create(context.level(), EntitySpawnReason.COMMAND);
+            if (cow == null) {
+                context.fail("missing cow");
+                return;
+            }
+            cow.setPos(Vec3.atBottomCenterOf(context.at(2, 2, 2)));
+            entities[i] = cow;
+        }
+        try {
+            measure(context, "inspect_empty", entities.length, i -> FreeFlight.inspect(entities[i]).reason() == FreeFlight.Reason.NO_ABILITY);
+            for (var entity : entities) {
+                FreeFlight.grant(entity, context.id("free_flight_low"), source);
+                ProbeKit.ensureResource(entity, entity.getData(SaturnAttachments.RESOURCE_HOLDER), resource, 10);
+            }
+            measure(context, "inspect_granted", entities.length, i -> FreeFlight.inspect(entities[i]).reason() == FreeFlight.Reason.OK);
+            measure(context, "paid_cycle", entities.length, i -> {
+                LivingEntity entity = entities[i];
+                var balance = entity.getData(SaturnAttachments.RESOURCE_HOLDER);
+                balance.set(resource, 10.0);
+                return FreeFlight.start(entity, source).flying() && balance.get(resource) == 5.0
+                        && FreeFlight.release(entity, source).phase() == FreeFlight.Phase.IDLE;
+            });
+        } finally {
+            for (var entity : entities) entity.discard();
+        }
+    }
+
+    private static void measure(ProbeContext context, String name, int count, IntPredicate operation) {
+        long[] samples = new long[1024];
+        boolean valid = true;
+        for (int i = 0; i < count; i++) valid &= operation.test(i);
+        for (int i = 0; i < samples.length; i++) {
+            long start = System.nanoTime();
+            valid &= operation.test(i % count);
+            samples[i] = System.nanoTime() - start;
+        }
+        Arrays.sort(samples);
+        int n = samples.length;
+        context.note(name + " entities=" + count + " warmup=" + count + " n=" + n + " ns mean=" + Arrays.stream(samples).sum() / n
+                + " P50=" + samples[(n - 1) / 2] + " P95=" + samples[(n * 95 - 1) / 100]
+                + " P99=" + samples[(n * 99 - 1) / 100] + " max=" + samples[n - 1]);
+        context.check(name + " results correct", valid);
+    }
+
+    private static void living(ProbeContext context) {
+        var cow = EntityType.COW.create(context.level(), EntitySpawnReason.COMMAND);
+        if (cow == null) {
+            context.fail("missing cow");
+            return;
+        }
+        cow.setPos(Vec3.atBottomCenterOf(context.at(2, 2, 2)));
+        var source = context.id("pilot");
+        var other = context.id("competitor");
+        var low = context.id("free_flight_low");
+        var mid = context.id("free_flight_mid");
+        var balance = cow.getData(SaturnAttachments.RESOURCE_HOLDER);
+        var resource = context.require(SaturnResourceKeys.RESOURCE, "flight_training");
+        ProbeKit.ensureResource(cow, balance, resource, 10);
+        balance.set(resource, 0.0);
+        context.expect("ungranted", FreeFlight.inspect(cow).reason(), FreeFlight.Reason.NO_ABILITY);
+        context.check("temporary grant", FreeFlight.grant(cow, low, source));
+        context.expect("preflight rejects empty balance", FreeFlight.preflight(cow).reason(), FreeFlight.Reason.INSUFFICIENT_COST);
+        balance.set(resource, 10.0);
+        Consumer<FreeFlightPermissionEvent> forbid = event -> {
+            if (event.getEntity() == cow && event.getPosition().equals(cow.blockPosition())) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(forbid);
+        try {
+            context.expect("flight region denial", FreeFlight.start(cow, source).reason(), FreeFlight.Reason.FORBIDDEN);
+            context.check("neighboring region allowed", FreeFlight.permit(cow, cow.blockPosition().above()));
+        } finally {
+            NeoForge.EVENT_BUS.unregister(forbid);
+        }
+        context.expect("takeoff affordable", FreeFlight.preflight(cow).reason(), FreeFlight.Reason.OK);
+        context.expect("preview does not bill", balance.get(resource), 10.0);
+        context.check("takeoff", FreeFlight.start(cow, source).flying());
+        context.expect("concurrent controller refused", FreeFlight.start(cow, other).reason(), FreeFlight.Reason.BUSY);
+        context.expect("duplicate start", FreeFlight.start(cow, source).phase(), FreeFlight.Phase.FLYING);
+        context.expect("single payment", balance.get(resource), 5.0);
+        cow.getData(SaturnAttachments.ABILITY_HOLDER).grant(context.require(SaturnResourceKeys.ABILITY, mid), other);
+        FreeFlight.grant(cow, mid, source);
+        var upgraded = FreeFlight.tick(cow, source);
+        context.expect("merged grants", upgraded.profile().orElseThrow().sources(), java.util.Set.of(source, other));
+        context.expect("priority upgrade", upgraded.motion().horizontal(), 0.6);
+        FreeFlight.revoke(cow, mid, source);
+        context.expect("permanent grant retained", FreeFlight.tick(cow, source).motion().horizontal(), 0.6);
+        cow.getData(SaturnAttachments.ABILITY_HOLDER).revoke(context.require(SaturnResourceKeys.ABILITY, mid), other);
+        cow.setOnGround(false);
+        balance.set(resource, 0.0);
+        var descent = FreeFlight.tick(cow, source);
+        context.expect("upkeep unavailable", descent.reason(), FreeFlight.Reason.INSUFFICIENT_COST);
+        context.expect("bounded descent", descent.motion().constrain(Vec3.ZERO, cow.getY(), false, true).y, -0.15);
+        cow.setOnGround(true);
+        context.expect("landed", FreeFlight.tick(cow, source).phase(), FreeFlight.Phase.IDLE);
+        context.expect("players retain input authority", FreeFlight.start(context.player(), source).reason(), FreeFlight.Reason.PLAYER_CONTROLLED);
+        FreeFlight.grant(cow, mid, source);
+        context.check("takeoff after recovery", FreeFlight.start(cow, other).flying());
+        cow.setOnGround(false);
+        context.expect("requested landing", FreeFlight.land(cow, other).phase(), FreeFlight.Phase.DESCENDING);
+        context.expect("release", FreeFlight.release(cow, other).phase(), FreeFlight.Phase.IDLE);
+        context.expect("tick after release", FreeFlight.tick(cow, other).reason(), FreeFlight.Reason.NOT_STARTED);
+        cow.discard();
     }
 
     private static void payment(ProbeContext context) {
@@ -64,6 +184,8 @@ public final class FreeFlightProbes {
         player.setOnGround(false);
         FreeFlightService.tick(player);
         context.expect("revoking the final ability triggers bounded descent", FreeFlightService.motion(player).forcedDescent(), 0.15);
+        for (int i = 0; i < 20; i++) FreeFlightService.tick(player);
+        context.check("delayed movement packets do not cancel safe descent", player.getAbilities().flying);
         player.setOnGround(true);
         FreeFlightService.tick(player);
         context.check("touchdown removes the temporary grant", !FreeFlightPermission.owns(player));

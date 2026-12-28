@@ -59,6 +59,9 @@ public final class ArtifactHoldProbes {
         boolean declaredHold = HoldLookup.hold(dormantStack) == null
                 && HoldLookup.hold(flightStack) instanceof ArtifactHold;
         context.check("artifact hold hold_ticks=0 is not captured and a hold is", declaredHold);
+        HoldLookup.rebuild(context.level().registryAccess());
+        context.check("hold lookup replaces positive and negative entries on rebuild",
+                HoldLookup.hold(flightStack) instanceof ArtifactHold && HoldLookup.hold(dormantStack) == null);
     }
 
     // The entity-aware half of the hold: an unclaimed artifact is on offer to anybody, a claimed one only to its

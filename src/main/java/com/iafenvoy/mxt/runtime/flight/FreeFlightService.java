@@ -10,6 +10,7 @@ import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -19,7 +20,7 @@ import java.util.WeakHashMap;
 
 public final class FreeFlightService {
     private static final Map<ServerPlayer, Session> SESSIONS = new WeakHashMap<>();
-    private static final int MAX_DESCENT_TICKS = 20 * 90;
+    static final int MAX_DESCENT_TICKS = 20 * 90;
 
     private FreeFlightService() {
     }
@@ -31,7 +32,8 @@ public final class FreeFlightService {
             return;
         }
         AbilityAttachment grants = player.getExistingData(SaturnAttachments.ABILITY_HOLDER).orElse(null);
-        if (session == null && (grants == null || grants.sources().size() == 0)) return;
+        if (session == null && (grants == null || grants.sources().size() == 0) && LivingFlightService.existing(player) == null)
+            return;
         FormulaContext context = FormulaContext.of(player);
         Selection selection = FreeFlightRules.select(player, context);
         if (session == null) {
@@ -55,7 +57,7 @@ public final class FreeFlightService {
             }
             return;
         }
-        if (selection == null) {
+        if (selection == null || !LivingFlightService.permit(player, player.blockPosition())) {
             if (session.active != null && player.getAbilities().flying) fail(player, session);
             else reset(player);
             return;
@@ -98,7 +100,7 @@ public final class FreeFlightService {
         if (session != null && session.active != null && player.getAbilities().flying) return true;
         FormulaContext context = FormulaContext.of(player);
         Selection selection = eligible(player) && player.mayFly() ? FreeFlightRules.select(player, context) : null;
-        if (session != null && selection != null && Double.isFinite(session.takeoffY) && FreeFlightRules.pay(player, selection, context, true)) {
+        if (session != null && selection != null && LivingFlightService.permit(player, player.blockPosition()) && Double.isFinite(session.takeoffY) && FreeFlightRules.pay(player, selection, context, true)) {
             session.active = selection;
             session.ceiling = Double.POSITIVE_INFINITY;
             session.descentReferenceY = player.getY();
@@ -112,14 +114,20 @@ public final class FreeFlightService {
     }
 
     private static void refreshMotion(ServerPlayer player, Session session, FormulaContext formula) {
-        FreeFlightAbilityType type = session.active.type();
+        FreeFlightMotion motion = evaluate(player, session.active, formula, session.takeoffY, session.surface, session.ceiling);
+        session.ceiling = motion.ceiling();
+        publish(player, session, motion);
+    }
+
+    static FreeFlightMotion evaluate(LivingEntity player, Selection selection, FormulaContext formula, double takeoffY, FreeFlightSurface surface, double previous) {
+        FreeFlightAbilityType type = selection.type();
         FreeFlightAbilityType.Speeds speeds = type.speeds();
-        double target = type.altitude().ceiling(player, session.takeoffY, () -> session.surface.sample(player));
-        session.ceiling = Double.isFinite(session.ceiling) ? Math.max(target, session.ceiling - 0.2) : target;
+        double target = type.altitude().ceiling(player, takeoffY, () -> surface.sample(player));
+        double ceiling = Double.isFinite(previous) ? Math.max(target, previous - 0.2) : target;
         double descent = perTick(speeds.descent().orElse(speeds.vertical()).evaluate(formula));
-        publish(player, session, new FreeFlightMotion(perTick(speeds.horizontal().evaluate(formula)),
+        return new FreeFlightMotion(perTick(speeds.horizontal().evaluate(formula)),
                 perTick(speeds.ascent().orElse(speeds.vertical()).evaluate(formula)), descent, finite(speeds.sprint().evaluate(formula), 8),
-                perTick(speeds.maximum().evaluate(formula)), session.ceiling, type.softLimit(), 0, type.allowHover() ? 0 : Math.min(descent, 0.05)));
+                perTick(speeds.maximum().evaluate(formula)), ceiling, type.softLimit(), 0, type.allowHover() ? 0 : Math.min(descent, 0.05));
     }
 
     private static double perTick(double speed) {
@@ -146,11 +154,18 @@ public final class FreeFlightService {
         session.descentUntil = player.level().getGameTime() + MAX_DESCENT_TICKS;
         session.descentReferenceY = player.getY();
         session.descentDebt = 0;
+        publish(player, session, descent(type));
+    }
+
+    static FreeFlightMotion descent(FreeFlightAbilityType type) {
         double descent = perTick(type.descentSpeedOnFailure());
-        publish(player, session, new FreeFlightMotion(0.15, 0, descent, 1, 0.15, Double.POSITIVE_INFINITY, 0, descent, 0));
+        return new FreeFlightMotion(0.15, 0, descent, 1, 0.15, Double.POSITIVE_INFINITY, 0, descent, 0);
     }
 
     private static void enforceDescent(ServerPlayer player, Session session) {
+        // A stalled client can miss several server ticks without disobeying the descent limit.
+        if (!session.receivedPosition) return;
+        session.receivedPosition = false;
         double y = player.getY();
         double movedDown = session.descentReferenceY - y;
         session.descentReferenceY = y;
@@ -209,6 +224,7 @@ public final class FreeFlightService {
         double ascentUsed = Math.max(0, delta.y);
         if (horizontalUsed > session.horizontalBudget || ascentUsed > session.ascentBudget || ascentUsed > 0.04 && target.y > Math.max(player.getY(), motion.ceiling()) + 0.1)
             return false;
+        session.receivedPosition = true;
         session.horizontalBudget -= horizontalUsed;
         session.ascentBudget -= ascentUsed;
         return true;
@@ -220,15 +236,20 @@ public final class FreeFlightService {
         PacketDistributor.sendToPlayer(player, new FreeFlightS2CPayload(motion));
     }
 
-    private static boolean eligible(ServerPlayer player) {
+    static boolean eligible(LivingEntity player) {
         return player.isAlive() && !player.isPassenger() && !player.isFallFlying() && !player.isSwimming();
     }
 
-    private static final class Session {
+    static Session session(ServerPlayer player) {
+        return SESSIONS.get(player);
+    }
+
+    static final class Session {
         final ServerLevel level;
         final FreeFlightSurface surface = new FreeFlightSurface();
         Selection active;
         double takeoffY;
+        boolean receivedPosition;
         double descentReferenceY;
         double descentDebt;
         double ceiling;

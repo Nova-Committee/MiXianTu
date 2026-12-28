@@ -67,6 +67,7 @@ public final class ProbeTests {
             FreeFlightProbes::probes,
             MessageProbes::probes,
             FormationProbes::probes,
+            RuntimeBenchmarks::probes,
             FormationPreviewVerifyProbes::probes,
             PonderConfigVerifyProbes::probes,
             YsmNoticeProbes::probes,
@@ -76,7 +77,6 @@ public final class ProbeTests {
             ElementProbes::probes,
             ContractProbes::probes,
             CreatureProfileProbes::probes,
-            NpcoProbes::probes,
             PerchProbes::probes,
             ProgressionProbes::probes,
             CultivationProbes::probes,
@@ -155,6 +155,7 @@ public final class ProbeTests {
             probes.addAll(SecretRealmClientProbes.probes());
             probes.addAll(SpiritStoneBagTooltipProbes.probes());
         }
+        if (ModList.get().isLoaded("npco")) probes.addAll(NpcoProbes.probes());
         if (ModList.get().isLoaded("reincarnation")) probes.addAll(LifespanProbes.probes());
         return List.copyOf(probes);
     }

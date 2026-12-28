@@ -2,7 +2,7 @@ package com.iafenvoy.mxt.data.flight.builtin;
 
 import com.iafenvoy.mxt.data.flight.FlightAltitude;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.function.DoubleSupplier;
 
@@ -16,7 +16,7 @@ public enum UnlimitedFlightAltitude implements FlightAltitude {
     }
 
     @Override
-    public double ceiling(ServerPlayer player, double takeoffY, DoubleSupplier naturalSurface) {
+    public double ceiling(LivingEntity entity, double takeoffY, DoubleSupplier naturalSurface) {
         return Double.POSITIVE_INFINITY;
     }
 }

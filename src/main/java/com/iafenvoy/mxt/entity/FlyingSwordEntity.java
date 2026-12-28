@@ -6,6 +6,7 @@ import com.iafenvoy.mxt.data.ability.type.MountAbilityType;
 import com.iafenvoy.mxt.registry.MxtServerKeys;
 import com.iafenvoy.mxt.runtime.MxtProfilerSources;
 import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
+import com.iafenvoy.mxt.util.EntityReferences;
 import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
 import com.iafenvoy.saturn.runtime.movement.SafeMovement;
@@ -272,7 +273,7 @@ public final class FlyingSwordEntity extends Entity implements MountVehicle {
     @Override
     protected void readAdditionalSaveData(@NonNull ValueInput input) {
         this.setVisual(input.read("visual", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
-        this.owner = EntityReference.read(input, "owner");
+        this.owner = EntityReferences.read(input, "owner");
     }
 
     @Override

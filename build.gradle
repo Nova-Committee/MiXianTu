@@ -33,11 +33,6 @@ def testModJar = tasks.register('testModJar', Jar) {
 }
 
 repositories {
-    mavenLocal {
-        content {
-            includeModule('com.iafenvoy.npc', 'NPCOverhaul')
-        }
-    }
     maven { url = "https://maven.createmod.net:6085/" }
     maven { url = "https://cursemaven.com" }
     maven { url = "https://jitpack.io" }
@@ -157,7 +152,7 @@ configurations {
 
 dependencies {
     implementation "curse.maven:jupiter-1072905:8569832"
-    implementation "curse.maven:saturn-lib-1767455:10624998"
+    implementation "curse.maven:saturn-lib-1767455:10675056"
     implementation "com.sighs:ApricityUI-neoforge-26.1:${apricityui_version}"
 
     // Keep embedding explicit; the preview does not use Catnip's Flywheel helper.
@@ -173,13 +168,15 @@ dependencies {
     implementation jarJar("curse.maven:bedrock-creative-tabs-1733490:9108400")
     implementation jarJar("curse.maven:picker-1753447:9251435")
 
-    implementation "curse.maven:jade-324717:8651070"
-    testModCompileOnly("com.iafenvoy.npc:NPCOverhaul:${npco_version}") { transitive = false }
+    compileOnly "curse.maven:jade-324717:8651070"
+    localRuntime "curse.maven:jade-324717:8651070"
+    def npco = "curse.maven:npc-overhaul-1911550:10670532"
+    testModCompileOnly npco
     if (providers.gradleProperty('mxtWithNpco').isPresent()) {
-        localRuntime("com.iafenvoy.npc:NPCOverhaul:${npco_version}") { transitive = false }
+        localRuntime npco
     }
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
     compileOnly "dev.latvian.mods:kubejs-neoforge:$kubejs_version"
 //    localRuntime "dev.latvian.mods:kubejs-neoforge:$kubejs_version"
@@ -203,7 +200,7 @@ dependencies {
 //    runtimeOnly "dev.ftb.mods:ftb-chunks-neoforge:26.1.2.8"
 
     //Tools
-    runtimeOnly "curse.maven:where-are-my-translations-1454778:8997277"
+    localRuntime "curse.maven:where-are-my-translations-1454778:8997277"
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

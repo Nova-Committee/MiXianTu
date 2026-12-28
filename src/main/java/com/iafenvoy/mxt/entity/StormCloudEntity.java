@@ -171,7 +171,7 @@ public final class StormCloudEntity extends Entity {
     @Override
     protected void readAdditionalSaveData(@NonNull ValueInput input) {
         this.setOptions(input.read("cloud", StormCloudOptions.CODEC).orElse(StormCloudOptions.DEFAULT));
-        this.owner = EntityReference.read(input, "owner");
+        this.owner = EntityReferences.read(input, "owner");
         long now = this.level().getGameTime();
         this.entityData.set(CREATED_AT, Math.clamp(input.getLongOr("cloud_created_at", now), 0, now));
         this.entityData.set(DISSOLVE_AT, Math.clamp(input.getLongOr("cloud_dissolve_at", TIMED), TIMED, now));
