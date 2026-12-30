@@ -1,9 +1,8 @@
 package com.iafenvoy.mxt.runtime.talisman;
 
 import com.iafenvoy.mxt.MiXianTu;
+import com.iafenvoy.mxt.api.TalismanBrush;
 import com.iafenvoy.mxt.config.MxtServerConfig;
-import com.iafenvoy.mxt.registry.MxtDataComponents;
-import com.iafenvoy.mxt.registry.MxtItems;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -12,13 +11,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-
 /**
  * The brush's own store of pigment: which items feed it, how much it holds, how a dip adds to it and how much it contains.
  *
- * <p>Which items count is one item tag, not a recipe: every item in {@code #mxt:brush_pigment} is one portion, and
- * what a portion is worth is a server setting. Both the brush's dipping hooks and the workstation's pigment slot
- * read only this class.
+ * <p>The default brush uses the pigment tag and server settings. Other tools can override either rule.
  *
  * <p>Pigment is the tool's state, not a price a payer owns, so it never goes through {@code Cost} - the same
  * exception the aura store of a talisman carrier already is. The tool store stays independent of how a workflow calculates its charge.
@@ -34,7 +30,15 @@ public final class BrushPigmentService {
     }
 
     public static boolean isBrush(ItemStack stack) {
-        return stack.is(MxtItems.TALISMAN_BRUSH.get());
+        return !stack.isEmpty() && stack.getItem() instanceof TalismanBrush;
+    }
+
+    public static int capacity(ItemStack brush) {
+        return isBrush(brush) ? Math.max(0, ((TalismanBrush) brush.getItem()).capacity(brush)) : 0;
+    }
+
+    public static boolean accepts(ItemStack brush, ItemStack pigment) {
+        return isBrush(brush) && !pigment.isEmpty() && ((TalismanBrush) brush.getItem()).accepts(brush, pigment);
     }
 
     public static boolean isPigment(ItemStack stack) {
@@ -42,7 +46,7 @@ public final class BrushPigmentService {
     }
 
     public static int pigment(ItemStack stack) {
-        return stack.getOrDefault(MxtDataComponents.BRUSH_PIGMENT, 0);
+        return isBrush(stack) ? Math.max(0, ((TalismanBrush) stack.getItem()).pigment(stack)) : 0;
     }
 
     /**
@@ -67,8 +71,8 @@ public final class BrushPigmentService {
      * The whole portions this brush still has room for, so a dip never takes more than it can hold.
      */
     public static int portionsThatFit(ItemStack brush) {
-        int per = perPortion();
-        return per <= 0 ? 0 : Math.max(0, (capacity() - pigment(brush)) / per);
+        int per = isBrush(brush) ? ((TalismanBrush) brush.getItem()).perPortion(brush) : 0;
+        return per <= 0 ? 0 : Math.max(0, (capacity(brush) - pigment(brush)) / per);
     }
 
     public static boolean isFull(ItemStack brush) {
@@ -81,8 +85,8 @@ public final class BrushPigmentService {
     public static int dip(ItemStack brush, int portions) {
         int fitting = Math.min(portions, portionsThatFit(brush));
         if (fitting <= 0) return 0;
-        int added = fitting * perPortion();
-        brush.set(MxtDataComponents.BRUSH_PIGMENT, pigment(brush) + added);
+        int added = fitting * ((TalismanBrush) brush.getItem()).perPortion(brush);
+        ((TalismanBrush) brush.getItem()).setPigment(brush, pigment(brush) + added);
         return added;
     }
 
@@ -91,7 +95,7 @@ public final class BrushPigmentService {
      * brush takes a portion at a time rather than whatever fits. Zero means the brush had no room for it.
      */
     public static int dipFromSlot(ItemStack brush, Slot slot, Player player) {
-        if (portionsThatFit(brush) <= 0) return 0;
+        if (!accepts(brush, slot.getItem()) || portionsThatFit(brush) <= 0) return 0;
         ItemStack taken = slot.safeTake(1, 1, player);
         return taken.isEmpty() ? 0 : dip(brush, 1);
     }
@@ -100,7 +104,7 @@ public final class BrushPigmentService {
      * The same, for a brush that sits in a slot and is fed from the stack on the cursor.
      */
     public static int dipFromCarried(ItemStack brush, ItemStack carried) {
-        if (carried.isEmpty() || portionsThatFit(brush) <= 0) return 0;
+        if (!accepts(brush, carried) || portionsThatFit(brush) <= 0) return 0;
         carried.shrink(1);
         return dip(brush, 1);
     }
@@ -111,7 +115,7 @@ public final class BrushPigmentService {
 
     public static boolean consume(ItemStack brush, int amount) {
         if (!isBrush(brush) || amount < 0 || !hasPigment(brush, amount)) return false;
-        brush.set(MxtDataComponents.BRUSH_PIGMENT, pigment(brush) - amount);
+        ((TalismanBrush) brush.getItem()).setPigment(brush, pigment(brush) - amount);
         return true;
     }
 }

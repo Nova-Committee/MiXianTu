@@ -1,0 +1,8 @@
+{
+  "radius": 2,
+  "structure_check": "always",
+  "actions": [
+    {"type": "mxt_test:beats", "tag": "fast", "interval_ticks": 7, "interval_origin": "activation"},
+    {"type": "mxt_test:beats", "tag": "world", "interval_ticks": 13}
+  ]
+}

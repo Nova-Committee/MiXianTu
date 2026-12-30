@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.item;
 
+import com.iafenvoy.mxt.api.TalismanBrush;
 import com.iafenvoy.mxt.runtime.talisman.BrushPigmentService;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -19,7 +20,7 @@ import org.jspecify.annotations.NonNull;
  * is left for free and no screen has to. Vanilla damage is deliberately not used: zero damage means "broken" there,
  * which would clamp the value and mark an empty brush as broken.
  */
-public class TalismanBrushItem extends Item {
+public class TalismanBrushItem extends Item implements TalismanBrush {
     public TalismanBrushItem(Properties properties) {
         super(properties);
     }
@@ -31,7 +32,7 @@ public class TalismanBrushItem extends Item {
      */
     @Override
     public boolean overrideStackedOnOther(@NonNull ItemStack self, @NonNull Slot slot, @NonNull ClickAction clickAction, @NonNull Player player) {
-        if (!dips(clickAction) || !BrushPigmentService.isPigment(slot.getItem())) return false;
+        if (!dips(clickAction) || !BrushPigmentService.accepts(self, slot.getItem())) return false;
         // Both sides claim the click - or vanilla would move the stack - but only the server dips.
         if (player.level().isClientSide()) return true;
         dip(player, BrushPigmentService.dipFromSlot(self, slot, player));
@@ -42,9 +43,8 @@ public class TalismanBrushItem extends Item {
      * A brush sitting in a slot, clicked with pigment on the cursor; the same gesture from the other side.
      */
     @Override
-    public boolean overrideOtherStackedOnMe(@NonNull ItemStack self, @NonNull ItemStack other, @NonNull Slot slot, @NonNull ClickAction clickAction,
-                                            @NonNull Player player, @NonNull SlotAccess carriedItem) {
-        if (!dips(clickAction) || !BrushPigmentService.isPigment(other)) return false;
+    public boolean overrideOtherStackedOnMe(@NonNull ItemStack self, @NonNull ItemStack other, @NonNull Slot slot, @NonNull ClickAction clickAction, @NonNull Player player, @NonNull SlotAccess carriedItem) {
+        if (!dips(clickAction) || !BrushPigmentService.accepts(self, other)) return false;
         if (!slot.allowModification(player)) return false;
         if (player.level().isClientSide()) return true;
         int added = BrushPigmentService.dipFromCarried(self, other);
@@ -73,7 +73,7 @@ public class TalismanBrushItem extends Item {
 
     @Override
     public int getBarWidth(@NonNull ItemStack stack) {
-        int capacity = BrushPigmentService.capacity();
+        int capacity = BrushPigmentService.capacity(stack);
         if (capacity <= 0) return 0;
         return Mth.clamp(Math.round(13.0F * BrushPigmentService.pigment(stack) / capacity), 0, 13);
     }

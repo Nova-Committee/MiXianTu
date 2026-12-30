@@ -14,12 +14,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 public record PullFormationAction(NumberProvider distance, EntityCondition condition, boolean requireGround,
-                                  int intervalTicks) implements FormationActionType {
+                                  int intervalTicks,
+                                  FormationIntervals.Origin intervalOrigin) implements FormationActionType {
     public static final MapCodec<PullFormationAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             NumberProvider.CODEC.fieldOf("distance").forGetter(PullFormationAction::distance),
             EntityCondition.optionalCodec("condition").forGetter(PullFormationAction::condition),
             Codec.BOOL.optionalFieldOf("require_ground", false).forGetter(PullFormationAction::requireGround),
-            FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.PERIOD).forGetter(PullFormationAction::intervalTicks)
+            FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.PERIOD).forGetter(PullFormationAction::intervalTicks),
+            FormationIntervals.Origin.CODEC.optionalFieldOf("interval_origin", FormationIntervals.Origin.WORLD).forGetter(PullFormationAction::intervalOrigin)
     ).apply(i, PullFormationAction::new));
 
     @Override

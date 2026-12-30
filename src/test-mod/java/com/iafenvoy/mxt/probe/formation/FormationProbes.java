@@ -1,4 +1,13 @@
 package com.iafenvoy.mxt.probe.formation;
+import com.iafenvoy.mxt.api.OngoingConsumption;
+import com.iafenvoy.mxt.event.FormationEvent;
+import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import com.iafenvoy.mxt.attachment.ShieldAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
@@ -31,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * The formation module dispatch: the four beats every module is offered, on the array and on one entity, and the shape
@@ -42,6 +52,7 @@ public final class FormationProbes {
 
     public static List<Probe> probes() {
         return List.of(
+                Probe.of("formation/precision", FormationProbes::precision),
                 Probe.of("formation/beats", FormationProbes::beats),
                 Probe.of("formation/shield_dome", FormationProbes::shieldDome),
                 Probe.of("formation/maintenance_context", FormationProbes::maintenanceContext),
@@ -98,6 +109,10 @@ public final class FormationProbes {
         resources.set(qi.value().resource(), 10.0D);
         FormationInstance instance = instance(context);
         instance.stored().put(qi, 1.0D);
+        OngoingConsumption.Quote quote = OngoingConsumption.formation(instance, definition, resources,
+                FormulaContext.of(context.player()), Map.of(qi, 1.0));
+        context.check("upkeep quote after stock and supply", quote.complete() && quote.rates().size() == 1);
+        context.expect("owner share per second", quote.rates().getFirst().perSecond(), 2.0);
         context.check("unresolved owner payment is refused",
                 FormationService.maintain(instance, definition, resources, FormulaContext.EMPTY).getFailure().isPresent());
         context.expect("refusal preserves owner balance", resources.get(qi.value().resource()), 10.0D);
@@ -119,6 +134,42 @@ public final class FormationProbes {
     // A module of the test pack writes down every beat it is offered, so the dispatch is read directly: what a pack
     // used to write as a top-level field and what it writes as a module now run through the same four calls, and the
     // module's own interval decides which beats the third one lands on.
+    private static void precision(ProbeContext context) {
+        Identifier id = ProbeDefinitions.id("precision");
+        ServerLevel level = context.level();
+        BlockPos pos = context.playerSpot();
+        Holder<Formation> def = context.require(MxtResourceKeys.FORMATION, id);
+        int[] counts = new int[3];
+        Runnable particles = FormationEvents.register(id, 5, event -> counts[0]++);
+        Runnable attack = FormationEvents.register(id, 40, event -> {
+            counts[1]++;
+            if (event.ageTicks() == 120) FormationWorldService.deactivate(level, pos);
+        });
+        Runnable last = FormationEvents.register(id, 40, event -> counts[2]++);
+        FormationProbeActions.reset();
+        try {
+            FormationInstance active = FormationWorldService.activate(level, pos, id, def.value(),
+                    new ResourceHolderAttachment(), FormulaContext.of(context.player())).getData().orElseThrow();
+            long start = active.activatedAt();
+            for (int age = 1; age <= 125; age++) FormationWorldTicker.dispatchScheduled(level, start + age);
+            context.expect("five tick subscription", counts[0], 24);
+            context.expect("three attacks", counts[1], 3);
+            context.expect("deactivation stops later callbacks", counts[2], 2);
+            List<String> calls = FormationProbeActions.calls();
+            context.expect("activation clock", calls.stream().filter("fast:interval:array"::equals).count(), 17L);
+            context.expect("world clock", calls.stream().filter("world:interval:array"::equals).count(),
+                    (start + 119) / 13 - start / 13);
+            context.expect("maintenance unchanged", calls.stream().filter("fast:tick:array"::equals).count(),
+                    (start + 119) / 20 - start / 20);
+        } finally {
+            particles.run();
+            attack.run();
+            last.run();
+            FormationWorldService.deactivate(level, pos);
+            FormationProbeActions.reset();
+        }
+    }
+
     private static void beats(ProbeContext context) {
         Formation definition = formation(context, """
                 {"radius": 8, "structure_check": "always", "actions": [
@@ -346,6 +397,59 @@ public final class FormationProbes {
                 refused.getFailure().orElse(null), FormationWorldFailure.INVALID_STRUCTURE);
         // Whatever the first attempt left behind, the position has to be free before the second one is judged.
         FormationWorldService.deactivate(context.level(), spot);
+        Identifier id = ProbeDefinitions.id("probe_bare_structure");
+        SimpleContainer inventory = new SimpleContainer(new ItemStack(Items.STONE, 3));
+        ItemStack pair = new ItemStack(Items.STONE, 2);
+        context.check("no double reservation", FormationWorldService.activateWithMaterials(context.level(), spot,
+                id, bare, resources, formula, owner, inventory, List.of(pair, pair)).getFailure().isPresent());
+        context.expect("missing materials preserve inventory", inventory.getItem(0).getCount(), 3);
+        Consumer<FormationEvent.Activate> cancel = event -> {
+            if (event.is(id)) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(cancel);
+        try {
+            context.check("activation veto", FormationWorldService.activateWithMaterials(context.level(), spot,
+                    id, bare, resources, formula, owner, inventory, List.of(pair)).getFailure().isPresent());
+            context.expect("activation veto preserves inventory", inventory.getItem(0).getCount(), 3);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(cancel);
+        }
+        Formation priced = formation(context, """
+                {"radius":8,"structure_check":"always","activation_costs":[{"id":"mxt_test:spirit_power","amount":3}],
+                 "actions":[{"type":"mxt:empty"}]}""");
+        if (priced == null) return;
+        Holder<Resource> resource = context.require(SaturnResourceKeys.RESOURCE, ProbeDefinitions.SPIRIT_POWER);
+        ResourceHolderAttachment account = new ResourceHolderAttachment();
+        account.set(resource, 10.0);
+        var interrupted = new SimpleContainer(1) {
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                if (this.getItem(0).getCount() == 1) account.set(resource, 0.0);
+            }
+        };
+        interrupted.setItem(0, new ItemStack(Items.STONE, 3));
+        context.check("late exact fee failure", FormationWorldService.activateWithMaterials(context.level(), spot,
+                id, priced, account, formula, owner, interrupted, List.of(pair)).getFailure().isPresent());
+        context.expect("fee attempted after material debit", account.get(resource), 0.0);
+        context.expect("inventory restored after late failure", interrupted.getItem(0).getCount(), 3);
+        account.set(resource, 10.0);
+        int[] starts = {0};
+        Consumer<FormationEvent.Activated> started = event -> {
+            if (event.is(id) && event.getController().equals(spot) && event.ageTicks() == 0
+                    && event.activatedAt() == context.level().getGameTime()) starts[0]++;
+        };
+        NeoForge.EVENT_BUS.addListener(started);
+        try {
+            context.check("materials and activation commit", FormationWorldService.activateWithMaterials(context.level(), spot,
+                    id, priced, account, formula, owner, inventory, List.of(pair)).getFailure().isEmpty());
+            context.expect("activation fee charged once", account.get(resource), 7.0);
+            context.expect("materials charged once", inventory.getItem(0).getCount(), 1);
+            context.expect("one committed event", starts[0], 1);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(started);
+            FormationWorldService.deactivate(context.level(), spot);
+        }
         Result<FormationInstance> raised = FormationWorldService.activate(context.level(), spot,
                 ProbeDefinitions.id("probe_bare_structure"), bare, resources, formula, owner);
         context.check("formation probe: a formation that declares no structure goes up on bare ground",

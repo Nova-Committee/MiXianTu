@@ -1,9 +1,11 @@
 package com.iafenvoy.mxt.runtime.flight;
 
+import com.iafenvoy.mxt.api.OngoingConsumption.Kind;
+import com.iafenvoy.mxt.api.OngoingConsumption.Rate;
 import com.iafenvoy.mxt.data.ability.type.FreeFlightAbilityType;
+import com.iafenvoy.mxt.event.CollectConsumptionEvent;
 import com.iafenvoy.saturn.attachment.AbilityAttachment;
 import com.iafenvoy.saturn.data.ability.Ability;
-import com.iafenvoy.saturn.data.cost.Cost;
 import com.iafenvoy.saturn.data.cost.CostPayment;
 import com.iafenvoy.saturn.data.cost.context.CostContext;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
@@ -14,8 +16,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.LivingEntity;
-
-import java.util.List;
 
 final class FreeFlightRules {
     private FreeFlightRules() {
@@ -53,18 +53,30 @@ final class FreeFlightRules {
 
     static boolean payment(LivingEntity player, Selection selection, FormulaContext formula, boolean starting, boolean simulate) {
         FreeFlightAbilityType.Fees fees = selection.type().fees();
-        List<Cost> upkeep = selection.ability().costs();
-        if (upkeep.isEmpty() && (!starting || fees.takeoff().isEmpty())) return true;
+        if (selection.ability().costs().isEmpty() && (!starting || fees.takeoff().isEmpty())) return true;
         CostContext context = CostContext.of(player, formula, "FREE_FLIGHT");
         CostPayment payment = CostPayment.of(context);
-        if (payment.price(upkeep).isPresent()) return false;
+        if (!priceUpkeep(player, selection, formula, starting, payment)) return false;
+        if (starting && payment.price(fees.takeoff(), context).isPresent()) return false;
+        return (simulate ? payment.simulateExact() : payment.settleExact()).getFailure().isEmpty();
+    }
+
+    static void quote(CollectConsumptionEvent event, Selection selection) {
+        LivingEntity player = event.getEntity();
+        FormulaContext formula = FormulaContext.of(player);
+        CostPayment payment = CostPayment.of(CostContext.of(player, formula, "FREE_FLIGHT"));
+        if (!priceUpkeep(player, selection, formula, false, payment)) event.incomplete();
+        else
+            payment.resources().forEach((id, amount) -> event.add(new Rate(selection.key().identifier(), Kind.RESOURCE, id, amount, selection.type().fees().interval())));
+    }
+
+    private static boolean priceUpkeep(LivingEntity player, Selection selection, FormulaContext formula, boolean starting, CostPayment payment) {
+        FreeFlightAbilityType.Fees fees = selection.type().fees();
+        if (payment.price(selection.ability().costs()).isPresent()) return false;
         double factor = player.isSprinting() ? fees.sprintMultiplier().evaluate(formula) : 1;
         if (!starting && player.getKnownMovement().lengthSqr() < 0.0004)
             factor *= fees.hoverMultiplier().evaluate(formula);
-        if (!Double.isFinite(factor) || factor < 0 || payment.scale(transaction -> true, factor).isPresent())
-            return false;
-        if (starting && payment.price(fees.takeoff(), context).isPresent()) return false;
-        return (simulate ? payment.simulateExact() : payment.settleExact()).getFailure().isEmpty();
+        return Double.isFinite(factor) && factor >= 0 && payment.scale(_ -> true, factor).isEmpty();
     }
 
     record Selection(ResourceKey<Ability> key, Ability ability, FreeFlightAbilityType type) {

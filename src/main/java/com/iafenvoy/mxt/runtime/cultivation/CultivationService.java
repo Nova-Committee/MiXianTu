@@ -8,6 +8,7 @@ import com.iafenvoy.mxt.data.cultivation.RealmStage;
 import com.iafenvoy.mxt.data.trigger.MxtTriggerSignals;
 import com.iafenvoy.mxt.event.CultivationBreakEvent.Post;
 import com.iafenvoy.mxt.event.CultivationBreakEvent.Pre;
+import com.iafenvoy.mxt.event.TerminalCultivationEvent;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtCriteriaTriggers;
 import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
@@ -159,7 +160,7 @@ public final class CultivationService {
         if (amount <= 0.0D) return 0.0D;
         CultivationAttachment spirit = entity.getData(MxtAttachments.CULTIVATION);
         Holder<RealmStage> target = next(aura, spirit);
-        if (target == null) return 0.0D;
+        if (aura == null) return 0.0D;
         FormulaContext resourceContext = ResourceService.formulaContext(entity, aura.value().resource(), context);
         double accepted = addProgress(spirit, aura, amount, target, resourceContext);
         // Crossing into a new minor stage is what unlocks that stage's abilities, so the record is refreshed with
@@ -172,14 +173,26 @@ public final class CultivationService {
         amount = MiscUtil.positive(amount);
         if (amount <= 0.0D) return 0.0D;
         Holder<RealmStage> target = next(aura, spirit);
-        return target == null ? 0.0D : addProgress(spirit, aura, amount, target, context);
+        return addProgress(spirit, aura, amount, target, context);
     }
 
-    private static double addProgress(CultivationAttachment spirit, Holder<Aura> aura, double amount,
-                                      Holder<RealmStage> target, FormulaContext context) {
+    private static double terminalLimit(CultivationAttachment spirit, Holder<Aura> aura, FormulaContext context) {
+        Holder<RealmStage> current = aura == null ? null : spirit.realmStage(aura);
+        if (current == null || current.value().next().isPresent() || MxtRegistryCaches.REALM_CHAIN.getAuraByRealm(current).filter(aura::equals).isEmpty())
+            return 0;
+        return NeoForge.EVENT_BUS.post(new TerminalCultivationEvent(spirit, aura, current, context)).limit();
+    }
+
+    private static double maximum(CultivationAttachment spirit, Holder<Aura> aura, @Nullable Holder<RealmStage> target, FormulaContext context) {
+        if (target == null) return terminalLimit(spirit, aura, context);
         Threshold threshold = threshold(target, context);
-        if (threshold == null) return 0.0D;
-        double maximum = threshold.maxExperience();
+        return threshold == null ? Double.NaN : threshold.maxExperience();
+    }
+
+    private static double addProgress(CultivationAttachment spirit, Holder<Aura> aura, double amount, @Nullable Holder<RealmStage> target, FormulaContext context) {
+        double maximum = maximum(spirit, aura, target, context);
+        if (!Double.isFinite(maximum) || (target == null && (maximum <= 0 || maximum <= spirit.cultivationProgress(aura))))
+            return 0.0D;
         double before = spirit.cultivationProgress(aura);
         if (before >= maximum - PROGRESS_EPSILON) {
             if (Double.compare(before, maximum) != 0) spirit.setCultivationProgress(aura, maximum);
@@ -193,10 +206,8 @@ public final class CultivationService {
 
     public static double remainingProgressForChain(CultivationAttachment spirit, Holder<Aura> aura, FormulaContext context) {
         Holder<RealmStage> target = next(aura, spirit);
-        if (target == null) return 0.0D;
-        Threshold threshold = threshold(target, context);
-        if (threshold == null) return 0.0D;
-        double maximum = threshold.maxExperience();
+        double maximum = maximum(spirit, aura, target, context);
+        if (!Double.isFinite(maximum) || (target == null && maximum <= 0)) return 0.0D;
         double current = spirit.cultivationProgress(aura);
         double remaining = maximum - current;
         if (remaining >= 0.0D && remaining <= PROGRESS_EPSILON) {
@@ -206,18 +217,15 @@ public final class CultivationService {
         return remaining <= PROGRESS_EPSILON ? 0.0D : remaining;
     }
 
-    // 0-based index of the minor stage this chain's progress sits in, or NaN when there is nothing to cut: a
-    // mortal stands on no stage, a stage that declares no minor stages has none, and a chain with nothing left to
-    // climb has no segment to name. The count and the names belong to the stage the body stands in - its
-    // minor_stage_abilities are indexed into them - while the cuts are made of the requirement that reaches the
-    // next stage, because that is the number this progress is climbing towards.
-    // This is the one place the segment arithmetic lives; the panel and the {@code minor_stage} formula variable
-    // both read it.
+    // The current stage owns the segments. Their span comes from the successor or a terminal offer.
     public static double minorStage(Holder<Aura> aura, CultivationAttachment spirit, FormulaContext context) {
         Holder<RealmStage> current = spirit.realmStage(aura);
         if (current == null) return Double.NaN;
         Holder<RealmStage> target = next(aura, spirit);
-        if (target == null) return Double.NaN;
+        if (target == null) {
+            double limit = terminalLimit(spirit, aura, context);
+            return limit > 0 ? minorStageIndex(current.value().minorStages(), spirit.cultivationProgress(aura), limit) : Double.NaN;
+        }
         return minorStage(current.value().minorStages(), target.value().breakthroughExp(),
                 spirit.cultivationProgress(aura), context);
     }
@@ -262,7 +270,10 @@ public final class CultivationService {
         double progress = spirit.cultivationProgress(aura);
         FormulaContext resourceContext = ResourceService.formulaContext(entity, aura.value().resource(), context);
         Threshold threshold = target == null ? null : threshold(target, resourceContext);
-        double minor = current == null || threshold == null ? Double.NaN : minorStageIndex(current.value().minorStages(), progress, threshold.breakthroughExp());
+        double terminal = target == null ? terminalLimit(spirit, aura, resourceContext) : 0;
+        Double maximum = threshold == null ? null : threshold.maxExperience();
+        if (terminal > 0) maximum = terminal;
+        double minor = current == null ? Double.NaN : minorStageIndex(current.value().minorStages(), progress, threshold == null ? terminal : threshold.breakthroughExp());
         CostPayment bill = CostPayment.of(CostContext.of(entity, resourceContext, CostSources.BREAKTHROUGH));
         Optional<Failure> failure;
         if (entity.level().isClientSide()) failure = Optional.of(Failures.SERVER_ONLY);
@@ -276,7 +287,7 @@ public final class CultivationService {
         }
         return new BreakthroughPreview(current == null ? null : HolderHelper.id(current),
                 target == null ? null : HolderHelper.id(target), progress,
-                threshold == null ? null : threshold.breakthroughExp(), threshold == null ? null : threshold.maxExperience(),
+                threshold == null ? null : threshold.breakthroughExp(), maximum,
                 Double.isFinite(minor) ? (int) minor : null, Map.copyOf(bill.resources()), bill.beyondResources(), bill.quote(), failure);
     }
 

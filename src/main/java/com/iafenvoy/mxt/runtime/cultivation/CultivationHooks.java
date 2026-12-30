@@ -1,31 +1,50 @@
 package com.iafenvoy.mxt.runtime.cultivation;
 
+import com.iafenvoy.mxt.api.OngoingConsumption.Kind;
+import com.iafenvoy.mxt.api.OngoingConsumption.Rate;
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.mxt.attachment.MinorStageAttachment;
 import com.iafenvoy.mxt.attachment.SpiritIdentityAttachment;
 import com.iafenvoy.mxt.attachment.TechniqueAttachment;
-import com.iafenvoy.mxt.data.cultivation.Physique;
-import com.iafenvoy.mxt.data.cultivation.RealmStage;
-import com.iafenvoy.mxt.data.cultivation.SpiritRoot;
-import com.iafenvoy.mxt.data.cultivation.Technique;
+import com.iafenvoy.mxt.data.aura.Aura;
+import com.iafenvoy.mxt.data.cost.Costs;
+import com.iafenvoy.mxt.data.cost.builtin.AuraCost;
+import com.iafenvoy.mxt.data.cost.context.CostSources;
+import com.iafenvoy.mxt.data.cultivation.*;
 import com.iafenvoy.mxt.data.progression.ProgressionHolder;
+import com.iafenvoy.mxt.event.CollectConsumptionEvent;
 import com.iafenvoy.mxt.event.CollectProgressionOwnersEvent;
+import com.iafenvoy.mxt.event.TechniqueActivationEvent;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.runtime.MxtSources;
+import com.iafenvoy.mxt.runtime.flight.LivingFlightService;
 import com.iafenvoy.mxt.runtime.progression.ProgressionOwners;
 import com.iafenvoy.mxt.runtime.progression.ProgressionService;
+import com.iafenvoy.saturn.api.AbilityHooks;
+import com.iafenvoy.saturn.attachment.AbilityAttachment;
+import com.iafenvoy.saturn.data.ability.ChannelSource;
+import com.iafenvoy.saturn.data.cost.CostPayment;
+import com.iafenvoy.saturn.data.cost.context.CostContext;
+import com.iafenvoy.saturn.data.cost.context.CostOrigins;
+import com.iafenvoy.saturn.event.AbilityUseEvent;
 import com.iafenvoy.saturn.event.CollectAbilityGrantsEvent;
 import com.iafenvoy.saturn.event.CollectPassiveAttributesEvent;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.runtime.Sources;
 import com.iafenvoy.saturn.util.HolderHelper;
+import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Everything a body's cultivation identity contributes: what its spirit roots, physiques, techniques and minor
@@ -35,6 +54,52 @@ import java.util.Map;
 @EventBusSubscriber
 public final class CultivationHooks {
     private CultivationHooks() {
+    }
+
+    @SubscribeEvent
+    public static void collectConsumption(CollectConsumptionEvent event) {
+        LivingEntity entity = event.getEntity();
+        LivingFlightService.collectConsumption(event);
+        entity.getExistingData(SaturnAttachments.ABILITY_HOLDER).flatMap(a -> a.channelledAbility().filter(a::has)).ifPresent(ability -> {
+            if (!(ability.value().type() instanceof ChannelSource channel)) return;
+            FormulaContext formula = FormulaContext.of(entity).with(AbilityHooks.DAMAGE_MULTIPLIER, AbilityHooks.get().damageMultiplier(entity, ability));
+            double interval = channel.channelInterval().evaluate(formula);
+            CostPayment bill = CostPayment.of(CostContext.of(entity, formula, CostOrigins.CHANNEL_UPKEEP));
+            if (!Double.isFinite(interval) || interval <= 0 || interval > Integer.MAX_VALUE || bill.price(channel.upkeepCosts()).isPresent() || bill.beyondResources()) {
+                event.incomplete();
+                return;
+            }
+            int ticks = Math.max(1, (int) Math.round(interval));
+            bill.resources().forEach((id, amount) -> event.add(new Rate(HolderHelper.id(ability), Kind.RESOURCE, id, amount, ticks)));
+        });
+        entity.getExistingData(MxtAttachments.CULTIVATION).flatMap(CultivationAttachment::cultivation).ifPresent(action -> {
+            Cultivation definition = action.value();
+            Identifier id = HolderHelper.id(action);
+            int ticks = definition.tickInterval();
+            CostContext context = CostContext.of(entity, FormulaContext.of(entity), CostSources.CULTIVATION);
+            Map<Holder<Aura>, Double> amounts = Costs.auras(definition.costs(), context);
+            if (amounts == null) event.incomplete();
+            else
+                amounts.forEach((aura, amount) -> event.add(new Rate(id, Kind.AURA, HolderHelper.id(aura), amount, ticks)));
+            CostPayment bill = CostPayment.of(context);
+            if (bill.price(definition.costs().stream().filter(cost -> !(cost instanceof AuraCost)).toList()).isPresent())
+                event.incomplete();
+            else
+                bill.resources().forEach((target, amount) -> event.add(new Rate(id, Kind.RESOURCE, target, amount, ticks)));
+        });
+    }
+
+    @SubscribeEvent
+    public static void beforeAbility(AbilityUseEvent.Pre event) {
+        if (!(event.getEntity() instanceof LivingEntity entity) || entity.level().isClientSide()) return;
+        TechniqueAttachment techniques = entity.getExistingData(MxtAttachments.TECHNIQUE).orElse(null);
+        AbilityAttachment abilities = entity.getExistingData(SaturnAttachments.ABILITY_HOLDER).orElse(null);
+        if (techniques == null || abilities == null) return;
+        Set<Identifier> sources = abilities.sources().of(event.getAbility());
+        if (sources.isEmpty()) return;
+        List<Holder<Technique>> matches = techniques.learnedTechniques().stream().filter(t -> sources.contains(Sources.granted(MxtSources.Grant.TECHNIQUE, HolderHelper.id(t)))).toList();
+        if (!matches.isEmpty() && NeoForge.EVENT_BUS.post(new TechniqueActivationEvent(entity, matches, Optional.of(event.getAbility()), event.getContext())).isCanceled())
+            event.setCanceled(true);
     }
 
     @SubscribeEvent

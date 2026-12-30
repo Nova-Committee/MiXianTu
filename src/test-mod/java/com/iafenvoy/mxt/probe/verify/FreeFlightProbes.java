@@ -1,8 +1,23 @@
 package com.iafenvoy.mxt.probe.verify;
 
+import com.iafenvoy.mxt.api.OngoingConsumption;
 import com.iafenvoy.mxt.api.FreeFlight;
+import com.iafenvoy.mxt.attachment.CultivationAttachment;
+import com.iafenvoy.mxt.data.aura.Aura;
+import com.iafenvoy.mxt.data.cultivation.RealmStage;
 import com.iafenvoy.mxt.event.FreeFlightPermissionEvent;
+import com.iafenvoy.saturn.attachment.AbilityAttachment;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.ability.Ability;
+import com.iafenvoy.saturn.data.resource.Resource;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.neoforged.neoforge.common.NeoForge;
+
+import java.util.Set;
 import java.util.function.Consumer;
 import com.iafenvoy.mxt.probe.Probe;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -46,10 +61,10 @@ public final class FreeFlightProbes {
 
     private static void performance(ProbeContext context) {
         LivingEntity[] entities = new LivingEntity[128];
-        var source = context.id("pilot");
-        var resource = context.require(SaturnResourceKeys.RESOURCE, "flight_training");
+        Identifier source = context.id("pilot");
+        Holder<Resource> resource = context.require(SaturnResourceKeys.RESOURCE, "flight_training");
         for (int i = 0; i < entities.length; i++) {
-            var cow = EntityType.COW.create(context.level(), EntitySpawnReason.COMMAND);
+            Cow cow = EntityType.COW.create(context.level(), EntitySpawnReason.COMMAND);
             if (cow == null) {
                 context.fail("missing cow");
                 return;
@@ -59,20 +74,20 @@ public final class FreeFlightProbes {
         }
         try {
             measure(context, "inspect_empty", entities.length, i -> FreeFlight.inspect(entities[i]).reason() == FreeFlight.Reason.NO_ABILITY);
-            for (var entity : entities) {
+            for (LivingEntity entity : entities) {
                 FreeFlight.grant(entity, context.id("free_flight_low"), source);
                 ProbeKit.ensureResource(entity, entity.getData(SaturnAttachments.RESOURCE_HOLDER), resource, 10);
             }
             measure(context, "inspect_granted", entities.length, i -> FreeFlight.inspect(entities[i]).reason() == FreeFlight.Reason.OK);
             measure(context, "paid_cycle", entities.length, i -> {
                 LivingEntity entity = entities[i];
-                var balance = entity.getData(SaturnAttachments.RESOURCE_HOLDER);
+                ResourceHolderAttachment balance = entity.getData(SaturnAttachments.RESOURCE_HOLDER);
                 balance.set(resource, 10.0);
                 return FreeFlight.start(entity, source).flying() && balance.get(resource) == 5.0
                         && FreeFlight.release(entity, source).phase() == FreeFlight.Phase.IDLE;
             });
         } finally {
-            for (var entity : entities) entity.discard();
+            for (LivingEntity entity : entities) entity.discard();
         }
     }
 
@@ -94,18 +109,18 @@ public final class FreeFlightProbes {
     }
 
     private static void living(ProbeContext context) {
-        var cow = EntityType.COW.create(context.level(), EntitySpawnReason.COMMAND);
+        Cow cow = EntityType.COW.create(context.level(), EntitySpawnReason.COMMAND);
         if (cow == null) {
             context.fail("missing cow");
             return;
         }
         cow.setPos(Vec3.atBottomCenterOf(context.at(2, 2, 2)));
-        var source = context.id("pilot");
-        var other = context.id("competitor");
-        var low = context.id("free_flight_low");
-        var mid = context.id("free_flight_mid");
-        var balance = cow.getData(SaturnAttachments.RESOURCE_HOLDER);
-        var resource = context.require(SaturnResourceKeys.RESOURCE, "flight_training");
+        Identifier source = context.id("pilot");
+        Identifier other = context.id("competitor");
+        Identifier low = context.id("free_flight_low");
+        Identifier mid = context.id("free_flight_mid");
+        ResourceHolderAttachment balance = cow.getData(SaturnAttachments.RESOURCE_HOLDER);
+        Holder<Resource> resource = context.require(SaturnResourceKeys.RESOURCE, "flight_training");
         ProbeKit.ensureResource(cow, balance, resource, 10);
         balance.set(resource, 0.0);
         context.expect("ungranted", FreeFlight.inspect(cow).reason(), FreeFlight.Reason.NO_ABILITY);
@@ -125,20 +140,24 @@ public final class FreeFlightProbes {
         context.expect("takeoff affordable", FreeFlight.preflight(cow).reason(), FreeFlight.Reason.OK);
         context.expect("preview does not bill", balance.get(resource), 10.0);
         context.check("takeoff", FreeFlight.start(cow, source).flying());
+        OngoingConsumption.Quote quote = OngoingConsumption.query(cow);
+        context.check("flight quote complete and sourced", quote.complete() && quote.rates().stream().anyMatch(r -> r.source().equals(low)));
+        context.expect("upkeep excludes takeoff", quote.perSecond(OngoingConsumption.Kind.RESOURCE, context.id("flight_training")), 2.0);
+        context.expect("query is read-only", balance.get(resource), 5.0);
         context.expect("concurrent controller refused", FreeFlight.start(cow, other).reason(), FreeFlight.Reason.BUSY);
         context.expect("duplicate start", FreeFlight.start(cow, source).phase(), FreeFlight.Phase.FLYING);
         context.expect("single payment", balance.get(resource), 5.0);
         cow.getData(SaturnAttachments.ABILITY_HOLDER).grant(context.require(SaturnResourceKeys.ABILITY, mid), other);
         FreeFlight.grant(cow, mid, source);
-        var upgraded = FreeFlight.tick(cow, source);
-        context.expect("merged grants", upgraded.profile().orElseThrow().sources(), java.util.Set.of(source, other));
+        FreeFlight.Result upgraded = FreeFlight.tick(cow, source);
+        context.expect("merged grants", upgraded.profile().orElseThrow().sources(), Set.of(source, other));
         context.expect("priority upgrade", upgraded.motion().horizontal(), 0.6);
         FreeFlight.revoke(cow, mid, source);
         context.expect("permanent grant retained", FreeFlight.tick(cow, source).motion().horizontal(), 0.6);
         cow.getData(SaturnAttachments.ABILITY_HOLDER).revoke(context.require(SaturnResourceKeys.ABILITY, mid), other);
         cow.setOnGround(false);
         balance.set(resource, 0.0);
-        var descent = FreeFlight.tick(cow, source);
+        FreeFlight.Result descent = FreeFlight.tick(cow, source);
         context.expect("upkeep unavailable", descent.reason(), FreeFlight.Reason.INSUFFICIENT_COST);
         context.expect("bounded descent", descent.motion().constrain(Vec3.ZERO, cow.getY(), false, true).y, -0.15);
         cow.setOnGround(true);
@@ -154,13 +173,13 @@ public final class FreeFlightProbes {
     }
 
     private static void payment(ProbeContext context) {
-        var player = context.player();
-        var grants = player.getData(SaturnAttachments.ABILITY_HOLDER);
-        var low = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_low"));
-        var mid = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_mid"));
-        var resource = context.require(SaturnResourceKeys.RESOURCE, ProbeDefinitions.id("flight_training"));
-        var balance = player.getData(SaturnAttachments.RESOURCE_HOLDER);
-        var source = ProbeDefinitions.id("free_flight_probe");
+        ServerPlayer player = context.player();
+        AbilityAttachment grants = player.getData(SaturnAttachments.ABILITY_HOLDER);
+        Holder<Ability> low = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_low"));
+        Holder<Ability> mid = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_mid"));
+        Holder<Resource> resource = context.require(SaturnResourceKeys.RESOURCE, ProbeDefinitions.id("flight_training"));
+        ResourceHolderAttachment balance = player.getData(SaturnAttachments.RESOURCE_HOLDER);
+        Identifier source = ProbeDefinitions.id("free_flight_probe");
         player.setGameMode(GameType.SURVIVAL);
         player.setOnGround(true);
         balance.set(resource, 0.0);
@@ -192,10 +211,10 @@ public final class FreeFlightProbes {
     }
 
     private static void exhaustion(ProbeContext context) {
-        var player = context.player();
-        var low = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_low"));
-        var resource = context.require(SaturnResourceKeys.RESOURCE, ProbeDefinitions.id("flight_training"));
-        var balance = player.getData(SaturnAttachments.RESOURCE_HOLDER);
+        ServerPlayer player = context.player();
+        Holder<Ability> low = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_low"));
+        Holder<Resource> resource = context.require(SaturnResourceKeys.RESOURCE, ProbeDefinitions.id("flight_training"));
+        ResourceHolderAttachment balance = player.getData(SaturnAttachments.RESOURCE_HOLDER);
         player.setGameMode(GameType.SURVIVAL);
         player.setOnGround(true);
         player.getData(SaturnAttachments.ABILITY_HOLDER).grant(low, ProbeDefinitions.id("flight_exhaustion_probe"));
@@ -220,11 +239,11 @@ public final class FreeFlightProbes {
     }
 
     private static void permission(ProbeContext context) {
-        var player = context.player();
+        ServerPlayer player = context.player();
         player.setGameMode(GameType.SURVIVAL);
-        var attribute = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
-        var external = ProbeDefinitions.id("external_flight");
-        var unlimited = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_unlimited"));
+        AttributeInstance attribute = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+        Identifier external = ProbeDefinitions.id("external_flight");
+        Holder<Ability> unlimited = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_unlimited"));
         player.getData(SaturnAttachments.ABILITY_HOLDER).grant(unlimited, ProbeDefinitions.id("restored_flight"));
         player.getAbilities().flying = true;
         FreeFlightService.tick(player);
@@ -246,17 +265,17 @@ public final class FreeFlightProbes {
     }
 
     private static void realm(ProbeContext context) {
-        var player = context.player();
-        var cultivation = player.getData(MxtAttachments.CULTIVATION);
-        var aura = context.require(MxtResourceKeys.AURA, ProbeDefinitions.id("flight_training"));
-        var first = context.require(MxtResourceKeys.REALM_STAGE, ProbeDefinitions.id("flight_training_low"));
-        var second = context.require(MxtResourceKeys.REALM_STAGE, ProbeDefinitions.id("flight_training_mid"));
-        var low = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_low"));
-        var mid = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_mid"));
-        var formula = FormulaContext.of(player);
+        ServerPlayer player = context.player();
+        CultivationAttachment cultivation = player.getData(MxtAttachments.CULTIVATION);
+        Holder<Aura> aura = context.require(MxtResourceKeys.AURA, ProbeDefinitions.id("flight_training"));
+        Holder<RealmStage> first = context.require(MxtResourceKeys.REALM_STAGE, ProbeDefinitions.id("flight_training_low"));
+        Holder<RealmStage> second = context.require(MxtResourceKeys.REALM_STAGE, ProbeDefinitions.id("flight_training_mid"));
+        Holder<Ability> low = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_low"));
+        Holder<Ability> mid = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_mid"));
+        FormulaContext formula = FormulaContext.of(player);
         context.check("training realm resolves from the loaded chain", CultivationService.setRealm(cultivation, first));
         MinorStageService.refresh(player, aura, formula);
-        var grants = player.getData(SaturnAttachments.ABILITY_HOLDER);
+        AbilityAttachment grants = player.getData(SaturnAttachments.ABILITY_HOLDER);
         context.check("stage zero grants the first flight", grants.has(low));
         CultivationService.addProgressForChain(player, aura, 20, formula);
         context.check("native breakthrough advances the training realm", CultivationService.attempt(player, cultivation, player.getData(SaturnAttachments.RESOURCE_HOLDER), aura, formula, () -> true).getFailure().isEmpty());
@@ -264,7 +283,7 @@ public final class FreeFlightProbes {
     }
 
     private static void movement(ProbeContext context) {
-        var motion = new FreeFlightMotion(0.3, 0.2, 0.25, 2, 0.5, 89, 4, 0, 0);
+        FreeFlightMotion motion = new FreeFlightMotion(0.3, 0.2, 0.25, 2, 0.5, 89, 4, 0, 0);
         Vec3 diagonal = motion.constrain(new Vec3(1, 1, 1), 87, true, false);
         context.check("diagonal sprint uses one horizontal cap", Math.abs(diagonal.horizontalDistance() - 0.5) < 1e-9);
         context.expect("soft ceiling slows ascent independently", diagonal.y, 0.1);

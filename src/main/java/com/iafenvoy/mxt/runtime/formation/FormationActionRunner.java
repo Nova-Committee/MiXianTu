@@ -17,14 +17,11 @@ public final class FormationActionRunner {
         for (FormationActionType module : definition.actions()) module.activate(context);
     }
 
-    // tick for every module on an upkeep period and interval for the ones whose own tick count is due. The gate reads
-    // the world clock rather than a counter kept per module, so the instances of one definition - and everything
-    // inside them - fire together.
     public static void periodic(Formation definition, FormationActionContext context, long gameTime) {
         boolean period = FormationIntervals.periodDue(gameTime);
         for (FormationActionType module : definition.actions()) {
             if (period) module.tick(context);
-            if (FormationIntervals.due(module.intervalTicks(), gameTime))
+            if (module.intervalDue(gameTime, context.carrier().activatedAt()))
                 module.interval(context);
         }
     }

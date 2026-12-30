@@ -18,6 +18,7 @@ import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
 import com.iafenvoy.mxt.runtime.alchemy.AlchemyHeatService;
 import com.iafenvoy.mxt.runtime.talisman.BrushPigmentService;
+import com.iafenvoy.mxt.testmod.MxtTestItems;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -29,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.ModList;
@@ -179,6 +181,14 @@ public final class WorkstationBoundaryProbes {
     }
 
     private static void brush(ProbeContext context) {
+        ItemStack custom = MxtTestItems.BRUSH.toStack();
+        ItemStack coal = new ItemStack(Items.COAL, 3);
+        context.expect("foreign pigment refused", BrushPigmentService.dipFromCarried(custom, MxtItems.CINNABAR.toStack()), 0);
+        context.expect("custom brush refill", BrushPigmentService.dipFromCarried(custom, coal), 6);
+        context.expect("custom brush capacity", BrushPigmentService.dip(custom, 10), 6);
+        context.check("custom brush debit", BrushPigmentService.consume(custom, 7));
+        context.expect("custom brush balance", BrushPigmentService.pigment(custom.copy()), 5);
+        context.expect("one refill used", coal.getCount(), 2);
         ItemStack brush = MxtItems.TALISMAN_BRUSH.toStack();
         context.expect("pigment tag remains in core", BrushPigmentService.isPigment(MxtItems.CINNABAR.toStack()), true);
         int capacity = BrushPigmentService.capacity();

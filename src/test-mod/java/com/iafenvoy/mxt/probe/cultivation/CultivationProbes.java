@@ -1,4 +1,9 @@
 package com.iafenvoy.mxt.probe.cultivation;
+import com.iafenvoy.mxt.api.OngoingConsumption;
+import com.iafenvoy.mxt.data.aura.Aura;
+import com.iafenvoy.mxt.data.cultivation.RealmStage;
+import com.iafenvoy.mxt.runtime.cultivation.CultivationService;
+import com.iafenvoy.mxt.event.TerminalCultivationEvent;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 
@@ -81,6 +86,27 @@ public final class CultivationProbes {
                 && chain == CultivationChain.inspect(context.registries(), aura).chain().orElseThrow());
         CultivationChain.Stage first = chain.stages().getFirst();
         CultivationChain.Stage tail = chain.stages().getLast();
+        Holder<RealmStage> last = context.require(MxtResourceKeys.REALM_STAGE, tail.id());
+        Holder<Aura> energy = context.require(MxtResourceKeys.AURA, aura);
+        CultivationAttachment spirit = new CultivationAttachment();
+        spirit.setRealmStage(last);
+        context.expect("terminal closed by default", CultivationService.remainingProgressForChain(spirit, energy, FormulaContext.EMPTY), 0.0);
+        Consumer<TerminalCultivationEvent> offer = event -> {
+            if (event.cultivation != spirit) return;
+            event.offer(Double.NaN);
+            event.offer(40);
+            event.offer(60);
+        };
+        NeoForge.EVENT_BUS.addListener(offer);
+        try {
+            context.expect("terminal limit", CultivationService.remainingProgressForChain(spirit, energy, FormulaContext.EMPTY), 40.0);
+            context.expect("terminal overflow", CultivationService.addProgressForChain(spirit, energy, 47, FormulaContext.EMPTY), 40.0);
+            context.expect("terminal full", CultivationService.addProgressForChain(spirit, energy, 1, FormulaContext.EMPTY), 0.0);
+            context.check("no fictitious successor", chain.next(tail.id()).isEmpty());
+        } finally {
+            NeoForge.EVENT_BUS.unregister(offer);
+        }
+        context.expect("removing limit preserves progress", spirit.cultivationProgress(energy), 40.0);
         Identifier mid = Identifier.parse("mxt_test:flight_training_mid");
         report(context, "cultivation chain: navigation and ratio", chain.isCurrent() && chain.auraId().equals(aura)
                 && chain.next(first.id()).orElseThrow().id().equals(mid) && chain.previous(mid).orElseThrow().equals(first)
@@ -216,6 +242,9 @@ public final class CultivationProbes {
             boolean yieldHolds = asks(dual, seatA);
             boolean upkeepFalse = !dual.value().tickCondition().test(seatA, contextOf(seatA));
             boolean seated = started(CultivationModeService.start(seatA, seatSpirit, dual, contextOf(seatA)));
+            OngoingConsumption.Quote demand = OngoingConsumption.query(seatA);
+            context.expect("cultivation resource demand", demand.perSecond(
+                    OngoingConsumption.Kind.RESOURCE, ProbeDefinitions.WATER_POWER), 1.0);
             Result<CultivationStep> upkeepTick = tickCultivation(seatA, seatSpirit, dual, now);
             boolean aborted = !seatSpirit.cultivating() && reason(upkeepTick) == Failures.CONDITIONS && named(upkeepTick, "the partner is gone");
             report(context, "cultivation probe: upkeep yield=" + yieldHolds + " false=" + upkeepFalse + " seated=" + seated + " failure=" + reason(upkeepTick) + " reason=" + (upkeepTick.getFailure().map(failure -> failure.message().getString()).orElse("none")), yieldHolds && upkeepFalse && seated && aborted);

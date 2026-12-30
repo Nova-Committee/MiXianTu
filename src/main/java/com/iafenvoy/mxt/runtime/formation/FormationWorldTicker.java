@@ -48,18 +48,30 @@ public final class FormationWorldTicker {
 
     @SubscribeEvent
     public static void onLevelTick(Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !FormationIntervals.beatDue(level.getGameTime()))
+        if (!(event.getLevel() instanceof ServerLevel level))
             return;
-        dispatch(level, level.getGameTime());
+        dispatchScheduled(level, level.getGameTime());
     }
 
     // One dispatch pass over every active formation: validate, charge upkeep, run the modules, then the sweep that
     // releases grants from formations a player has left. Only the first two are per period.
     public static void dispatch(ServerLevel level, long gameTime) {
+        dispatch(level, gameTime, false);
+    }
+
+    public static void dispatchScheduled(ServerLevel level, long gameTime) {
+        dispatch(level, gameTime, true);
+    }
+
+    private static void dispatch(ServerLevel level, long gameTime, boolean scheduled) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.FORMATION)) {
             boolean period = FormationIntervals.periodDue(gameTime);
             FormationWorldAttachment world = level.getData(MxtAttachments.FORMATION_WORLD);
-            for (Entry<BlockPos, FormationInstance> entry : world.formations().entrySet()) {
+            boolean base = !scheduled || FormationIntervals.beatDue(gameTime);
+            Map<BlockPos, FormationInstance> entries = scheduled ? world.schedule.take(world, gameTime, level.registryAccess().lookupOrThrow(MxtResourceKeys.FORMATION)) : world.formations();
+            controllers:
+            for (Entry<BlockPos, FormationInstance> entry : entries.entrySet()) {
+                if (!world.current(entry.getKey(), entry.getValue())) continue;
                 Optional<Formation> definition = MxtDatapackRegistries.get(level.registryAccess(), MxtResourceKeys.FORMATION, entry.getValue().formation());
                 // A definition that no longer resolves is taken down at once; a standing structure is re-checked on its
                 // own period, because re-reading a template twice a second is not what a finer beat is for.
@@ -67,6 +79,7 @@ public final class FormationWorldTicker {
                     FormationWorldService.deactivate(level, entry.getKey(), FormationEvent.EndReason.MISSING_DEFINITION);
                     continue;
                 }
+                if (scheduled) world.schedule.schedule(entry.getKey(), entry.getValue(), definition.get(), gameTime);
                 if (!level.hasChunkAt(entry.getKey())) continue;
                 long lifetime = definition.get().lifetimeTicks();
                 if (lifetime > 0L && gameTime - entry.getValue().activatedAt() >= lifetime) {
@@ -87,13 +100,32 @@ public final class FormationWorldTicker {
                         if (!chargeUpkeep(level, entry.getKey(), instance, definition.get(), supply)) continue;
                     }
                     NeoForge.EVENT_BUS.post(new Tick(level, entry.getKey(), instance));
+                    if (!world.current(entry.getKey(), instance)) continue;
                 }
                 // Settled and paid for, so observers see it. Cancelling TickEffects skips the work of this one beat.
-                if (NeoForge.EVENT_BUS.post(new TickEffects(level, entry.getKey(), instance)).isCanceled()) continue;
+                if (base && NeoForge.EVENT_BUS.post(new TickEffects(level, entry.getKey(), instance)).isCanceled()
+                        || !world.current(entry.getKey(), instance)) continue;
                 // The array's own beat first, then the entities it covers: a per-entity module reads the state the
                 // array's own modules left behind.
+                long start = instance.activatedAt();
+                FormationEvent.Pulse pulse = null;
+                for (FormationEvents.Subscription sub : FormationEvents.listeners(instance.formation())) {
+                    if (!sub.origin().due(sub.interval(), gameTime, start)) continue;
+                    if (pulse == null) pulse = new FormationEvent.Pulse(level, entry.getKey(), instance, gameTime);
+                    sub.callback().accept(pulse);
+                    if (!world.current(entry.getKey(), instance)) continue controllers;
+                }
+                boolean array = base;
+                boolean entities = base;
+                if (!base) for (FormationActionType action : definition.get().actions()) {
+                    if (!action.intervalDue(gameTime, start)) continue;
+                    array = true;
+                    entities |= action.targetsEntities();
+                }
+                if (!array) continue;
                 FormationActionRunner.periodic(definition.get(), new FormationActionContext(level, entry.getKey(), FormationActionContext.carrier(instance, entry.getKey()), null, 0.0D, supply), gameTime);
-                executeEntityActions(level, entry.getKey(), instance, definition.get());
+                if (entities && world.current(entry.getKey(), instance))
+                    executeEntityActions(level, entry.getKey(), instance, definition.get(), gameTime, base);
             }
             if (period) for (ServerPlayer player : level.players()) releaseOutside(level, player);
         }
@@ -122,7 +154,7 @@ public final class FormationWorldTicker {
 
     // An entity the formation does not affect is treated as absent rather than present-but-skipped, which is what
     // makes the exit path release what the formation granted it.
-    private static void executeEntityActions(ServerLevel level, BlockPos controller, FormationInstance instance, Formation definition) {
+    private static void executeEntityActions(ServerLevel level, BlockPos controller, FormationInstance instance, Formation definition, long gameTime, boolean base) {
         double radius = instance.radius();
         double radiusSquared = radius * radius;
         Vec3 center = controller.getCenter();
@@ -130,22 +162,22 @@ public final class FormationWorldTicker {
         // Resolved once per formation rather than per entity: the id outlives the owner logging out and the
         // entity does not, so a manager-level source can still answer for an absent owner.
         FormationOwners owners = instance.owners();
-        long gameTime = level.getGameTime();
-        Set<UUID> previous = FormationEntityActions.tracked(level, controller);
-        Set<UUID> present = new HashSet<>();
+        Set<UUID> previous = base ? FormationEntityActions.tracked(level, controller) : Set.of();
+        Set<UUID> present = base ? new HashSet<>() : Set.of();
         for (Entity entity : level.getEntities(null, AABB.ofSize(center, radius * 2.0D, radius * 2.0D, radius * 2.0D))) {
             double distanceSquared = entity.distanceToSqr(center);
             if (distanceSquared > radiusSquared) continue;
             // An entity the formation does not affect is not tracked either: the exit is where a
             // formation-scoped grant is released, and a spared entity must not keep one.
             if (!FormationRelations.affects(definition, owners, level, entity)) continue;
-            present.add(entity.getUUID());
+            if (base) present.add(entity.getUUID());
             FormationActionContext context = new FormationActionContext(level, carrier, entity);
             // A freshly activated formation has no previous set, so everything already inside receives an
             // arriving beat - which is why one must be idempotent.
-            if (!previous.contains(entity.getUUID())) FormationActionRunner.activate(definition, context);
+            if (base && !previous.contains(entity.getUUID())) FormationActionRunner.activate(definition, context);
             FormationActionRunner.periodic(definition, context, gameTime);
         }
+        if (!base) return;
         FormationEntityActions.remember(level, controller, present);
         for (UUID departed : previous) {
             if (present.contains(departed)) continue;

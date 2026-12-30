@@ -14,10 +14,12 @@ import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Locale;
+import java.util.Optional;
 
 public record EntityTriggerFormationAction(Phase phase, EntityCondition condition, EntityAction action, int minAge,
-                                           int interval, int cooldown, int maxTriggers,
-                                           boolean firstTarget) implements FormationActionType {
+                                           int interval, int cooldown, int maxTriggers, boolean firstTarget,
+                                           Optional<FormationIntervals.Origin> origin) implements FormationActionType {
+
     public static final MapCodec<EntityTriggerFormationAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Phase.CODEC.fieldOf("phase").forGetter(EntityTriggerFormationAction::phase),
             EntityCondition.optionalCodec("condition").forGetter(EntityTriggerFormationAction::condition),
@@ -26,7 +28,8 @@ public record EntityTriggerFormationAction(Phase phase, EntityCondition conditio
             FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.PERIOD).forGetter(EntityTriggerFormationAction::interval),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("target_cooldown", 0).forGetter(EntityTriggerFormationAction::cooldown),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("max_triggers", 0).forGetter(EntityTriggerFormationAction::maxTriggers),
-            Codec.BOOL.optionalFieldOf("first_target", false).forGetter(EntityTriggerFormationAction::firstTarget)
+            Codec.BOOL.optionalFieldOf("first_target", false).forGetter(EntityTriggerFormationAction::firstTarget),
+            FormationIntervals.Origin.CODEC.optionalFieldOf("interval_origin").forGetter(EntityTriggerFormationAction::origin)
     ).apply(i, EntityTriggerFormationAction::new));
 
     public enum Phase implements StringRepresentable {
@@ -52,13 +55,32 @@ public record EntityTriggerFormationAction(Phase phase, EntityCondition conditio
 
     @Override
     public int intervalTicks() {
-        return FormationIntervals.TICK;
+        return this.legacy() ? FormationIntervals.TICK : this.interval;
+    }
+
+    private boolean legacy() {
+        return this.origin.isEmpty() && this.interval % FormationIntervals.TICK == 0;
+    }
+
+    @Override
+    public FormationIntervals.Origin intervalOrigin() {
+        return this.origin.orElse(this.legacy() ? FormationIntervals.Origin.WORLD : FormationIntervals.Origin.ACTIVATION);
+    }
+
+    @Override
+    public boolean intervalDue(long time, long start) {
+        return this.phase == Phase.INTERVAL && FormationActionType.super.intervalDue(time, start);
+    }
+
+    @Override
+    public long nextInterval(long time, long start) {
+        return this.phase == Phase.INTERVAL ? FormationActionType.super.nextInterval(time, start) : Long.MAX_VALUE;
     }
 
     @Override
     public void interval(FormationActionContext context) {
         long age = context.age() - this.minAge;
-        if (this.phase == Phase.INTERVAL && age >= 0L && age % this.interval < FormationIntervals.TICK)
+        if (this.phase == Phase.INTERVAL && age >= 0L && (!this.legacy() || age % this.interval < FormationIntervals.TICK))
             this.run(context);
     }
 

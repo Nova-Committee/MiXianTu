@@ -20,12 +20,14 @@ import net.minecraft.server.level.ServerPlayer;
  * hurt, or only the ones it is not helping.
  */
 public record SendMessageFormationAction(Component message, MessageChannel channel, EntityCondition recipients,
-                                         int intervalTicks) implements FormationActionType {
+                                         int intervalTicks,
+                                         FormationIntervals.Origin intervalOrigin) implements FormationActionType {
     public static final MapCodec<SendMessageFormationAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             MiscCodecs.TRANSLATABLE_COMPONENT.fieldOf("message").forGetter(SendMessageFormationAction::message),
             MessageChannel.CODEC.optionalFieldOf("channel", MessageChannel.CHAT).forGetter(SendMessageFormationAction::channel),
             EntityCondition.optionalCodec("recipients").forGetter(SendMessageFormationAction::recipients),
-            FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.PERIOD).forGetter(SendMessageFormationAction::intervalTicks)
+            FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.PERIOD).forGetter(SendMessageFormationAction::intervalTicks),
+            FormationIntervals.Origin.CODEC.optionalFieldOf("interval_origin", FormationIntervals.Origin.WORLD).forGetter(SendMessageFormationAction::intervalOrigin)
     ).apply(i, SendMessageFormationAction::new));
 
     @Override

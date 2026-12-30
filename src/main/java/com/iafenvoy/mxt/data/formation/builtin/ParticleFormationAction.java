@@ -25,8 +25,8 @@ import java.util.OptionalDouble;
  * because a display is what the finer grid exists for.
  */
 public record ParticleFormationAction(Holder<FormationShape> shape, int durationTicks, int intervalTicks,
-                                      OptionalDouble displayDistance)
-        implements FormationActionType {
+                                      OptionalDouble displayDistance,
+                                      FormationIntervals.Origin intervalOrigin) implements FormationActionType {
     // Far beyond any view distance: the field is a tighter reach than the view distance, never a longer one.
     public static final double MAX_DISPLAY_DISTANCE = 4096.0D;
     public static final MapCodec<ParticleFormationAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -36,12 +36,18 @@ public record ParticleFormationAction(Holder<FormationShape> shape, int duration
             FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.TICK).forGetter(ParticleFormationAction::intervalTicks),
             // How far past its own radius the figure is sent, for a figure meant to be seen from up close; absent
             // leaves it to the view distance.
-            OptionalCodecs.doubleCodec(1.0D, MAX_DISPLAY_DISTANCE, "display_distance").forGetter(ParticleFormationAction::displayDistance)
+            OptionalCodecs.doubleCodec(1.0D, MAX_DISPLAY_DISTANCE, "display_distance").forGetter(ParticleFormationAction::displayDistance),
+            FormationIntervals.Origin.CODEC.optionalFieldOf("interval_origin", FormationIntervals.Origin.WORLD).forGetter(ParticleFormationAction::intervalOrigin)
     ).apply(i, ParticleFormationAction::new));
 
     @Override
     public MapCodec<ParticleFormationAction> codec() {
         return CODEC;
+    }
+
+    @Override
+    public boolean targetsEntities() {
+        return false;
     }
 
     // The array's own beat: one entity has no boundary to draw.

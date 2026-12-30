@@ -40,6 +40,22 @@ public interface FormationActionType {
     default void inactivate(FormationActionContext context) {
     }
 
+    default FormationIntervals.Origin intervalOrigin() {
+        return FormationIntervals.Origin.WORLD;
+    }
+
+    default boolean intervalDue(long time, long start) {
+        return this.intervalOrigin().due(this.intervalTicks(), time, start);
+    }
+
+    default long nextInterval(long time, long start) {
+        return this.intervalOrigin().next(this.intervalTicks(), time, start);
+    }
+
+    default boolean targetsEntities() {
+        return true;
+    }
+
     // Ticks between two interval beats. Read only for a module that implements interval.
     default int intervalTicks() {
         return FormationIntervals.PERIOD;

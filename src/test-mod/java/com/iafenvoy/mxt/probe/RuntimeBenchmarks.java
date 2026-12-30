@@ -1,19 +1,32 @@
 package com.iafenvoy.mxt.probe;
 
+import com.iafenvoy.mxt.attachment.ElementAttachment;
+import com.iafenvoy.mxt.data.aura.Aura;
+import com.iafenvoy.mxt.data.cultivation.Element;
+import com.iafenvoy.mxt.data.cultivation.RealmStage;
 import com.iafenvoy.mxt.data.formation.FormationIntervals;
 import com.iafenvoy.mxt.event.FormationEvent;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.registry.cache.MxtRegistryCaches;
+import com.iafenvoy.mxt.registry.cache.RealmChainCache;
 import com.iafenvoy.mxt.runtime.ElementReactionService;
 import com.iafenvoy.mxt.runtime.formation.FormationInstance;
 import com.iafenvoy.mxt.runtime.formation.FormationWorldAttachment;
 import com.iafenvoy.mxt.runtime.formation.FormationWorldTicker;
+import com.iafenvoy.saturn.util.chain.Chain;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.Arrays;
@@ -76,7 +89,7 @@ public final class RuntimeBenchmarks {
         context.expect("modern owners take precedence", mixed.owners().ids(), List.of(owner, second));
         mixed.removeOwner(owner);
         mixed.removeOwner(second);
-        var empty = FormationInstance.CODEC.encodeStart(NbtOps.INSTANCE, mixed).getOrThrow();
+        Tag empty = FormationInstance.CODEC.encodeStart(NbtOps.INSTANCE, mixed).getOrThrow();
         context.check("removed owners stay removed", FormationInstance.CODEC.parse(NbtOps.INSTANCE, empty).getOrThrow().owners().isEmpty());
     }
 
@@ -88,9 +101,9 @@ public final class RuntimeBenchmarks {
     }
 
     private static void dispatch(ProbeContext context) {
-        var level = context.level();
-        var previous = level.getData(MxtAttachments.FORMATION_WORLD);
-        var sample = sample(context, context.at(1, 1, 1));
+        ServerLevel level = context.level();
+        FormationWorldAttachment previous = level.getData(MxtAttachments.FORMATION_WORLD);
+        FormationWorldAttachment sample = sample(context, context.at(1, 1, 1));
         int[] beats = {0};
         Consumer<FormationEvent.TickEffects> counter = event -> beats[0]++;
         NeoForge.EVENT_BUS.addListener(counter);
@@ -108,10 +121,10 @@ public final class RuntimeBenchmarks {
     }
 
     private static void storage(ProbeContext context) {
-        var ops = context.registries().createSerializationContext(NbtOps.INSTANCE);
-        var sample = sample(context, BlockPos.ZERO);
-        var codec = FormationWorldAttachment.CODEC;
-        var encoded = codec.encodeStart(ops, sample).getOrThrow();
+        RegistryOps<Tag> ops = context.registries().createSerializationContext(NbtOps.INSTANCE);
+        FormationWorldAttachment sample = sample(context, BlockPos.ZERO);
+        Codec<FormationWorldAttachment> codec = FormationWorldAttachment.CODEC;
+        Tag encoded = codec.encodeStart(ops, sample).getOrThrow();
         measure(context, "encode 16 formations NBT", 500, i ->
                 codec.encodeStart(ops, sample).getOrThrow() instanceof CompoundTag ? 1 : 0, 500);
         measure(context, "decode 16 formations NBT", 500, i ->
@@ -119,11 +132,11 @@ public final class RuntimeBenchmarks {
     }
 
     private static void reaction(ProbeContext context) {
-        var player = context.player();
-        var element = context.require(MxtResourceKeys.ELEMENT, context.id("reaction_probe"));
-        var source = context.id("ignition");
-        var formula = FormulaContext.of(player);
-        var attachment = player.getData(MxtAttachments.ELEMENT_ATTACHMENT);
+        ServerPlayer player = context.player();
+        Holder<Element> element = context.require(MxtResourceKeys.ELEMENT, context.id("reaction_probe"));
+        Identifier source = context.id("ignition");
+        FormulaContext formula = FormulaContext.of(player);
+        ElementAttachment attachment = player.getData(MxtAttachments.ELEMENT_ATTACHMENT);
         double previous = attachment.amount(element);
         try {
             attachment.set(element, 2);
@@ -137,9 +150,9 @@ public final class RuntimeBenchmarks {
     }
 
     private static void cache(ProbeContext context) {
-        var aura = context.require(MxtResourceKeys.AURA, context.id("flight_training"));
-        var cache = MxtRegistryCaches.REALM_CHAIN;
-        var original = cache.getChainByAura(aura).orElseThrow();
+        Holder<Aura> aura = context.require(MxtResourceKeys.AURA, context.id("flight_training"));
+        RealmChainCache cache = MxtRegistryCaches.REALM_CHAIN;
+        Chain<RealmStage> original = cache.getChainByAura(aura).orElseThrow();
         long generation = cache.generation();
         measure(context, "realm cache hit", 100_000, i -> cache.getChainByAura(aura).orElseThrow() == original ? 1 : 0, 100_000);
         context.expect("reads do not rebuild", cache.generation(), generation);

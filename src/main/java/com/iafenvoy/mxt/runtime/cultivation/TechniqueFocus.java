@@ -1,15 +1,16 @@
 package com.iafenvoy.mxt.runtime.cultivation;
 
 import com.iafenvoy.mxt.attachment.TechniqueAttachment;
-import com.iafenvoy.mxt.data.cultivation.Technique;
 import com.iafenvoy.mxt.data.cost.context.CostSources;
+import com.iafenvoy.mxt.data.cultivation.Technique;
 import com.iafenvoy.mxt.data.progression.ProgressionHolder;
-import com.iafenvoy.saturn.data.cost.CostPayment;
-import com.iafenvoy.saturn.data.cost.Debit;
-import com.iafenvoy.saturn.data.cost.context.CostContext;
+import com.iafenvoy.mxt.event.TechniqueActivationEvent;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
+import com.iafenvoy.saturn.data.cost.CostPayment;
+import com.iafenvoy.saturn.data.cost.Debit;
+import com.iafenvoy.saturn.data.cost.context.CostContext;
 import com.iafenvoy.saturn.runtime.resulting.Failures;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.HolderHelper;
@@ -18,6 +19,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.*;
 
@@ -43,6 +45,8 @@ public final class TechniqueFocus {
         try {
             FormulaContext formula = FormulaContext.of(entity);
             if (!focus.condition().test(entity, formula)) return Result.failure(Failures.CONDITIONS);
+            if (NeoForge.EVENT_BUS.post(new TechniqueActivationEvent(entity, List.of(technique), Optional.empty(), formula)).isCanceled())
+                return Result.failure(Failures.CANCELLED);
             Result<List<Debit>> payment = CostPayment.pay(focus.switchCosts(), CostContext.of(entity, formula, CostSources.TECHNIQUE_FOCUS));
             if (payment.getFailure().isPresent()) return Result.failure(payment.getFailure().orElseThrow());
             data.setFocus(focus.group(), new TechniqueAttachment.FocusSlot(Optional.of(id), now + focus.cooldownTicks()));

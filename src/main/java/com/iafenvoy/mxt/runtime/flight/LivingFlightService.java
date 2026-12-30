@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.runtime.flight;
 
+import com.iafenvoy.mxt.event.CollectConsumptionEvent;
 import com.iafenvoy.mxt.api.FreeFlight.Phase;
 import com.iafenvoy.mxt.api.FreeFlight.Profile;
 import com.iafenvoy.mxt.api.FreeFlight.Reason;
@@ -56,6 +57,19 @@ public final class LivingFlightService {
     }
 
     private LivingFlightService() {
+    }
+
+    public static void collectConsumption(CollectConsumptionEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity instanceof ServerPlayer player) {
+            FreeFlightService.Session session = FreeFlightService.session(player);
+            if (session != null && session.active != null && session.descentUntil == 0 && player.getAbilities().flying)
+                FreeFlightRules.quote(event, session.active);
+        } else {
+            State state = existing(entity);
+            if (state != null && state.session != null && state.session.descentUntil == 0 && state.session.active != null)
+                FreeFlightRules.quote(event, state.session.active);
+        }
     }
 
     static State existing(LivingEntity entity) {

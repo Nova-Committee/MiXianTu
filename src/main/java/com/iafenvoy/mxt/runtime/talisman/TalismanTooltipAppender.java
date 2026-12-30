@@ -1,9 +1,9 @@
 package com.iafenvoy.mxt.runtime.talisman;
 
+import com.iafenvoy.mxt.api.TalismanBrush;
 import com.iafenvoy.mxt.data.aura.SpiritStorageTooltipAppender;
 import com.iafenvoy.mxt.data.talisman.Talisman;
 import com.iafenvoy.mxt.data.talisman.TalismanType;
-import com.iafenvoy.mxt.item.TalismanBrushItem;
 import com.iafenvoy.mxt.item.TalismanItem;
 import com.iafenvoy.mxt.registry.MxtRegistries;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
@@ -50,9 +50,8 @@ public final class TalismanTooltipAppender {
     private static void appendLines(ItemStack stack, TooltipContext context, TooltipDisplay display, Player player, TooltipFlag flag, Consumer<Component> builder) {
         // A brush's bar only appears once it holds pigment, so the exact numbers are a tooltip line here rather
         // than a second appender.
-        if (stack.getItem() instanceof TalismanBrushItem) {
-            builder.accept(Component.translatable("tooltip.mxt.talisman_brush.pigment",
-                    BrushPigmentService.pigment(stack), BrushPigmentService.capacity()).withStyle(ChatFormatting.GRAY));
+        if (stack.getItem() instanceof TalismanBrush) {
+            builder.accept(Component.translatable("tooltip.mxt.talisman_brush.pigment", BrushPigmentService.pigment(stack), BrushPigmentService.capacity(stack)).withStyle(ChatFormatting.GRAY));
             return;
         }
         if (!(stack.getItem() instanceof TalismanItem)) return;
@@ -84,7 +83,6 @@ public final class TalismanTooltipAppender {
     private static Optional<Component> usageLine(TalismanType type, Set<Identifier> explained) {
         Identifier id = MxtRegistries.TALISMAN_TYPE.getKey(type.codec());
         if (!explained.add(id)) return Optional.empty();
-        return DefinitionText.resolved(DefinitionText.text(MxtResourceKeys.TALISMAN_TYPE, id))
-                .map(line -> line.withStyle(ChatFormatting.GRAY));
+        return DefinitionText.resolved(DefinitionText.text(MxtResourceKeys.TALISMAN_TYPE, id)).map(line -> line.withStyle(ChatFormatting.GRAY));
     }
 }

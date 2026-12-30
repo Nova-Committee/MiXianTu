@@ -8,10 +8,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import org.slf4j.Logger;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Persistable level-scoped index of active formations, keyed by their validated controller position. It holds
@@ -27,7 +29,17 @@ public final class FormationWorldAttachment {
     ).apply(i, FormationWorldAttachment::new));
     public static final Codec<FormationWorldAttachment> CODEC = MAP_CODEC.codec();
     private static final Logger LOGGER = LogUtils.getLogger();
+    final FormationSchedule schedule = new FormationSchedule();
     private final Map<Long, FormationInstance> formations;
+    private final Set<Long> pending = new HashSet<>();
+
+    boolean reserve(BlockPos controller) {
+        return !this.formations.containsKey(controller.asLong()) && this.pending.add(controller.asLong());
+    }
+
+    void release(BlockPos controller) {
+        this.pending.remove(controller.asLong());
+    }
 
     public FormationWorldAttachment() {
         this(List.of());
@@ -43,18 +55,24 @@ public final class FormationWorldAttachment {
         }
     }
 
+    boolean current(BlockPos position, FormationInstance instance) {
+        return this.formations.get(position.asLong()) == instance;
+    }
+
     public Optional<FormationInstance> get(BlockPos position) {
         return Optional.ofNullable(this.formations.get(position.asLong()));
     }
 
     public boolean put(BlockPos position, FormationInstance instance) {
         long key = position.asLong();
-        if (this.formations.containsKey(key)) return false;
+        if (this.pending.contains(key) || this.formations.containsKey(key)) return false;
         this.formations.put(key, instance);
+        this.schedule.added(position, instance);
         return true;
     }
 
     public Optional<FormationInstance> remove(BlockPos position) {
+        this.schedule.removed(position);
         return Optional.ofNullable(this.formations.remove(position.asLong()));
     }
 

@@ -160,7 +160,6 @@ dependencies {
     implementation(jarJar("net.createmod.catnip:catnip-neoforge:$ponder_version")) { transitive = false }
 
     // exp4j is jarJar'd inside Saturn; only its types are needed here.
-    compileOnly "curse.maven:playerrevive-266890:8057695"
     compileOnly "net.objecthunter:exp4j:0.4.8"
     implementation jarJar("top.theillusivec4.curios:curios-neoforge:$curios_version")
     implementation jarJar("curse.maven:player-animation-library-1283899:8674772")
@@ -188,6 +187,8 @@ dependencies {
 
     testModCompileOnly "curse.maven:reincarnation-1785404:9492925"
     localRuntime "curse.maven:reincarnation-1785404:9492925"
+
+    compileOnly "curse.maven:playerrevive-266890:8057695"
 
     //FTB
     compileOnly "dev.ftb.mods:ftb-library:26.1.2.8"

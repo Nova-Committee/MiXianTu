@@ -3,6 +3,8 @@ package com.iafenvoy.mxt.probe.creature;
 import com.iafenvoy.mxt.api.FreeFlight;
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.npc.api.instance.AirNavigation;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.resource.Resource;
 import net.minecraft.core.BlockPos;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.probe.Probe;
@@ -24,6 +26,7 @@ import net.neoforged.fml.ModList;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class NpcoProbes {
     private NpcoProbes() {}
@@ -41,7 +44,7 @@ public final class NpcoProbes {
                 context.level(), Vec3.atBottomCenterOf(context.at(2, 2, 2)), 0));
         Identifier source = context.id("air_navigation");
         Identifier ability = context.id("free_flight_low");
-        try (var adapter = runtime.air.register(new AirNavigation.Ability() {
+        try (AutoCloseable adapter = runtime.air.register(new AirNavigation.Ability() {
             private FreeFlight.Result flight;
 
             @Override
@@ -52,9 +55,9 @@ public final class NpcoProbes {
             }
 
             @Override
-            public java.util.Optional<Vec3> waypoint(NpcEntity npc, Vec3 goal) {
+            public Optional<Vec3> waypoint(NpcEntity npc, Vec3 goal) {
                 Vec3 step = this.flight.motion().constrain(goal.subtract(npc.position()), npc.getY(), false, false);
-                return java.util.Optional.of(npc.position().add(step));
+                return Optional.of(npc.position().add(step));
             }
 
             @Override
@@ -73,8 +76,8 @@ public final class NpcoProbes {
             }
         })) {
             NpcEntity npc = Objects.requireNonNull(runtime.body(key));
-            var resource = context.require(SaturnResourceKeys.RESOURCE, "flight_training");
-            var balance = npc.getData(SaturnAttachments.RESOURCE_HOLDER);
+            Holder<Resource> resource = context.require(SaturnResourceKeys.RESOURCE, "flight_training");
+            ResourceHolderAttachment balance = npc.getData(SaturnAttachments.RESOURCE_HOLDER);
             ProbeKit.ensureResource(npc, balance, resource, 10);
             balance.set(resource, 10.0);
             FreeFlight.grant(npc, ability, source);

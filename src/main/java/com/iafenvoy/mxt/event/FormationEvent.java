@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.event;
 
+import com.iafenvoy.mxt.data.formation.FormationIntervals;
 import com.iafenvoy.mxt.runtime.formation.FormationInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -38,6 +39,52 @@ public abstract class FormationEvent extends Event {
      */
     public FormationInstance getInstance() {
         return this.instance.copy();
+    }
+
+    /** Checks the definition without allocating a second instance snapshot. */
+    public boolean is(Identifier id) {
+        return this.instance.formation().equals(id);
+    }
+
+    public long activatedAt() {
+        return this.instance.activatedAt();
+    }
+
+    public long ageTicks() {
+        return Math.max(0L, this.level.getGameTime() - this.activatedAt());
+    }
+
+    /** On TickEffects, matches the first module beat at or after each activation-relative interval. */
+    public boolean due(Identifier id, int intervalTicks) {
+        int beat = FormationIntervals.TICK;
+        return intervalTicks >= beat && this.is(id) && this.ageTicks() >= intervalTicks && this.ageTicks() % intervalTicks < beat;
+    }
+
+    /** Payment and insertion are complete. The opening action follows this notification. */
+    public static final class Activated extends FormationEvent {
+        public Activated(ServerLevel level, BlockPos pos, FormationInstance instance) {
+            super(level, pos, instance);
+        }
+    }
+
+    /** Delivered directly to matching subscriptions on the server thread. */
+    public static final class Pulse extends FormationEvent {
+        private final long time;
+
+        public Pulse(ServerLevel level, BlockPos pos, FormationInstance instance, long time) {
+            super(level, pos, instance);
+            this.time = time;
+        }
+
+        @Override
+        public long ageTicks() {
+            return Math.max(0L, this.time - this.activatedAt());
+        }
+
+        @Override
+        public boolean due(Identifier id, int intervalTicks) {
+            return this.is(id) && intervalTicks > 0 && this.ageTicks() > 0 && this.ageTicks() % intervalTicks == 0;
+        }
     }
 
     public static final class Activate extends FormationEvent implements ICancellableEvent {

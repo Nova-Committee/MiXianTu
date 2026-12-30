@@ -29,12 +29,13 @@ import java.util.Locale;
  * granted {@link Ability} already carries its own, and none for the aura, because replacing the zone is
  * {@link AuraFormationAction}. Under {@link TargetMode#ALLIES} an unidentifiable entity is not given the benefit.
  */
-public record BuffFormationAction(List<Holder<Ability>> abilities, TargetMode target,
-                                  int intervalTicks) implements FormationActionType {
+public record BuffFormationAction(List<Holder<Ability>> abilities, TargetMode target, int intervalTicks,
+                                  FormationIntervals.Origin intervalOrigin) implements FormationActionType {
     public static final MapCodec<BuffFormationAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Ability.CODEC.listOf().optionalFieldOf("abilities", List.of()).forGetter(BuffFormationAction::abilities),
             TargetMode.CODEC.optionalFieldOf("target", TargetMode.ALL).forGetter(BuffFormationAction::target),
-            FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.PERIOD).forGetter(BuffFormationAction::intervalTicks)
+            FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.PERIOD).forGetter(BuffFormationAction::intervalTicks),
+            FormationIntervals.Origin.CODEC.optionalFieldOf("interval_origin", FormationIntervals.Origin.WORLD).forGetter(BuffFormationAction::intervalOrigin)
     ).apply(i, BuffFormationAction::new));
 
     @Override

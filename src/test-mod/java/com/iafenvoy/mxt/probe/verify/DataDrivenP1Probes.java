@@ -1,5 +1,11 @@
 package com.iafenvoy.mxt.probe.verify;
 
+import com.iafenvoy.mxt.event.TechniqueActivationEvent;
+import com.iafenvoy.mxt.runtime.MxtSources;
+import com.iafenvoy.saturn.attachment.AbilityAttachment;
+import com.iafenvoy.saturn.event.AbilityUseEvent;
+import com.iafenvoy.saturn.runtime.Sources;
+import net.neoforged.neoforge.common.NeoForge;
 import com.iafenvoy.mxt.attachment.TechniqueAttachment;
 import com.iafenvoy.mxt.data.cultivation.Element;
 import com.iafenvoy.mxt.data.cultivation.Technique;
@@ -37,6 +43,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public final class DataDrivenP1Probes {
     private DataDrivenP1Probes() {
@@ -64,6 +71,28 @@ public final class DataDrivenP1Probes {
         context.check("unpaid switch is refused", TechniqueFocus.select(player, one).getFailure().isPresent());
         context.expect("unpaid switch leaves the slot empty", TechniqueFocus.level(player, group), 0);
         ProbeKit.ensureResource(player, balance, resource, 20.0D);
+        Consumer<TechniqueActivationEvent> veto = event -> {
+            if (event.getEntity() == player && event.getTechniques().contains(one)) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(veto);
+        try {
+            Holder<Ability> skill = context.require(SaturnResourceKeys.ABILITY, ProbeDefinitions.id("free_flight_low"));
+            AbilityAttachment grants = player.getData(SaturnAttachments.ABILITY_HOLDER);
+            Identifier grant = Sources.granted(MxtSources.Grant.TECHNIQUE,
+                    ProbeDefinitions.id("focus_one"));
+            grants.grant(skill, grant);
+            try {
+                AbilityUseEvent.Pre pre = new AbilityUseEvent.Pre(player, skill, FormulaContext.of(player));
+                context.check("technique source veto reaches Saturn", NeoForge.EVENT_BUS.post(pre).isCanceled());
+            } finally {
+                grants.revoke(skill, grant);
+            }
+            context.check("focus veto", TechniqueFocus.select(player, one).getFailure().isPresent());
+            context.expect("veto before fee", balance.get(resource), 20.0D);
+            context.expect("veto before state", TechniqueFocus.level(player, group), 0);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(veto);
+        }
         context.check("learned technique is selected", TechniqueFocus.select(player, one).getFailure().isEmpty());
         context.expect("the focus switch charges once", balance.get(resource), 17.0D);
         context.expect("active technique supplies level", TechniqueFocus.level(player, group), 1);

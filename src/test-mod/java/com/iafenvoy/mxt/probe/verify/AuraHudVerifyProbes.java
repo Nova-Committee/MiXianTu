@@ -12,6 +12,7 @@ import com.iafenvoy.mxt.registry.MxtBlocks;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.world.AuraClientState;
 import com.iafenvoy.mxt.runtime.world.AuraPool;
+import com.iafenvoy.mxt.runtime.world.AuraQueryCache;
 import com.iafenvoy.mxt.runtime.world.AuraResult;
 import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.mxt.runtime.world.BlockAuraService;
@@ -34,6 +35,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.jetbrains.annotations.Nullable;
@@ -118,8 +120,8 @@ public final class AuraHudVerifyProbes {
         ServerLevel level = context.level();
         BlockPos position = context.at(4, 2, 4);
         LevelChunk chunk = level.getChunkAt(position);
-        var previous = level.getBlockState(position);
-        var original = chunk.getData(MxtAttachments.AURA_CHUNK);
+        BlockState previous = level.getBlockState(position);
+        AuraChunkAttachment original = chunk.getData(MxtAttachments.AURA_CHUNK);
         // Other arenas can share this chunk. This sample needs fresh stock with no other visitors.
         chunk.setData(MxtAttachments.AURA_CHUNK, new AuraChunkAttachment());
         try {
@@ -127,7 +129,7 @@ public final class AuraHudVerifyProbes {
         } finally {
             level.setBlockAndUpdate(position, previous);
             chunk.setData(MxtAttachments.AURA_CHUNK, original);
-            com.iafenvoy.mxt.runtime.world.AuraQueryCache.invalidateResults(level);
+            AuraQueryCache.invalidateResults(level);
         }
     }
 

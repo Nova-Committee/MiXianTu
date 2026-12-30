@@ -28,15 +28,16 @@ import java.util.Optional;
  */
 public record AttackFormationAction(NumberProvider damage, Optional<Holder<DamageType>> damageType,
                                     boolean attributeToOwner, List<ApplyEffectAction> effects,
-                                    EntityCondition targetCondition,
-                                    int intervalTicks) implements FormationActionType {
+                                    EntityCondition targetCondition, int intervalTicks,
+                                    FormationIntervals.Origin intervalOrigin) implements FormationActionType {
     public static final MapCodec<AttackFormationAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             NumberProvider.CODEC.optionalFieldOf("damage", new Constant(0.0D)).forGetter(AttackFormationAction::damage),
             DamageType.CODEC.optionalFieldOf("damage_type").forGetter(AttackFormationAction::damageType),
             Codec.BOOL.optionalFieldOf("attribute_to_owner", true).forGetter(AttackFormationAction::attributeToOwner),
             ApplyEffectAction.CODEC.codec().listOf().optionalFieldOf("effects", List.of()).forGetter(AttackFormationAction::effects),
             EntityCondition.optionalCodec("target_condition").forGetter(AttackFormationAction::targetCondition),
-            FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.PERIOD).forGetter(AttackFormationAction::intervalTicks)
+            FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.PERIOD).forGetter(AttackFormationAction::intervalTicks),
+            FormationIntervals.Origin.CODEC.optionalFieldOf("interval_origin", FormationIntervals.Origin.WORLD).forGetter(AttackFormationAction::intervalOrigin)
     ).apply(i, AttackFormationAction::new));
 
     @Override
