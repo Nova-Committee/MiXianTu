@@ -94,7 +94,8 @@ public final class PillService {
     }
 
     public static Optional<Result> settleDose(LivingEntity entity, PillResolution dose) {
-        return settleDose(entity, dose, () -> {});
+        return settleDose(entity, dose, () -> {
+        });
     }
 
     static Optional<Result> settleDose(LivingEntity entity, PillResolution dose, Runnable itemActions) {

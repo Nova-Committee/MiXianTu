@@ -1,12 +1,12 @@
 package com.iafenvoy.mxt.runtime.flight;
 
-import com.iafenvoy.mxt.event.CollectConsumptionEvent;
 import com.iafenvoy.mxt.api.FreeFlight.Phase;
 import com.iafenvoy.mxt.api.FreeFlight.Profile;
 import com.iafenvoy.mxt.api.FreeFlight.Reason;
 import com.iafenvoy.mxt.api.FreeFlight.Result;
 import com.iafenvoy.mxt.data.ability.type.FreeFlightAbilityType;
 import com.iafenvoy.mxt.data.ability.type.FreeFlightAbilityType.FailurePolicy;
+import com.iafenvoy.mxt.event.CollectConsumptionEvent;
 import com.iafenvoy.mxt.event.FreeFlightPermissionEvent;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.runtime.flight.FreeFlightRules.Selection;

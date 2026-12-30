@@ -43,6 +43,10 @@ public final class SpiritIdentityAttachment extends AbstractChangeTrackable {
         this.disabledPhysiques = new LinkedHashSet<>(disabledPhysiques);
     }
 
+    public SpiritIdentityAttachment copy() {
+        return new SpiritIdentityAttachment(this.spiritRoots, this.physiques, this.disabledSpiritRoots, this.disabledPhysiques);
+    }
+
     public List<Holder<SpiritRoot>> spiritRoots() {
         return this.spiritRoots;
     }

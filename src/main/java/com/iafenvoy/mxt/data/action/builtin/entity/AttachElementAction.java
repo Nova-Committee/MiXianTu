@@ -16,7 +16,8 @@ import org.jspecify.annotations.NonNull;
  * Builds up one element on the acting entity, starting a reaction without a strike (lava bath, pill, curse).
  * A negative amount takes buildup away, so the same action cleanses.
  */
-public record AttachElementAction(Holder<Element> element, NumberProvider amount, Identifier source) implements EntityAction {
+public record AttachElementAction(Holder<Element> element, NumberProvider amount,
+                                  Identifier source) implements EntityAction {
     public static final MapCodec<AttachElementAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Element.CODEC.fieldOf("element").forGetter(AttachElementAction::element),
             NumberProvider.CODEC.fieldOf("amount").forGetter(AttachElementAction::amount),

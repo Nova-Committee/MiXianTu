@@ -29,10 +29,9 @@ public enum ActualConcentrationResourceValueProvider implements ResourceValuePro
     public double resolve(LivingEntity entity, Holder<Resource> resource, FormulaContext context) {
         if (entity.level() instanceof ServerLevel level) {
             Holder<Aura> aura = MxtRegistryCaches.RESOURCE_AURA.get(resource).orElse(null);
-            return aura == null ? 0.0D : AuraService.getPositionAura(level, entity.blockPosition()).pool(aura).amount();
+            return aura == null ? 0.0D : AuraService.getEntityAura(level, entity).pool(aura).amount();
         }
-        return entity instanceof Player player && player.isLocalPlayer()
-                ? AuraClientState.current().actualPoolForResource(resource).amount() : 0.0D;
+        return entity instanceof Player player && player.isLocalPlayer() ? AuraClientState.current().actualPoolForResource(resource).amount() : 0.0D;
     }
 
     @Override

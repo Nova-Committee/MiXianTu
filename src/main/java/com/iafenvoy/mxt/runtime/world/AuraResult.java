@@ -5,11 +5,14 @@ import com.iafenvoy.mxt.data.aura.AuraZone;
 import com.iafenvoy.mxt.data.aura.AuraZone.Distribution;
 import com.iafenvoy.mxt.data.aura.AuraZone.Rules;
 import com.iafenvoy.saturn.data.condition.EntityCondition;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Fully resolved aura at one position; consumers must use this instead of raw chunk data. The key set of
@@ -19,6 +22,12 @@ import java.util.Map;
 public record AuraResult(Map<Holder<Aura>, AuraPool> aura, Rules rules, double elementFitBonus,
                          double elementConflictPenalty, EntityCondition cultivateCondition, Distribution distribution,
                          Holder<AuraZone> source, SourceKind sourceKind) {
+    public static final Codec<AuraResult> SNAPSHOT_CODEC = RecordCodecBuilder.create(i -> i.group(
+            AuraPool.GROUPED_CODEC.fieldOf("pools").forGetter(AuraResult::aura),
+            AuraZone.CODEC.optionalFieldOf("zone").forGetter(a -> Optional.ofNullable(a.source())),
+            Codec.STRING.xmap(SourceKind::valueOf, SourceKind::name).fieldOf("kind").forGetter(AuraResult::sourceKind)
+    ).apply(i, (pools, zone, kind) -> zone.map(holder -> new AuraResult(pools, holder.value(), holder, kind)).orElseGet(() -> AuraService.zoneless(pools))));
+
     private static final AuraPool EMPTY_POOL = AuraPool.empty().snapshot();
 
     public AuraResult {
@@ -77,5 +86,4 @@ public record AuraResult(Map<Holder<Aura>, AuraPool> aura, Rules rules, double e
         if (!Double.isFinite(maximum)) return concentration / (concentration + 1.0D);
         return Math.clamp(concentration / Math.max(1.0D, maximum), 0.0D, 1.0D);
     }
-
 }

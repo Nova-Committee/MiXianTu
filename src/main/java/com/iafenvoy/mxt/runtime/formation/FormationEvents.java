@@ -13,7 +13,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
-/** Process-wide subscriptions. Register once during setup or run the returned handle when no longer needed. */
+/**
+ * Process-wide subscriptions. Register once during setup or run the returned handle when no longer needed.
+ */
 public final class FormationEvents {
     private static final Map<Identifier, List<Subscription>> LISTENERS = new ConcurrentHashMap<>();
     static final AtomicLong REVISION = new AtomicLong();
@@ -25,9 +27,12 @@ public final class FormationEvents {
         return register(id, interval, Origin.ACTIVATION, callback);
     }
 
-    /** Returns an idempotent unsubscribe operation. Changes take effect on the next dispatch. */
+    /**
+     * Returns an idempotent unsubscribe operation. Changes take effect on the next dispatch.
+     */
     public static Runnable register(Identifier id, int interval, Origin origin, Consumer<FormationEvent.Pulse> callback) {
-        if (interval < 1 || interval > FormationIntervals.MAX_TICKS) throw new IllegalArgumentException("Invalid interval " + interval);
+        if (interval < 1 || interval > FormationIntervals.MAX_TICKS)
+            throw new IllegalArgumentException("Invalid interval " + interval);
         Subscription listener = new Subscription(interval, Objects.requireNonNull(origin), Objects.requireNonNull(callback));
         LISTENERS.compute(id, (key, old) -> {
             List<Subscription> copy = new ArrayList<>(old == null ? List.of() : old);

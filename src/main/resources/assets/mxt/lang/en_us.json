@@ -1180,5 +1180,7 @@
   "config.mxt.client.appearance.theme.tooltip": "Choose the AUI theme for MiXianTu and its workstation addons. Close and reopen a screen to apply. Slot positions and GUI scale stay unchanged.",
   "config.mxt.client.appearance.theme.parchment": "Parchment and Cinnabar",
   "config.mxt.client.appearance.theme.jade": "Jade and Bamboo",
-  "config.mxt.client.appearance.theme.ink_gold": "Ink and Gold"
+  "config.mxt.client.appearance.theme.ink_gold": "Ink and Gold",
+  "entity.mxt.offline_cultivator": "Cultivation Avatar",
+  "message.mxt.offline_cultivation": "Offline cultivation lasted %s ticks. Total progress change %s"
 }

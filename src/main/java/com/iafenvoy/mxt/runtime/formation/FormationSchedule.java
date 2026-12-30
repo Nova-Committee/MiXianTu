@@ -3,14 +3,16 @@ package com.iafenvoy.mxt.runtime.formation;
 import com.iafenvoy.mxt.data.formation.Formation;
 import com.iafenvoy.mxt.data.formation.FormationActionType;
 import com.iafenvoy.mxt.data.formation.FormationIntervals;
-import net.minecraft.core.Registry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Only deadlines between two regular beats need storage. No registry holders survive a dispatch. */
+/**
+ * Only deadlines between two regular beats need storage. No registry holders survive a dispatch.
+ */
 final class FormationSchedule {
     private final Map<Long, Map<BlockPos, FormationInstance>> deadlines = new HashMap<>();
     private final Map<BlockPos, FormationInstance> added = new LinkedHashMap<>();

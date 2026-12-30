@@ -2,6 +2,7 @@ package com.iafenvoy.mxt.runtime.cultivation;
 
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.mxt.data.cultivation.Cultivation;
+import com.iafenvoy.mxt.entity.OfflineCultivatorEntity;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
@@ -51,9 +52,11 @@ public final class CultivationEventBridge {
                         && living.getExistingData(MxtAttachments.CULTIVATION).map(CultivationAttachment::cultivating).orElse(false))
                     cultivators.add(living);
             }
+            OfflineCultivationService.collect(level, cultivators);
             AuraDistributionService.prepare(level, cultivators);
             for (ServerPlayer player : level.players()) tick(level, player);
-            for (LivingEntity cultivator : cultivators) tick(level, cultivator);
+            for (LivingEntity cultivator : cultivators)
+                if (!(cultivator instanceof OfflineCultivatorEntity)) tick(level, cultivator);
         }
     }
 
@@ -65,10 +68,8 @@ public final class CultivationEventBridge {
 
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            CultivationModeService.stopIfCultivating(player);
+        if (event.getEntity() instanceof ServerPlayer player)
             LAST_FAILURES.remove(player.getUUID());
-        }
     }
 
     private static void tick(ServerLevel level, LivingEntity entity) {
@@ -111,8 +112,7 @@ public final class CultivationEventBridge {
         MxtDatapackRegistries.holders(player.level().registryAccess(), MxtResourceKeys.AURA).forEach(cultivation -> {
             BreakthroughStatus status = CultivationService.breakthroughStatusForChain(player, cultivation, context);
             if (!status.automatic() || !status.reached() || !status.conditionsMet()) return;
-            CultivationService.attempt(player, spirit, player.getData(SaturnAttachments.RESOURCE_HOLDER),
-                    cultivation, context, () -> true);
+            CultivationService.attempt(player, spirit, player.getData(SaturnAttachments.RESOURCE_HOLDER), cultivation, context, () -> true);
         });
     }
 

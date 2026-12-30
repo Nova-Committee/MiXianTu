@@ -2,9 +2,9 @@ package com.iafenvoy.mxt.runtime.formation;
 
 import com.iafenvoy.mxt.data.cost.context.CostSources;
 import com.iafenvoy.mxt.data.formation.Formation;
+import com.iafenvoy.mxt.event.FormationEvent;
 import com.iafenvoy.mxt.event.FormationEvent.Activate;
 import com.iafenvoy.mxt.event.FormationEvent.Deactivate;
-import com.iafenvoy.mxt.event.FormationEvent;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
@@ -48,17 +48,19 @@ public final class FormationWorldService {
         return activateReserved(level, controller.immutable(), id, definition, resources, context, owner, null);
     }
 
-    /** Uses standard exact resource fees and an owned inventory. No activation actions run before commit. */
+    /**
+     * Uses standard exact resource fees and an owned inventory. No activation actions run before commit.
+     */
     public static Result<FormationInstance> activateWithMaterials(ServerLevel level, BlockPos controller, Identifier id,
-            Formation definition, ResourceHolderAttachment resources, FormulaContext context, UUID owner,
-            Container inventory, List<ItemStack> materials) {
+                                                                  Formation definition, ResourceHolderAttachment resources, FormulaContext context, UUID owner,
+                                                                  Container inventory, List<ItemStack> materials) {
         FormationMaterials plan = new FormationMaterials(inventory);
         if (!plan.plan(materials)) return Result.failure(Failures.INSUFFICIENT_RESOURCE);
         return activateReserved(level, controller.immutable(), id, definition, resources, context, owner, plan);
     }
 
     private static Result<FormationInstance> activateReserved(ServerLevel level, BlockPos controller, Identifier id,
-            Formation definition, ResourceHolderAttachment resources, FormulaContext context, UUID owner, FormationMaterials plan) {
+                                                              Formation definition, ResourceHolderAttachment resources, FormulaContext context, UUID owner, FormationMaterials plan) {
         FormationWorldAttachment world = level.getData(MxtAttachments.FORMATION_WORLD);
         if (!world.reserve(controller)) return Result.failure(FormationWorldFailure.OCCUPIED);
         boolean committed = false;

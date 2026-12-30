@@ -7,7 +7,9 @@ import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;
 import net.neoforged.bus.api.Event;
 
-/** Read-only query on either side. The first finite positive limit wins in event priority order. */
+/**
+ * Read-only query on either side. The first finite positive limit wins in event priority order.
+ */
 public final class TerminalCultivationEvent extends Event {
     public final CultivationAttachment cultivation;
     public final Holder<Aura> aura;

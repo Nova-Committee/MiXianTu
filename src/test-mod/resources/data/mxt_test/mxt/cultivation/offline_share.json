@@ -1,0 +1,8 @@
+{
+  "priority": -100,
+  "start_condition": { "type": "mxt:aura_range", "aura": { "mxt_test:qi": { "min": 1000000 } } },
+  "tick_interval": 20,
+  "costs": [{ "type": "mxt:aura", "aura": "mxt_test:qi", "amount": 2 }],
+  "absorb_amount": "0",
+  "aura_gains": [{ "id": "mxt_test:qi", "amount": "2" }]
+}

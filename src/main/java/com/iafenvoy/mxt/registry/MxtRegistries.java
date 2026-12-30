@@ -1,9 +1,9 @@
 package com.iafenvoy.mxt.registry;
 
 import com.iafenvoy.mxt.data.ability.render.MountRender;
-import com.iafenvoy.mxt.data.flight.FlightAltitude;
 import com.iafenvoy.mxt.data.aura.AuraMaximum;
 import com.iafenvoy.mxt.data.curse.CurseType;
+import com.iafenvoy.mxt.data.flight.FlightAltitude;
 import com.iafenvoy.mxt.data.formation.FormationActionType;
 import com.iafenvoy.mxt.data.formation.FormationStroke;
 import com.iafenvoy.mxt.data.secretrealm.SecretRealmGeneration;

@@ -86,22 +86,24 @@ public final class CultivationMethodService {
     }
 
     public static Result<CultivationStep> tick(LivingEntity entity, CultivationAttachment spirit, ResourceHolderAttachment resources, AuraResult aura, Holder<Cultivation> action, Cultivation definition, long gameTime, FormulaContext context, BooleanSupplier conditionsMet) {
+        return tick(entity, spirit, resources, aura, action, definition, gameTime, context, conditionsMet, null);
+    }
+
+    static Result<CultivationStep> tick(LivingEntity entity, CultivationAttachment spirit, ResourceHolderAttachment resources, AuraResult aura, Holder<Cultivation> action, Cultivation definition, long gameTime, FormulaContext context, BooleanSupplier conditionsMet, Map<Holder<Aura>, Double> cachedShares) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION)) {
             if (!canCultivateInEnvironment(spirit, entity, aura, context))
                 return stop(entity, spirit, action, definition, gameTime, CultivationFailure.ENVIRONMENT);
-            double affinity = CultivationAffinity.multiplier(entity.getData(MxtAttachments.SPIRIT_IDENTITY),
-                    entity.getExistingData(MxtAttachments.TECHNIQUE).orElse(null), aura, context);
-            return tick(entity, spirit, resources, aura, action, definition, gameTime, context, conditionsMet, affinity);
+            double affinity = CultivationAffinity.multiplier(entity.getData(MxtAttachments.SPIRIT_IDENTITY), entity.getExistingData(MxtAttachments.TECHNIQUE).orElse(null), aura, context);
+            return tick(entity, spirit, resources, aura, action, definition, gameTime, context, conditionsMet, affinity, cachedShares);
         }
     }
 
-    private static Result<CultivationStep> tick(LivingEntity entity, CultivationAttachment spirit, ResourceHolderAttachment resources, AuraResult aura, Holder<Cultivation> action, Cultivation definition, long gameTime, FormulaContext context, BooleanSupplier conditionsMet, double affinity) {
+    private static Result<CultivationStep> tick(LivingEntity entity, CultivationAttachment spirit, ResourceHolderAttachment resources, AuraResult aura, Holder<Cultivation> action, Cultivation definition, long gameTime, FormulaContext context, BooleanSupplier conditionsMet, double affinity, Map<Holder<Aura>, Double> cachedShares) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION)) {
             if (!spirit.cultivating() || spirit.cultivation().filter(action::equals).isEmpty())
                 return rejected(CultivationFailure.NOT_ACTIVE, null);
             if (!conditionsMet.getAsBoolean())
-                return stop(entity, spirit, action, definition, gameTime, Failures.CONDITIONS,
-                        definition.abortReason().orElse(null));
+                return stop(entity, spirit, action, definition, gameTime, Failures.CONDITIONS, definition.abortReason().orElse(null));
             // Every tick the session carries on, whether or not this one yields anything.
             definition.tickAction().execute(entity, context);
             // A tick with no yield: the session carries on, but nothing is paid, gained or scheduled, so the moment the
@@ -125,7 +127,7 @@ public final class CultivationMethodService {
             CostPayment bill = CostPayment.of(costContext);
             // Whatever size is available is not asked here: this tick's share is decided below, and the payment is what
             // checks the pool against the amount actually spent, so both halves are only priced.
-            if (bill.price(groundCosts, auraContext).isPresent() || bill.price(bodyCosts).isPresent())
+            if ((cachedShares == null && bill.price(groundCosts, auraContext).isPresent()) || bill.price(bodyCosts).isPresent())
                 return stop(entity, spirit, action, definition, gameTime, Failures.INVALID_FORMULA);
             Map<Holder<Aura>, Double> auraCosts = Costs.auras(groundCosts, auraContext);
             if (auraCosts == null) return stop(entity, spirit, action, definition, gameTime, Failures.INVALID_FORMULA);
@@ -145,7 +147,7 @@ public final class CultivationMethodService {
             Map<Holder<Aura>, Double> shares = null;
             if (auraCost > 0.0D) {
                 // The level prepass bounds this from the shared chunk pool; direct callers keep full cost.
-                shares = AuraDistributionService.take(entity).orElse(null);
+                shares = cachedShares != null ? cachedShares : AuraDistributionService.take(entity).orElse(null);
                 if (shares != null) allocationFactor = allocationFactor(auraCosts, shares);
                 if (allocationFactor <= 0.0D && MxtServerConfig.INSTANCE.cultivation.forbidWithoutEligibleAura.getValue())
                     return stop(entity, spirit, action, definition, gameTime, CultivationFailure.INSUFFICIENT_AURA);
@@ -153,29 +155,27 @@ public final class CultivationMethodService {
             // The prepass bounds what this tick may take from the shared pool, and the bill is what replaces the amounts:
             // a grant is shared out over what the bill asks of that aura, so two entries of one aura split one grant
             // instead of each taking it whole, and a grant larger than the price does not raise it.
-            if (shares != null) {
+            if (shares != null && cachedShares == null) {
                 Map<Holder<Aura>, Double> granted = shares;
                 if (bill.scale(transaction -> transaction.target() instanceof AuraCostTarget,
-                        transaction -> transaction.target() instanceof AuraCostTarget store
-                                ? shareRatio(granted, auraCosts, store.aura()) : 1.0D).isPresent())
+                        transaction -> transaction.target() instanceof AuraCostTarget store ? shareRatio(granted, auraCosts, store.aura()) : 1.0D).isPresent())
                     return stop(entity, spirit, action, definition, gameTime, Failures.INVALID_FORMULA);
             }
             double speed = aura.cultivationSpeed() * allocationFactor;
-            gains.replaceAll((id, amount) -> amount * speed);
+            gains.replaceAll((_, amount) -> amount * speed);
             if (!Double.isFinite(speed) || speed < 0.0D)
                 return stop(entity, spirit, action, definition, gameTime, Failures.INVALID_FORMULA);
             if (!canApplyGains(entity, copyOf(resources), gains, context))
                 return stop(entity, spirit, action, definition, gameTime, Failures.INVALID_FORMULA);
             // The whole bill is one boundary: every fee is asked before any of them is taken.
             Result<List<Debit>> payment = bill.pay();
-            if (payment instanceof Result.FailureResult<List<Debit>>(Failure failure)) {
+            if (payment instanceof Result.FailureResult<List<Debit>>(Failure failure))
                 return rejected(MessageFailure.reason(failure), failure.resource().orElse(null));
-            }
+            if (cachedShares == null && auraCost > 0) OfflineCultivationService.recordShares(entity, shares);
             applyGains(entity, resources, gains, context);
             spirit.scheduleCultivateTick(Math.addExact(gameTime, definition.tickInterval()));
             definition.cultivateAction().execute(entity, context);
-            return progressed(recovery.cultivation(),
-                    CostPayment.resources(payment.getData().orElse(List.of())));
+            return progressed(recovery.cultivation(), CostPayment.resources(payment.getData().orElse(List.of())));
         }
     }
 
@@ -187,23 +187,20 @@ public final class CultivationMethodService {
 
     // The abort reason travels with the result so the actionbar can name this pack's own abort instead of the
     // generic "conditions are not met"; every other stop names nothing and keeps the enum's message.
-    private static Result<CultivationStep> stop(CultivationAttachment spirit, Holder<Cultivation> action, Cultivation definition, long gameTime,
-                                                Failure reason, @Nullable Component abortReason) {
+    private static Result<CultivationStep> stop(CultivationAttachment spirit, Holder<Cultivation> action, Cultivation definition, long gameTime, Failure reason, @Nullable Component abortReason) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION)) {
             spirit.stopCultivation(action, Math.addExact(gameTime, definition.cooldownTicks()));
             return reason == null ? stopped() : rejected(reason, null, abortReason);
         }
     }
 
-    private static Result<CultivationStep> stop(LivingEntity entity, CultivationAttachment spirit, Holder<Cultivation> action, Cultivation definition,
-                                                long gameTime, Failure reason) {
+    private static Result<CultivationStep> stop(LivingEntity entity, CultivationAttachment spirit, Holder<Cultivation> action, Cultivation definition, long gameTime, Failure reason) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION)) {
             return stop(entity, spirit, action, definition, gameTime, reason, null);
         }
     }
 
-    private static Result<CultivationStep> stop(LivingEntity entity, CultivationAttachment spirit, Holder<Cultivation> action, Cultivation definition,
-                                                long gameTime, Failure reason, @Nullable Component abortReason) {
+    private static Result<CultivationStep> stop(LivingEntity entity, CultivationAttachment spirit, Holder<Cultivation> action, Cultivation definition, long gameTime, Failure reason, @Nullable Component abortReason) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION)) {
             ItemAuraService.returnFloatingItem(entity);
             // Breakthrough listeners are derived runtime state and must disappear as soon as cultivation
@@ -242,24 +239,19 @@ public final class CultivationMethodService {
 
     // Non-aura conditions stay strict, while each aura-range entry counts as an independent eligible source.
     // Servers may require at least one eligible source through the cultivation configuration.
-    public static boolean canCultivateInEnvironment(CultivationAttachment spirit, LivingEntity entity,
-                                                    AuraResult aura, FormulaContext context) {
+    public static boolean canCultivateInEnvironment(CultivationAttachment spirit, LivingEntity entity, AuraResult aura, FormulaContext context) {
         if (aura.suppressCultivate()) return false;
-        boolean realmEligible = cultivationStages(entity, spirit).stream()
-                .anyMatch(stage -> stage.value().cultivateCondition().test(entity, context));
+        boolean realmEligible = cultivationStages(entity, spirit).stream().anyMatch(stage -> stage.value().cultivateCondition().test(entity, context));
         if (!realmEligible && MxtServerConfig.INSTANCE.cultivation.forbidWithoutEligibleAura.getValue()) return false;
         if (!(aura.cultivateCondition() instanceof AuraRangeEntityCondition(
                 Map<Holder<Aura>, AuraRequirement> aura1
-        )))
-            return aura.cultivateCondition().test(entity, context);
-        boolean anyEligible = aura1.isEmpty() || aura1.entrySet().stream()
-                .anyMatch(entry -> entry.getValue().test(aura.pool(entry.getKey()).amount(), context));
+        ))) return aura.cultivateCondition().test(entity, context);
+        boolean anyEligible = aura1.isEmpty() || aura1.entrySet().stream().anyMatch(entry -> entry.getValue().test(aura.pool(entry.getKey()).amount(), context));
         return anyEligible || !MxtServerConfig.INSTANCE.cultivation.forbidWithoutEligibleAura.getValue();
     }
 
     // Every capacity is filled first, and only that value's overflow becomes its cultivation progress.
-    private static Recovery recover(LivingEntity entity, CultivationAttachment spirit, ResourceHolderAttachment resources,
-                                    AuraResult aura, Cultivation action, double affinity, FormulaContext context) {
+    private static Recovery recover(LivingEntity entity, CultivationAttachment spirit, ResourceHolderAttachment resources, AuraResult aura, Cultivation action, double affinity, FormulaContext context) {
         double restored = 0.0D;
         double cultivation = 0.0D;
         double multiplier = action.absorbAmount().evaluate(context);
@@ -308,8 +300,7 @@ public final class CultivationMethodService {
     // The gain multiplier a tick is worth: how much of what it asked for was actually granted, summed over its sources
     // rather than averaged, so a source nobody was granted lowers the gain instead of being hidden by one that paid in
     // full. Each source's own charge is bounded by its own grant above; this is only what the gain is worth.
-    private static double allocationFactor(Map<Holder<Aura>, Double> requested,
-                                           Map<Holder<Aura>, Double> allocated) {
+    private static double allocationFactor(Map<Holder<Aura>, Double> requested, Map<Holder<Aura>, Double> allocated) {
         double asked = requested.values().stream().filter(value -> value > 0.0D).mapToDouble(Double::doubleValue).sum();
         if (asked <= 0.0D) return 1.0D;
         double granted = requested.entrySet().stream()
@@ -320,28 +311,23 @@ public final class CultivationMethodService {
         return Math.clamp(granted / asked, 0.0D, 1.0D);
     }
 
-    private static boolean canApplyGains(LivingEntity entity, ResourceHolderAttachment resources, Map<Holder<Aura>, Double> gains,
-                                         FormulaContext context) {
+    private static boolean canApplyGains(LivingEntity entity, ResourceHolderAttachment resources, Map<Holder<Aura>, Double> gains, FormulaContext context) {
         for (Entry<Holder<Aura>, Double> gain : gains.entrySet()) {
             Holder<Resource> resource = gain.getKey().value().resource();
-            if (!ResourceService.change(resources, resource, gain.getValue(),
-                    ResourceService.formulaContext(entity, resource, context)).valid())
+            if (!ResourceService.change(resources, resource, gain.getValue(), ResourceService.formulaContext(entity, resource, context)).valid())
                 return false;
         }
         return true;
     }
 
-    private static void applyGains(LivingEntity entity, ResourceHolderAttachment resources, Map<Holder<Aura>, Double> gains,
-                                   FormulaContext context) {
+    private static void applyGains(LivingEntity entity, ResourceHolderAttachment resources, Map<Holder<Aura>, Double> gains, FormulaContext context) {
         for (Entry<Holder<Aura>, Double> gain : gains.entrySet()) {
             Holder<Resource> resource = gain.getKey().value().resource();
-            ResourceService.change(resources, resource, gain.getValue(),
-                    ResourceService.formulaContext(entity, resource, context));
+            ResourceService.change(resources, resource, gain.getValue(), ResourceService.formulaContext(entity, resource, context));
         }
     }
 
-    private static Conversion conversion(ActiveCultivation active, FormulaContext context, CultivationAttachment spirit,
-                                         ResourceHolderAttachment resources) {
+    private static Conversion conversion(ActiveCultivation active, FormulaContext context, CultivationAttachment spirit, ResourceHolderAttachment resources) {
         Aura aura = active.auraValue();
         double cultivationToResource = aura.cultivationToResource().multiplier().evaluate(context);
         double cultivationToResourceMaxPerTick = aura.cultivationToResource().maxPerTick().evaluate(context);
@@ -356,16 +342,14 @@ public final class CultivationMethodService {
                 resourceToCultivation, resourceToCultivationMaxPerTick) : Conversion.INVALID;
     }
 
-    private static void convertAll(LivingEntity entity, CultivationAttachment spirit, ResourceHolderAttachment resources,
-                                   FormulaContext context) {
+    private static void convertAll(LivingEntity entity, CultivationAttachment spirit, ResourceHolderAttachment resources, FormulaContext context) {
         for (Holder<Aura> chain : eligibleRealmCultivations(spirit, entity, context)) {
             ActiveCultivation active = active(chain);
             convert(active, spirit, resources, ResourceService.formulaContext(entity, active.resource(), context));
         }
     }
 
-    private static void convert(ActiveCultivation active, CultivationAttachment spirit, ResourceHolderAttachment resources,
-                                FormulaContext context) {
+    private static void convert(ActiveCultivation active, CultivationAttachment spirit, ResourceHolderAttachment resources, FormulaContext context) {
         Conversion conversion = conversion(active, context, spirit, resources);
         if (!conversion.valid()) return;
         Holder<Aura> aura = active.aura();
@@ -389,8 +373,7 @@ public final class CultivationMethodService {
 
         if (conversion.cultivationToResource() > 0.0D) {
             double capacity = Math.max(0.0D, bounds.max() - resources.get(resource));
-            double extracted = Math.min(conversion.cultivationToResourceMaxPerTick(),
-                    Math.min(spirit.cultivationProgress(aura), capacity / conversion.cultivationToResource()));
+            double extracted = Math.min(conversion.cultivationToResourceMaxPerTick(), Math.min(spirit.cultivationProgress(aura), capacity / conversion.cultivationToResource()));
             if (extracted > 0.0D) {
                 spirit.setCultivationProgress(aura, Math.max(0.0D, spirit.cultivationProgress(aura) - extracted));
                 ResourceService.change(resources, active.resource(), extracted * conversion.cultivationToResource(), context);
@@ -398,8 +381,7 @@ public final class CultivationMethodService {
         }
     }
 
-    private static List<Holder<Aura>> eligibleRealmCultivations(CultivationAttachment spirit, LivingEntity entity,
-                                                                FormulaContext context) {
+    private static List<Holder<Aura>> eligibleRealmCultivations(CultivationAttachment spirit, LivingEntity entity, FormulaContext context) {
         return cultivationStages(entity, spirit).stream()
                 .filter(stage -> stage.value().cultivateCondition().test(entity, context))
                 .map(stage -> stage.value().aura()).distinct().toList();
@@ -419,8 +401,7 @@ public final class CultivationMethodService {
 
     private static List<Holder<RealmStage>> cultivationStages(LivingEntity entity, CultivationAttachment spirit) {
         Map<Holder<Aura>, Holder<RealmStage>> stages = new LinkedHashMap<>(spirit.realmStages());
-        MxtDatapackRegistries.holders(entity.level().registryAccess(), MxtResourceKeys.AURA).forEach(aura ->
-                aura.value().firstRealm().ifPresent(first -> stages.putIfAbsent(aura, first)));
+        MxtDatapackRegistries.holders(entity.level().registryAccess(), MxtResourceKeys.AURA).forEach(aura -> aura.value().firstRealm().ifPresent(first -> stages.putIfAbsent(aura, first)));
         return List.copyOf(stages.values());
     }
 

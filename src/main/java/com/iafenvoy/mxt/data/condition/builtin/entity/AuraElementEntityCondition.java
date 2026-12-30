@@ -39,7 +39,7 @@ public record AuraElementEntityCondition(Map<Holder<Element>, AuraRequirement> e
     public boolean test(@NonNull EntityConditionContext ctx) {
         Entity entity = ctx.entity();
         if (!(entity.level() instanceof ServerLevel level)) return false;
-        AuraResult resolved = AuraService.getPositionAura(level, entity.blockPosition());
+        AuraResult resolved = AuraService.getEntityAura(level, entity);
         return this.elements.entrySet().stream().allMatch(entry -> entry.getValue().test(concentration(resolved, entry.getKey()), ctx.formula()));
     }
 

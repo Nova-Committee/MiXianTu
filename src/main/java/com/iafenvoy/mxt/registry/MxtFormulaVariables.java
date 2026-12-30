@@ -1,11 +1,7 @@
 package com.iafenvoy.mxt.registry;
 
 import com.iafenvoy.mxt.MiXianTu;
-import com.iafenvoy.mxt.util.formula.ElementVariable;
-import com.iafenvoy.mxt.util.formula.TechniqueFocusVariable;
-import com.iafenvoy.mxt.util.formula.PillToxicityVariable;
-import com.iafenvoy.mxt.util.formula.RealmVariable;
-import com.iafenvoy.mxt.util.formula.SecretRealmVariable;
+import com.iafenvoy.mxt.util.formula.*;
 import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.FormulaVariable;

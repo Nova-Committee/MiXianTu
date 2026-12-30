@@ -76,7 +76,7 @@ See the [Documentation](https://docs.iafenvoy.com/en/docs/mod/mxt/tutorial/) for
 | --- | --- |
 | Spirit roots and physiques | Set acquisition rules and exclusions that affect cultivation speed, abilities, attributes and damage. |
 | Techniques | Learn active and passive abilities from manuals. Set prerequisites, costs and cooldowns for switching focus within a group. |
-| Cultivation and realms | Gain experience through meditation and advance through realms and minor stages. Query progress without an entity or adjust lifespan through Reincarnation. |
+| Cultivation and realms | Meditate online or offline, advance through realms and minor stages, query progress without an entity, and adjust lifespan through reincarnation. |
 | Creature progression | Define attributes, inner cores and level chains in creature profiles. Let spirit beasts grow through proficiency. |
 | Contracts and commands | Form contracts and use a bell to command spirit beasts to follow, wander, guard or return. Store them in a spirit beast bag. |
 | Character screen and wheel | Inspect equipment, contracts and resources. Hold R to select an ability or aura. Secondary wheels reflect equipment and contracted beasts. |

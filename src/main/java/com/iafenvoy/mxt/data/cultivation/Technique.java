@@ -50,7 +50,8 @@ public record Technique(Optional<Holder<ItemQuality>> quality, Optional<IconRefe
                         NumberProvider cultivationModifier, List<AttributeEntry> passiveModifiers,
                         List<Either<Holder<Ability>, TagKey<Ability>>> grantedAbilities,
                         Optional<Holder<Progression>> defaultLevel, Optional<Holder<Resource>> masteryResource,
-                        Map<Holder<Progression>, ProgressionConfig> configuration, Optional<Focus> focus) implements ProgressionOwner, QualityProvider {
+                        Map<Holder<Progression>, ProgressionConfig> configuration,
+                        Optional<Focus> focus) implements ProgressionOwner, QualityProvider {
     public record Focus(Identifier group, EntityCondition condition, int cooldownTicks, List<Cost> switchCosts) {
         public static final Codec<Focus> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Identifier.CODEC.fieldOf("group").forGetter(Focus::group),

@@ -41,7 +41,9 @@ public abstract class FormationEvent extends Event {
         return this.instance.copy();
     }
 
-    /** Checks the definition without allocating a second instance snapshot. */
+    /**
+     * Checks the definition without allocating a second instance snapshot.
+     */
     public boolean is(Identifier id) {
         return this.instance.formation().equals(id);
     }
@@ -54,20 +56,26 @@ public abstract class FormationEvent extends Event {
         return Math.max(0L, this.level.getGameTime() - this.activatedAt());
     }
 
-    /** On TickEffects, matches the first module beat at or after each activation-relative interval. */
+    /**
+     * On TickEffects, matches the first module beat at or after each activation-relative interval.
+     */
     public boolean due(Identifier id, int intervalTicks) {
         int beat = FormationIntervals.TICK;
         return intervalTicks >= beat && this.is(id) && this.ageTicks() >= intervalTicks && this.ageTicks() % intervalTicks < beat;
     }
 
-    /** Payment and insertion are complete. The opening action follows this notification. */
+    /**
+     * Payment and insertion are complete. The opening action follows this notification.
+     */
     public static final class Activated extends FormationEvent {
         public Activated(ServerLevel level, BlockPos pos, FormationInstance instance) {
             super(level, pos, instance);
         }
     }
 
-    /** Delivered directly to matching subscriptions on the server thread. */
+    /**
+     * Delivered directly to matching subscriptions on the server thread.
+     */
     public static final class Pulse extends FormationEvent {
         private final long time;
 

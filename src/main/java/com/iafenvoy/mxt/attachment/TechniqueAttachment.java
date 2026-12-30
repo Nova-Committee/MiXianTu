@@ -4,17 +4,13 @@ import com.iafenvoy.mxt.data.cultivation.Technique;
 import com.iafenvoy.mxt.data.progression.ProgressionHolder;
 import com.iafenvoy.saturn.util.AbstractChangeTrackable;
 import com.iafenvoy.saturn.util.codec.CollectionCodecs;
-import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.Codec;
-import net.minecraft.resources.Identifier;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Optional;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
 
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
 
 /**
  * The techniques a body learned and how far each of them has been climbed. The two belong together because the

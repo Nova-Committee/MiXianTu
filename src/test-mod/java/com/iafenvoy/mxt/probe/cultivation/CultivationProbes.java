@@ -1,5 +1,15 @@
 package com.iafenvoy.mxt.probe.cultivation;
 import com.iafenvoy.mxt.api.OngoingConsumption;
+import com.iafenvoy.mxt.entity.OfflineCultivatorEntity;
+import com.iafenvoy.mxt.runtime.cultivation.OfflineCultivationService;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.cultivation.RealmStage;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationService;
@@ -39,6 +49,9 @@ import com.iafenvoy.saturn.runtime.resulting.Failures;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.mxt.runtime.resulting.failures.TechniqueFailure;
 import com.iafenvoy.mxt.runtime.world.AuraResult;
+import com.iafenvoy.mxt.runtime.world.AuraPool;
+import com.iafenvoy.mxt.runtime.world.AuraQueryCache;
+import com.iafenvoy.mxt.runtime.cultivation.AuraDistributionService;
 import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
@@ -74,9 +87,121 @@ public final class CultivationProbes {
     }
 
     public static List<Probe> probes() {
-        return List.of(Probe.of("cultivation/chain_snapshot", CultivationProbes::chainSnapshot),
+        return List.of(Probe.on(Probe.GRID, "cultivation/offline_extension", CultivationProbes::offlineExtension),
+                Probe.on(Probe.GRID, "cultivation/offline_share", CultivationProbes::offlineShare),
+                Probe.on(Probe.GRID, "cultivation/offline", CultivationProbes::offline),
+                Probe.of("cultivation/chain_snapshot", CultivationProbes::chainSnapshot),
                 Probe.of("cultivation/chain_snapshot_benchmark", CultivationProbes::chainBenchmark),
                 Probe.on(Probe.GRID, "cultivation/method/baseline", CultivationProbes::baseline), Probe.on(Probe.GRID, "cultivation/method/technique", CultivationProbes::technique), Probe.on(Probe.GRID, "cultivation/method/attachment", CultivationProbes::attachment), Probe.on(Probe.GRID, "cultivation/method/upkeep", CultivationProbes::upkeep), Probe.on(Probe.GRID, "cultivation/method/pair", CultivationProbes::pair), Probe.on(Probe.GRID, "cultivation/method/partner", CultivationProbes::partner), Probe.on(Probe.GRID, "cultivation/method/actions", CultivationProbes::actions), Probe.on(Probe.GRID, "cultivation/method/pick", CultivationProbes::pick), Probe.on(Probe.GRID, "cultivation/method/forget", CultivationProbes::forget), Probe.on(Probe.GRID, "cultivation/method/mutual", CultivationProbes::mutual));
+    }
+
+    private static void offlineExtension(ProbeContext context) {
+        ServerPlayer player = context.player();
+        Holder<Cultivation> method = context.require(MxtResourceKeys.CULTIVATION, ProbeDefinitions.FREE_MEDITATION);
+        long now = player.level().getGameTime();
+        player.getData(MxtAttachments.CULTIVATION).startCultivation(method, now, now);
+        try {
+            OfflineProbeEvents.excluded = player.getUUID();
+            OfflineCultivationService.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
+            context.check("online-only exclusion", !OfflineProbeEvents.bodies.containsKey(player.getUUID()));
+            OfflineProbeEvents.excluded = null;
+            OfflineProbeEvents.tracking = player.getUUID();
+            OfflineProbeEvents.resumed = 0;
+            OfflineCultivationService.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
+            OfflineCultivationService.onLogin(new PlayerEvent.PlayerLoggedInEvent(player));
+            context.expect("extension round trip", OfflineProbeEvents.resumed, 42);
+        } finally {
+            OfflineProbeEvents.excluded = OfflineProbeEvents.tracking = null;
+            OfflineCultivationService.onLogin(new PlayerEvent.PlayerLoggedInEvent(player));
+            player.getData(MxtAttachments.CULTIVATION).stopCultivation(method, 0);
+        }
+    }
+
+    private static void offlineShare(ProbeContext context) {
+        ServerPlayer player = context.player();
+        ServerLevel level = player.level();
+        Holder<Aura> qi = context.require(MxtResourceKeys.AURA, ProbeDefinitions.QI);
+        Holder<Cultivation> method = context.require(MxtResourceKeys.CULTIVATION, Identifier.parse("mxt_test:offline_share"));
+        long now = level.getGameTime();
+        BlockPos pos = player.blockPosition();
+        AuraService.getPositionAura(level, pos);
+        Int2ObjectMap<Map<Holder<Aura>, AuraPool>> sections = level.getChunkAt(pos).getData(MxtAttachments.AURA_CHUNK).auras();
+        int section = pos.getY() >> 4;
+        AuraPool stock = AuraPool.natural(2, 2, 0);
+        Map<Holder<Aura>, AuraPool> previous = sections.put(section, new LinkedHashMap<>(Map.of(qi, stock)));
+        AuraQueryCache.invalidateResults(level);
+        CultivationAttachment spirit = player.getData(MxtAttachments.CULTIVATION);
+        spirit.startCultivation(method, now, now);
+        try {
+            OfflineCultivationService.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
+            OfflineCultivatorEntity avatar = level.getEntitiesOfClass(OfflineCultivatorEntity.class, player.getBoundingBox().inflate(2),
+                    a -> player.getUUID().equals(a.playerId())).getFirst();
+            // The still-connected probe player is a second, equally priced claimant.
+            LivingEntity body = OfflineProbeEvents.bodies.remove(player.getUUID());
+            context.check("isolated account", avatar.getData(SaturnAttachments.RESOURCE_HOLDER) != body.getData(SaturnAttachments.RESOURCE_HOLDER));
+            AuraDistributionService.prepare(level, List.of(body));
+            context.expect("online half", AuraDistributionService.take(player).orElseThrow().get(qi), 1.0D);
+            OfflineCultivationService.report(level, avatar);
+            OfflineCultivationService.onServerTick(new ServerTickEvent.Post(() -> true, level.getServer()));
+            context.expect("avatar debits its half", stock.amount(), 1.0D);
+            ResourceHolderAttachment account = body.getData(SaturnAttachments.RESOURCE_HOLDER);
+            Holder<Resource> resource = qi.value().resource();
+            context.expect("display receives nothing", avatar.getData(SaturnAttachments.RESOURCE_HOLDER).get(resource), 0.0D);
+            context.expect("avatar receives scaled gain", account.get(resource), 1.0D);
+            body.getData(MxtAttachments.CULTIVATION).scheduleCultivateTick(now);
+            OfflineCultivationService.onServerTick(new ServerTickEvent.Post(() -> true, level.getServer()));
+            context.expect("no report leaves live pool alone", stock.amount(), 1.0D);
+            context.check("cached share still pays", account.get(resource) > 1.0D);
+        } finally {
+            if (previous == null) sections.remove(section);
+            else sections.put(section, previous);
+            AuraQueryCache.invalidateResults(level);
+            OfflineCultivationService.onLogin(new PlayerEvent.PlayerLoggedInEvent(player));
+            player.getData(MxtAttachments.CULTIVATION).stopCultivation(method, 0);
+        }
+    }
+
+    private static void offline(ProbeContext context) {
+        ServerPlayer player = context.player();
+        ServerLevel level = player.level();
+        Holder<Cultivation> method = context.require(MxtResourceKeys.CULTIVATION, ProbeDefinitions.FREE_MEDITATION);
+        CultivationAttachment spirit = player.getData(MxtAttachments.CULTIVATION);
+        long now = level.getGameTime();
+        Holder<Attribute> speed = Attributes.MOVEMENT_SPEED;
+        AttributeModifier modifier = new AttributeModifier(Identifier.parse("mxt_test:offline_speed"),
+                0.125D, AttributeModifier.Operation.ADD_VALUE);
+        player.getAttribute(speed).addTransientModifier(modifier);
+        spirit.startCultivation(method, now, now);
+        OfflineCultivationService.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
+        try {
+            LivingEntity body = OfflineProbeEvents.bodies.get(player.getUUID());
+            context.expect("equipment modifier", body.getAttributeValue(speed), player.getAttributeValue(speed));
+            player.getAttribute(speed).removeModifier(modifier.id());
+            context.check("detached modifier", body.getAttributeValue(speed) > player.getAttributeValue(speed));
+            List<OfflineCultivatorEntity> avatars = level.getEntitiesOfClass(OfflineCultivatorEntity.class, player.getBoundingBox().inflate(2),
+                    a -> player.getUUID().equals(a.playerId()));
+            context.expect("one visible avatar", avatars.size(), 1);
+            OfflineCultivatorEntity avatar = avatars.getFirst();
+            context.check("independent UUID", !avatar.getUUID().equals(player.getUUID()));
+            context.check("bound report", OfflineCultivationService.report(level, avatar));
+            OfflineCultivationService.onServerTick(new ServerTickEvent.Post(() -> true, level.getServer()));
+            context.expect("player untouched", spirit.nextCultivateTick(), now);
+            avatar.discard();
+            OfflineCultivationService.beforeTick(new ServerTickEvent.Pre(() -> true, level.getServer()));
+            context.check("retired report rejected", !OfflineCultivationService.report(level, avatar));
+            OfflineCultivationService.onServerTick(new ServerTickEvent.Post(() -> true, level.getServer()));
+        } finally {
+            OfflineCultivationService.onLogin(new PlayerEvent.PlayerLoggedInEvent(player));
+        }
+        CultivationAttachment resumed = player.getData(MxtAttachments.CULTIVATION);
+        context.expect("offline schedule", resumed.nextCultivateTick(), now + method.value().tickInterval());
+        context.check("mode preserved", resumed.cultivating());
+        context.check("receipt stored", player.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG)
+                .contains("mxt:offline_receipt"));
+        resumed.stopCultivation(method, 0);
+        OfflineCultivationService.onLogin(new PlayerEvent.PlayerLoggedInEvent(player));
+
+        context.check("consumed once", !player.getData(MxtAttachments.CULTIVATION).cultivating());
     }
 
     private static void chainSnapshot(ProbeContext context) {

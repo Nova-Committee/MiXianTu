@@ -9,6 +9,7 @@ import com.iafenvoy.mxt.data.aura.AuraZone.*;
 import com.iafenvoy.mxt.data.aura.BlockAura;
 import com.iafenvoy.mxt.data.formation.Formation;
 import com.iafenvoy.mxt.data.formation.builtin.AuraFormationAction;
+import com.iafenvoy.mxt.entity.OfflineCultivatorEntity;
 import com.iafenvoy.mxt.event.AuraZoneEvent;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtDatapackRegistries;
@@ -31,6 +32,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -47,6 +49,12 @@ import java.util.stream.Stream;
  */
 public final class AuraService {
     private AuraService() {
+    }
+
+    public static AuraResult getEntityAura(ServerLevel level, Entity entity) {
+        if (entity instanceof OfflineCultivatorEntity avatar && avatar.cachedEnvironment() != null)
+            return avatar.cachedEnvironment();
+        return getPositionAura(level, entity.blockPosition());
     }
 
     public static AuraResult getPositionAura(ServerLevel level, BlockPos pos) {
@@ -143,13 +151,12 @@ public final class AuraService {
     }
 
     private static AuraResult preview(@Nullable Resolved resolved, Level level, BlockPos pos) {
-        return resolved == null ? zoneless(Map.of())
-                : new AuraResult(pools(level, resolved.zone, pos, level.getGameTime()), resolved);
+        return resolved == null ? zoneless(Map.of()) : new AuraResult(pools(level, resolved.zone, pos, level.getGameTime()), resolved);
     }
 
     // The answer for a position no zone covers: the default rules, no source holder to name, and only the pools
     // the caller passes in. EMPTY_ZONE supplies exactly those defaults, so it remains the one place they live.
-    private static AuraResult zoneless(Map<Holder<Aura>, AuraPool> pools) {
+    static AuraResult zoneless(Map<Holder<Aura>, AuraPool> pools) {
         return new AuraResult(pools, EMPTY_ZONE, null, SourceKind.CHUNK);
     }
 
@@ -204,8 +211,7 @@ public final class AuraService {
         if (cached.isPresent()) return cached.get();
         long started = AuraQueryCache.timing() ? System.nanoTime() : 0L;
         Identifier dimension = level.dimension().identifier();
-        Optional<Resolved> result = best(level, holder -> matchesDimension(level, holder.value(), dimension))
-                .map(holder -> new Resolved(holder, SourceKind.DIMENSION, Map.of()));
+        Optional<Resolved> result = best(level, holder -> matchesDimension(level, holder.value(), dimension)).map(holder -> new Resolved(holder, SourceKind.DIMENSION, Map.of()));
         if (result.isEmpty()) {
             Holder<Biome> memoised = AuraQueryCache.biome(level, location);
             if (memoised == null) {
@@ -214,8 +220,7 @@ public final class AuraService {
                 AuraQueryCache.cacheBiome(level, location, memoised);
             }
             Holder<Biome> biome = memoised;
-            result = best(level, holder -> RegistryCodecs.matches(holder.value().biomes(), biome))
-                    .map(holder -> new Resolved(holder, SourceKind.BIOME, Map.of()));
+            result = best(level, holder -> RegistryCodecs.matches(holder.value().biomes(), biome)).map(holder -> new Resolved(holder, SourceKind.BIOME, Map.of()));
         }
         result.ifPresent(resolved -> AuraQueryCache.cacheStaticZone(level, location, resolved));
         if (started != 0L) AuraQueryCache.countStatic(System.nanoTime() - started);
@@ -226,8 +231,7 @@ public final class AuraService {
     static Holder<Biome> biome(Level level, BlockPos pos) {
         return level.getBiomeManager().withDifferentSource((quartX, quartY, quartZ) -> {
             LevelChunk chunk = loadedChunk(level, QuartPos.toSection(quartX), QuartPos.toSection(quartZ));
-            return chunk == null ? level.getUncachedNoiseBiome(quartX, quartY, quartZ)
-                    : chunk.getNoiseBiome(quartX, quartY, quartZ);
+            return chunk == null ? level.getUncachedNoiseBiome(quartX, quartY, quartZ) : chunk.getNoiseBiome(quartX, quartY, quartZ);
         }).getBiome(pos);
     }
 

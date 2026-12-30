@@ -1180,5 +1180,7 @@
   "config.mxt.client.appearance.theme.tooltip": "选择 MiXianTu 及工作站附属的 AUI 界面主题。关闭并重新打开界面后生效，不改变槽位位置和 GUI 缩放。",
   "config.mxt.client.appearance.theme.parchment": "宣纸朱砂",
   "config.mxt.client.appearance.theme.jade": "青玉竹简",
-  "config.mxt.client.appearance.theme.ink_gold": "玄墨鎏金"
+  "config.mxt.client.appearance.theme.ink_gold": "玄墨鎏金",
+  "entity.mxt.offline_cultivator": "闭关化身",
+  "message.mxt.offline_cultivation": "离线修炼 %s 刻，修为合计变化 %s"
 }

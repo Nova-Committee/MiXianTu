@@ -1,11 +1,7 @@
 package com.iafenvoy.mxt.registry;
 
 import com.iafenvoy.mxt.MiXianTu;
-import com.iafenvoy.mxt.data.ability.type.FlightControlAbilityType;
-import com.iafenvoy.mxt.data.ability.type.FreeFlightAbilityType;
-import com.iafenvoy.mxt.data.ability.type.MountAbilityType;
-import com.iafenvoy.mxt.data.ability.type.StorageAbilityType;
-import com.iafenvoy.mxt.data.ability.type.WordAbilityType;
+import com.iafenvoy.mxt.data.ability.type.*;
 import com.iafenvoy.saturn.data.ability.AbilityType;
 import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.mojang.serialization.MapCodec;
