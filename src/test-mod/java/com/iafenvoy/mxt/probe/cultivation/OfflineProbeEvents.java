@@ -38,7 +38,7 @@ final class OfflineProbeEvents {
 
     @SubscribeEvent
     public static void decision(CultivationAdvanceEvent event) {
-        if (event.cultivator.playerId().equals(decision) && event.logicalTick == decisionTick) event.setCanceled(true);
+        if (event.getCultivator().playerId().equals(decision) && event.getLogicalTick() == decisionTick) event.setCanceled(true);
     }
 
     @SubscribeEvent
