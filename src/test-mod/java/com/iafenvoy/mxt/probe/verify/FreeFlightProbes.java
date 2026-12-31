@@ -1,49 +1,48 @@
 package com.iafenvoy.mxt.probe.verify;
 
-import com.iafenvoy.mxt.api.OngoingConsumption;
 import com.iafenvoy.mxt.api.FreeFlight;
+import com.iafenvoy.mxt.api.OngoingConsumption;
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.cultivation.RealmStage;
 import com.iafenvoy.mxt.event.FreeFlightPermissionEvent;
-import com.iafenvoy.saturn.attachment.AbilityAttachment;
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
-import com.iafenvoy.saturn.data.ability.Ability;
-import com.iafenvoy.saturn.data.resource.Resource;
-import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.animal.cow.Cow;
-import net.neoforged.neoforge.common.NeoForge;
-
-import java.util.Set;
-import java.util.function.Consumer;
 import com.iafenvoy.mxt.probe.Probe;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.probe.ProbeKit;
-import com.iafenvoy.mxt.runtime.flight.FreeFlightMotion;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationService;
 import com.iafenvoy.mxt.runtime.cultivation.MinorStageService;
-import com.iafenvoy.saturn.util.formula.FormulaContext;
+import com.iafenvoy.mxt.runtime.flight.FreeFlightMotion;
 import com.iafenvoy.mxt.runtime.flight.FreeFlightPermission;
 import com.iafenvoy.mxt.runtime.flight.FreeFlightService;
+import com.iafenvoy.saturn.attachment.AbilityAttachment;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.ability.Ability;
+import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import com.iafenvoy.saturn.util.formula.FormulaContext;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 
-import java.util.List;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.IntPredicate;
-import net.minecraft.world.entity.LivingEntity;
 
 public final class FreeFlightProbes {
     private FreeFlightProbes() {

@@ -1,7 +1,6 @@
 package com.iafenvoy.mxt.probe.verify;
 
 import com.google.gson.JsonObject;
-import com.iafenvoy.saturn.data.ParticleEffect;
 import com.iafenvoy.mxt.particle.LightBeamParticleOptions;
 import com.iafenvoy.mxt.particle.LightBeamParticleOptions.FlowDirection;
 import com.iafenvoy.mxt.probe.Probe;
@@ -9,6 +8,7 @@ import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.render.particle.LightBeamParticleFrame;
 import com.iafenvoy.mxt.render.particle.LightBeamParticleMesh;
 import com.iafenvoy.mxt.render.particle.LightBeamParticleShape;
+import com.iafenvoy.saturn.data.ParticleEffect;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.AABB;

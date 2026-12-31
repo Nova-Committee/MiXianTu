@@ -58,7 +58,7 @@ import java.util.function.BooleanSupplier;
  * exist for callers that hold only a name, and they resolve that name against the aura registry.
  */
 public final class CultivationService {
-    private static final double PROGRESS_EPSILON = 1.0E-7D;
+    static final double PROGRESS_EPSILON = 1.0E-7D;
     // Guards the segment total against a breakthrough requirement whose own formula reads minor_stage.
     private static final ThreadLocal<Boolean> RESOLVING_MINOR_STAGE = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
@@ -139,7 +139,7 @@ public final class CultivationService {
     // own first realm for a mortal. Every threshold - requirement, cap, conditions, auto flag and minor stages -
     // is read from this one stage, so a breakthrough is fully described by the stage it reaches.
     @Nullable
-    private static Holder<RealmStage> next(@Nullable Holder<Aura> aura, CultivationAttachment spirit) {
+    static Holder<RealmStage> next(@Nullable Holder<Aura> aura, CultivationAttachment spirit) {
         if (aura == null) return null;
         Holder<RealmStage> current = spirit.realmStage(aura);
         if (current != null) {
@@ -329,7 +329,7 @@ public final class CultivationService {
     // The whole cost of reaching a stage is written on that stage: how much progress it takes and how much may be
     // banked while waiting. A mortal climbing to a chain's first realm reads the same two numbers there, so no
     // aura carries a breakthrough threshold of its own.
-    private static Threshold threshold(Holder<RealmStage> target, FormulaContext context) {
+    static Threshold threshold(Holder<RealmStage> target, FormulaContext context) {
         RealmStage stage = target.value();
         double breakthroughExp = stage.breakthroughExp().evaluate(context);
         double maxExperience = stage.maxExperience().evaluate(context);
@@ -340,7 +340,7 @@ public final class CultivationService {
         return Double.isFinite(breakthroughExp) && Double.isFinite(maxExperience) && breakthroughExp >= 0.0D && maxExperience >= breakthroughExp;
     }
 
-    private record Threshold(double breakthroughExp, double maxExperience) {
+    record Threshold(double breakthroughExp, double maxExperience) {
     }
 
     public record BreakthroughStatus(boolean reached, boolean conditionsMet, boolean automatic,

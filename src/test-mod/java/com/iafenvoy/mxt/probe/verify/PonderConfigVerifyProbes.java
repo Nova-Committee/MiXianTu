@@ -1,7 +1,7 @@
 package com.iafenvoy.mxt.probe.verify;
 
-import com.electronwill.nightconfig.toml.TomlParser;
 import com.electronwill.nightconfig.core.file.FileWatcher;
+import com.electronwill.nightconfig.toml.TomlParser;
 import com.iafenvoy.mxt.compat.ponder.PonderConfigCompatibility;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
@@ -139,7 +139,8 @@ public final class PonderConfigVerifyProbes {
                 this.bus.unregister(this.listener);
                 FileWatcher.defaultInstance().removeWatchFuture(this.file()).orTimeout(5, TimeUnit.SECONDS).join();
                 Files.deleteIfExists(this.file());
-                for (int i = 1; i <= 5; i++) Files.deleteIfExists(this.directory.resolve("probe-client-" + i + ".toml.bak"));
+                for (int i = 1; i <= 5; i++)
+                    Files.deleteIfExists(this.directory.resolve("probe-client-" + i + ".toml.bak"));
                 Files.delete(this.directory);
             }
         }

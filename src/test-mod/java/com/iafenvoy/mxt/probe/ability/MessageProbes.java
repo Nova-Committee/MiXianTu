@@ -1,9 +1,9 @@
 package com.iafenvoy.mxt.probe.ability;
 
-import com.iafenvoy.saturn.data.action.builtin.SendMessageAction;
 import com.iafenvoy.mxt.data.formation.FormationIntervals;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
+import com.iafenvoy.saturn.data.action.builtin.SendMessageAction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;

@@ -9,7 +9,7 @@ import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -24,7 +24,7 @@ record OfflineCultivationContext(List<AttributeInstance.Packed> attributes, Abil
             CompoundTag.CODEC.fieldOf("extensions").forGetter(OfflineCultivationContext::extensions)
     ).apply(i, OfflineCultivationContext::new));
 
-    static OfflineCultivationContext capture(ServerPlayer player, CompoundTag extensions) {
+    static OfflineCultivationContext capture(LivingEntity player, CompoundTag extensions) {
         MinorStageAttachment stages = new MinorStageAttachment();
         player.getData(MxtAttachments.MINOR_STAGES).minorStageRecords().forEach(stages::raiseMinorStageRecord);
         AbilityAttachment abilities = player.getData(SaturnAttachments.ABILITY_HOLDER).copy();
@@ -35,10 +35,14 @@ record OfflineCultivationContext(List<AttributeInstance.Packed> attributes, Abil
         return new OfflineCultivationContext(attributes, abilities, stages, extensions);
     }
 
-    void restore(OfflineCultivatorEntity body) {
+    void apply(OfflineCultivatorEntity body) {
         body.getAttributes().apply(this.attributes);
         body.setData(SaturnAttachments.ABILITY_HOLDER, this.abilities);
         body.setData(MxtAttachments.MINOR_STAGES, this.stages);
+    }
+
+    void restore(OfflineCultivatorEntity body) {
+        this.apply(body);
         NeoForge.EVENT_BUS.post(new OfflineCultivationEvent.Restore(new Cultivator(body, this.extensions)));
     }
 }

@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.runtime.cultivation;
 
+import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.mxt.attachment.SpiritIdentityAttachment;
 import com.iafenvoy.mxt.attachment.TechniqueAttachment;
@@ -25,11 +26,9 @@ import java.util.stream.Stream;
 
 final class OfflineCultivationSavedData extends SavedData {
     static final SavedDataType<OfflineCultivationSavedData> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath("mxt", "offline_cultivation"), () -> new OfflineCultivationSavedData(List.of()),
+            Identifier.fromNamespaceAndPath(MiXianTu.MOD_ID, "offline_cultivation"), () -> new OfflineCultivationSavedData(List.of()),
             Session.CODEC.listOf().xmap(OfflineCultivationSavedData::new, data -> Stream.concat(data.sessions.values().stream(), data.pending.values().stream()).toList()));
-    final Map<UUID, Session> sessions = new HashMap<>();
-
-    final Map<UUID, Session> pending = new HashMap<>();
+    final Map<UUID, Session> sessions = new HashMap<>(), pending = new HashMap<>();
 
     OfflineCultivationSavedData(List<Session> entries) {
         for (Session entry : entries)
@@ -50,9 +49,9 @@ final class OfflineCultivationSavedData extends SavedData {
                 Codec.LONG.fieldOf("ticks").forGetter(s -> s.ticks),
                 UUIDUtil.CODEC.optionalFieldOf("receipt").forGetter(s -> Optional.of(s.receipt)),
                 OfflineCultivationContext.CODEC.optionalFieldOf("context").forGetter(s -> Optional.ofNullable(s.context)),
-                Codec.BOOL.optionalFieldOf("awaiting_save", false).forGetter(s -> s.awaitingSave)
+                Codec.BOOL.optionalFieldOf("awaiting_save", false).forGetter(s -> s.awaitingSave),
+                Codec.BOOL.optionalFieldOf("deferred", false).forGetter(s -> s.deferred)
         ).apply(i, Session::new));
-
         final ResolvableProfile profile;
         final ResourceKey<Level> dimension;
         final Vec3 position;
@@ -67,16 +66,16 @@ final class OfflineCultivationSavedData extends SavedData {
         OfflineCultivatorEntity body;
         final UUID receipt;
         final OfflineCultivationContext context;
+        boolean deferred;
+        Boolean allowed;
         boolean delivered;
         boolean awaitingSave;
         boolean invalid;
         boolean spawned;
         boolean reported;
 
-        Session(ResolvableProfile profile, ResourceKey<Level> dimension, Vec3 position, CultivationAttachment spirit,
-                ResourceHolderAttachment resources, SpiritIdentityAttachment identity, TechniqueAttachment technique,
-                AuraResult environment, Map<Holder<Aura>, Double> shares, long ticks,
-                Optional<UUID> receipt, Optional<OfflineCultivationContext> context, boolean awaitingSave) {
+        Session(ResolvableProfile profile, ResourceKey<Level> dimension, Vec3 position, CultivationAttachment spirit, ResourceHolderAttachment resources, SpiritIdentityAttachment identity, TechniqueAttachment technique, AuraResult environment, Map<Holder<Aura>, Double> shares, long ticks, Optional<UUID> receipt, Optional<OfflineCultivationContext> context, boolean awaitingSave, boolean deferred) {
+            this.deferred = deferred;
             this.awaitingSave = awaitingSave;
             this.receipt = receipt.orElseGet(UUID::randomUUID);
             this.context = context.orElse(null);

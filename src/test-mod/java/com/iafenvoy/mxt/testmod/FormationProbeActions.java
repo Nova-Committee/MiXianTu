@@ -35,7 +35,8 @@ public final class FormationProbeActions {
         return List.copyOf(CALLS);
     }
 
-    public record BeatRecorderFormationAction(String tag, int intervalTicks, FormationIntervals.Origin intervalOrigin) implements FormationActionType {
+    public record BeatRecorderFormationAction(String tag, int intervalTicks,
+                                              FormationIntervals.Origin intervalOrigin) implements FormationActionType {
         public static final MapCodec<BeatRecorderFormationAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.STRING.fieldOf("tag").forGetter(BeatRecorderFormationAction::tag),
                 FormationIntervals.CODEC.optionalFieldOf("interval_ticks", FormationIntervals.TICK).forGetter(BeatRecorderFormationAction::intervalTicks),

@@ -1,21 +1,20 @@
 package com.iafenvoy.mxt.probe.verify;
 
-import com.iafenvoy.mxt.runtime.MxtSources;
-import com.iafenvoy.saturn.registry.SaturnAttachments;
-import com.iafenvoy.saturn.registry.SaturnRegistries;
-
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.mxt.data.formation.Formation;
-import com.iafenvoy.saturn.data.trigger.Trigger;
-import com.iafenvoy.saturn.data.trigger.TriggerContext;
-import com.iafenvoy.saturn.data.trigger.TriggerSignal;
-import com.iafenvoy.saturn.data.trigger.TriggerSignals;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
+import com.iafenvoy.mxt.runtime.MxtSources;
 import com.iafenvoy.mxt.runtime.formation.FormationWorldService;
 import com.iafenvoy.mxt.runtime.formation.FormationWorldTicker;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.trigger.Trigger;
+import com.iafenvoy.saturn.data.trigger.TriggerContext;
+import com.iafenvoy.saturn.data.trigger.TriggerSignal;
+import com.iafenvoy.saturn.data.trigger.TriggerSignals;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.iafenvoy.saturn.runtime.trigger.TriggerDispatcher;
 import com.iafenvoy.saturn.runtime.trigger.TriggerSubscription;
 import com.iafenvoy.saturn.util.formula.FormulaContext;

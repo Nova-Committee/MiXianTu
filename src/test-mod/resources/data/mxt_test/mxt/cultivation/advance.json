@@ -1,0 +1,7 @@
+{
+  "priority": -100,
+  "start_condition": { "type": "mxt:aura_range", "aura": { "mxt_test:qi": { "min": 1000000, "max": 1000001 } } },
+  "tick_interval": 2,
+  "absorb_amount": 1,
+  "costs": [{"id": "mxt_test:sword_mastery", "amount": 2}]
+}

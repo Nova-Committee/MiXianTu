@@ -2,22 +2,22 @@ package com.iafenvoy.mxt.probe.creature;
 
 import com.iafenvoy.mxt.api.FreeFlight;
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
-import com.iafenvoy.npc.api.instance.AirNavigation;
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
-import com.iafenvoy.saturn.data.resource.Resource;
-import net.minecraft.core.BlockPos;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.probe.Probe;
-import com.iafenvoy.mxt.probe.ProbeKit;
-import com.iafenvoy.saturn.registry.SaturnAttachments;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.mxt.probe.ProbeContext;
+import com.iafenvoy.mxt.probe.ProbeKit;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
+import com.iafenvoy.npc.api.instance.AirNavigation;
 import com.iafenvoy.npc.entity.NpcEntity;
 import com.iafenvoy.npc.runtime.NpcRuntime;
 import com.iafenvoy.npc.state.InstanceData;
 import com.iafenvoy.npc.state.VarValue;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -29,13 +29,14 @@ import java.util.Objects;
 import java.util.Optional;
 
 public final class NpcoProbes {
-    private NpcoProbes() {}
+    private NpcoProbes() {
+    }
 
     public static List<Probe> probes() {
         return ModList.get().isLoaded("npco")
                 ? List.of(Probe.of("creature/npco_cultivator", NpcoProbes::npcoCultivator),
-                        Probe.of("creature/npco_free_flight", NpcoProbes::flight),
-                        Probe.of("creature/npco_cultivation_tick", NpcoProbes::cultivationTick)) : List.of();
+                Probe.of("creature/npco_free_flight", NpcoProbes::flight),
+                Probe.of("creature/npco_cultivation_tick", NpcoProbes::cultivationTick)) : List.of();
     }
 
     private static void flight(ProbeContext context) {

@@ -28,6 +28,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -147,6 +148,8 @@ public final class AuraDistributionService {
             CultivationAttachment spirit = player.getData(MxtAttachments.CULTIVATION);
             Holder<Cultivation> action = spirit.cultivation().orElse(null);
             if (!spirit.cultivating() || action == null || gameTime < spirit.nextCultivateTick()) continue;
+            if (player instanceof ServerPlayer && OfflineCultivationService.deferredSession(level.getServer(), player.getUUID()).isPresent())
+                continue;
             Cultivation definition = action.value();
             FormulaContext context = FormulaContexts.forEntity(player);
             AuraResult aura = AuraService.getPositionAura(level, player.blockPosition());
@@ -154,8 +157,7 @@ public final class AuraDistributionService {
                     || !definition.tickCondition().test(player, context)) continue;
             Map<Holder<Aura>, Double> requested = evaluateCosts(definition, context);
             if (requested == null || requested.isEmpty()) continue;
-            claimsBySlot.computeIfAbsent(slot(player.blockPosition()), ignored -> new ArrayList<>())
-                    .add(new Claim(player, null, requested, shareWeight(spirit, context), aura.distribution()));
+            claimsBySlot.computeIfAbsent(slot(player.blockPosition()), ignored -> new LinkedList<>()).add(new Claim(player, null, requested, shareWeight(spirit, context), aura.distribution()));
         }
     }
 

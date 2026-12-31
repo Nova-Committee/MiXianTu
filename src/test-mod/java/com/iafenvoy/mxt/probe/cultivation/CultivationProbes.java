@@ -1,76 +1,76 @@
 package com.iafenvoy.mxt.probe.cultivation;
-import com.iafenvoy.mxt.api.OngoingConsumption;
-import com.iafenvoy.mxt.entity.OfflineCultivatorEntity;
-import com.iafenvoy.mxt.runtime.cultivation.OfflineCultivationService;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import com.iafenvoy.mxt.data.aura.Aura;
-import com.iafenvoy.mxt.data.cultivation.RealmStage;
-import com.iafenvoy.mxt.runtime.cultivation.CultivationService;
-import com.iafenvoy.mxt.event.TerminalCultivationEvent;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
-import com.iafenvoy.saturn.registry.SaturnAttachments;
 
 import com.google.gson.JsonParser;
 import com.iafenvoy.mxt.api.CultivationChain;
-import com.iafenvoy.saturn.attachment.AbilityAttachment;
+import com.iafenvoy.mxt.api.OngoingConsumption;
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.mxt.attachment.FloatHoldingItemAttachment;
 import com.iafenvoy.mxt.attachment.TechniqueAttachment;
-import com.iafenvoy.saturn.data.action.EntityAction;
-import com.iafenvoy.saturn.data.condition.BiEntityCondition;
+import com.iafenvoy.mxt.attachment.TribulationAttachment;
+import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.condition.builtin.entity.CultivatingEntityCondition;
 import com.iafenvoy.mxt.data.cultivation.Cultivation;
+import com.iafenvoy.mxt.data.cultivation.RealmStage;
 import com.iafenvoy.mxt.data.cultivation.Technique;
-import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.mxt.entity.OfflineCultivatorEntity;
 import com.iafenvoy.mxt.event.FriendEvent;
-import com.iafenvoy.mxt.probe.Probe;
-import com.iafenvoy.mxt.probe.RuntimeBenchmarks;
-import com.iafenvoy.mxt.probe.ProbeContext;
-import com.iafenvoy.mxt.probe.ProbeDefinitions;
-import com.iafenvoy.mxt.probe.ProbeKit;
+import com.iafenvoy.mxt.event.TerminalCultivationEvent;
+import com.iafenvoy.mxt.probe.*;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtDataComponents;
 import com.iafenvoy.mxt.registry.MxtItems;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
-import com.iafenvoy.mxt.runtime.cultivation.CultivationMethodService;
+import com.iafenvoy.mxt.runtime.cultivation.*;
+import com.iafenvoy.mxt.runtime.cultivation.CultivationAdvance.Request;
+import com.iafenvoy.mxt.runtime.cultivation.CultivationAdvance.Stop;
 import com.iafenvoy.mxt.runtime.cultivation.CultivationMethodService.CultivationStep;
 import com.iafenvoy.mxt.runtime.resulting.MessageFailure;
-import com.iafenvoy.mxt.runtime.cultivation.CultivationModeService;
-import com.iafenvoy.mxt.runtime.cultivation.TechniqueService;
+import com.iafenvoy.mxt.runtime.resulting.failures.TechniqueFailure;
+import com.iafenvoy.mxt.runtime.world.AuraPool;
+import com.iafenvoy.mxt.runtime.world.AuraQueryCache;
+import com.iafenvoy.mxt.runtime.world.AuraResult;
+import com.iafenvoy.mxt.runtime.world.AuraService;
+import com.iafenvoy.saturn.attachment.AbilityAttachment;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.action.EntityAction;
+import com.iafenvoy.saturn.data.condition.BiEntityCondition;
+import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Failures;
 import com.iafenvoy.saturn.runtime.resulting.Result;
-import com.iafenvoy.mxt.runtime.resulting.failures.TechniqueFailure;
-import com.iafenvoy.mxt.runtime.world.AuraResult;
-import com.iafenvoy.mxt.runtime.world.AuraPool;
-import com.iafenvoy.mxt.runtime.world.AuraQueryCache;
-import com.iafenvoy.mxt.runtime.cultivation.AuraDistributionService;
-import com.iafenvoy.mxt.runtime.world.AuraService;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.FormulaContexts;
 import com.mojang.serialization.JsonOps;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.TriState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -87,12 +87,164 @@ public final class CultivationProbes {
     }
 
     public static List<Probe> probes() {
-        return List.of(Probe.on(Probe.GRID, "cultivation/offline_extension", CultivationProbes::offlineExtension),
+        return List.of(Probe.on(Probe.GRID, "cultivation/advance_barriers", CultivationProbes::advanceBarriers),
+                Probe.on(Probe.GRID, "cultivation/advance", CultivationProbes::advance),
+                Probe.on(Probe.GRID, "cultivation/advance_offline", CultivationProbes::advanceOffline),
+                Probe.on(Probe.GRID, "cultivation/offline_extension", CultivationProbes::offlineExtension),
                 Probe.on(Probe.GRID, "cultivation/offline_share", CultivationProbes::offlineShare),
                 Probe.on(Probe.GRID, "cultivation/offline", CultivationProbes::offline),
                 Probe.of("cultivation/chain_snapshot", CultivationProbes::chainSnapshot),
                 Probe.of("cultivation/chain_snapshot_benchmark", CultivationProbes::chainBenchmark),
                 Probe.on(Probe.GRID, "cultivation/method/baseline", CultivationProbes::baseline), Probe.on(Probe.GRID, "cultivation/method/technique", CultivationProbes::technique), Probe.on(Probe.GRID, "cultivation/method/attachment", CultivationProbes::attachment), Probe.on(Probe.GRID, "cultivation/method/upkeep", CultivationProbes::upkeep), Probe.on(Probe.GRID, "cultivation/method/pair", CultivationProbes::pair), Probe.on(Probe.GRID, "cultivation/method/partner", CultivationProbes::partner), Probe.on(Probe.GRID, "cultivation/method/actions", CultivationProbes::actions), Probe.on(Probe.GRID, "cultivation/method/pick", CultivationProbes::pick), Probe.on(Probe.GRID, "cultivation/method/forget", CultivationProbes::forget), Probe.on(Probe.GRID, "cultivation/method/mutual", CultivationProbes::mutual));
+    }
+
+    private static void advanceBarriers(ProbeContext context) {
+        ServerPlayer player = context.player();
+        ServerLevel level = player.level();
+        MinecraftServer server = level.getServer();
+        UUID id = player.getUUID();
+        Holder<Cultivation> method = context.require(MxtResourceKeys.CULTIVATION, ProbeDefinitions.FREE_MEDITATION);
+        CultivationAttachment spirit = player.getData(MxtAttachments.CULTIVATION);
+        long now = level.getGameTime();
+        spirit.startCultivation(method, now, now);
+        FloatHoldingItemAttachment held = player.getData(MxtAttachments.FLOAT_HOLDING_ITEM);
+        held.set(new ItemStack(Items.DIAMOND, 3));
+        long cursor = CultivationAdvance.query(server, id).orElseThrow().cursor();
+        OfflineProbeEvents.decision = id;
+        OfflineProbeEvents.decisionTick = cursor + 2;
+        try {
+            Request request = new Request(UUID.randomUUID(), id, cursor, cursor + 10);
+            CultivationAdvance.Receipt partial = CultivationAdvance.settle(server, request);
+            context.expect("decision", partial.stop(), Stop.CHOICE);
+            context.expect("safe prefix", partial.advanced(), 2L);
+            context.expect("item protected", held.item().getCount(), 3);
+            context.expect("advance next fee", spirit.nextCultivateTick(), now + method.value().tickInterval() - 2);
+            Holder<Aura> qi = context.require(MxtResourceKeys.AURA, Identifier.parse("mxt_test:qi"));
+            spirit.setCultivationProgress(qi, 100);
+            Request next = new Request(request.operation(), id, partial.end(), request.until());
+            CultivationAdvance.Receipt blocked = CultivationAdvance.settle(server, next);
+            context.expect("breakthrough first", blocked.stop(), Stop.BREAKTHROUGH);
+            context.expect("already at limit", blocked.advanced(), 0L);
+            context.check("no forced breakthrough", spirit.realmStage(qi) == null);
+            context.expect("zero result preserves stamp", CultivationAdvance.lastApplied(server, id).orElseThrow().end(), partial.end());
+            context.expect("blocked receipt", CultivationAdvance.receipt(server, next).orElseThrow(), blocked);
+            context.expect("no gaps", CultivationAdvance.preview(server,
+                    new Request(UUID.randomUUID(), id, cursor + 6, cursor + 7)).stop(), Stop.GAP);
+        } finally {
+            OfflineProbeEvents.decision = null;
+            held.clear();
+            spirit.stopCultivation(method, 0);
+        }
+    }
+
+    private static void advance(ProbeContext context) {
+        ServerPlayer player = context.player();
+        MinecraftServer server = player.level().getServer();
+        UUID id = player.getUUID();
+        Holder<Cultivation> method = context.require(MxtResourceKeys.CULTIVATION, Identifier.parse("mxt_test:advance"));
+        Identifier fee = Identifier.parse("mxt_test:sword_mastery");
+        Holder<Resource> resource = context.require(SaturnResourceKeys.RESOURCE, fee);
+        ResourceHolderAttachment account = player.getData(SaturnAttachments.RESOURCE_HOLDER);
+        account.set(resource, 5);
+        CultivationAttachment spirit = player.getData(MxtAttachments.CULTIVATION);
+        long now = player.level().getGameTime();
+        spirit.startCultivation(method, now, now);
+        CultivationAdvance.State state = CultivationAdvance.query(server, id).orElseThrow();
+        context.check("online method and routes", state.online() && state.active() && !state.routes().isEmpty());
+        Request request = new Request(UUID.randomUUID(), id, state.cursor(), state.cursor() + 10);
+        CultivationAdvance.Receipt preview = CultivationAdvance.preview(server, request);
+        context.expect("fee boundary " + preview, preview.advanced(), 4L);
+        context.expect("first refusal", preview.stop(), Stop.INSUFFICIENT_RESOURCE);
+        context.check("preview has no stamp", CultivationAdvance.lastApplied(server, id).isEmpty());
+        context.expect("preview balance", account.get(resource), 5D);
+        context.expect("preview schedule", spirit.nextCultivateTick(), now);
+        context.check("preview has no receipt", CultivationAdvance.receipt(server, request).isEmpty());
+        CultivationAdvance.Receipt result = CultivationAdvance.settle(server, request);
+        context.expect("same simulation", result, preview);
+        context.expect("actual partial endpoint", CultivationAdvance.lastApplied(server, id).orElseThrow(),
+                new CultivationAttachment.AdvanceStamp(request.operation(), id, request.from() + 4));
+        context.expect("two payments", result.fees().get(fee), 4D);
+        context.expect("net movement", result.resources().get(fee), -4D);
+        context.expect("replay", CultivationAdvance.settle(server, request), result);
+        context.expect("read receipt", CultivationAdvance.receipt(server, request).orElseThrow(), result);
+        context.expect("once", account.get(resource), 1D);
+        Request overlap = new Request(UUID.randomUUID(), id, request.from(), request.until());
+        context.expect("cross-operation overlap", CultivationAdvance.settle(server, overlap).stop(), Stop.STALE_INTERVAL);
+        TribulationAttachment storm = player.getData(MxtAttachments.TRIBULATION);
+        storm.start(context.require(MxtResourceKeys.TRIBULATION, Identifier.parse("mxt_test:probe_branch")), List.of(), 1);
+        context.expect("active storm", CultivationAdvance.preview(server,
+                new Request(UUID.randomUUID(), id, result.end(), result.end() + 2)).stop(), Stop.TRIBULATION);
+        storm.clear();
+        spirit.stopCultivation(method, 0);
+    }
+
+    private static void advanceOffline(ProbeContext context) {
+        ServerPlayer player = context.player();
+        ServerLevel level = player.level();
+        MinecraftServer server = level.getServer();
+        UUID id = player.getUUID();
+        Holder<Cultivation> method = context.require(MxtResourceKeys.CULTIVATION, ProbeDefinitions.FREE_MEDITATION);
+        CultivationAttachment spirit = player.getData(MxtAttachments.CULTIVATION);
+        long now = level.getGameTime();
+        spirit.startCultivation(method, now, now);
+        OfflineCultivationService.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
+        try {
+            CultivationAdvance.State state = CultivationAdvance.query(server, id).orElseThrow();
+            context.check("offline state", !state.online() && state.active());
+            Request request = new Request(UUID.randomUUID(), id, state.cursor(), state.cursor() + 3);
+            CultivationAdvance.Receipt receipt = CultivationAdvance.settle(server, request);
+            context.expect("offline accepted " + receipt, receipt.advanced(), 3L);
+            context.check("offline gains", !receipt.resources().isEmpty() || !receipt.progress().isEmpty());
+            context.expect("live schedule untouched", spirit.nextCultivateTick(), now);
+            OfflineCultivationService.onServerTick(new ServerTickEvent.Post(() -> true, server));
+            context.expect("normal tick consumes one", CultivationAdvance.query(server, id).orElseThrow().cursor(), receipt.end() + 1);
+            context.expect("normal tick overlap", CultivationAdvance.settle(server,
+                    new Request(UUID.randomUUID(), id, receipt.end(), receipt.end() + 2)).stop(), Stop.STALE_INTERVAL);
+            context.expect("late retry", CultivationAdvance.settle(server, request), receipt);
+            CultivationAttachment.AdvanceStamp stamp = new CultivationAttachment.AdvanceStamp(request.operation(), id, receipt.end());
+            context.expect("offline stamp", CultivationAdvance.lastApplied(server, id).orElseThrow(), stamp);
+            context.check("player still isolated", spirit.lastAdvance().isEmpty());
+            CultivationAdvance.State baseline = CultivationAdvance.query(server, id).orElseThrow();
+            OfflineProbeEvents.paused = id;
+            for (int i = 0; i < 60; i++)
+                OfflineCultivationService.onServerTick(new ServerTickEvent.Post(() -> true, server));
+            context.expect("paused state", CultivationAdvance.query(server, id).orElseThrow(), baseline);
+            OfflineProbeEvents.paused = null;
+            OfflineCultivationService.onServerTick(new ServerTickEvent.Post(() -> true, server));
+            CultivationAdvance.State thawed = CultivationAdvance.query(server, id).orElseThrow();
+            context.expect("thaw without catch-up", thawed.cursor(), baseline.cursor() + 1);
+            OfflineProbeEvents.blocked = id;
+            OfflineCultivationService.onLogin(new PlayerEvent.PlayerLoggedInEvent(player));
+            UUID token = OfflineCultivationService.deferredSession(server, id).orElseThrow();
+            context.expect("held receipt", OfflineProbeEvents.held.sessionId, token);
+            context.expect("held stamp", OfflineProbeEvents.held.lastApplied.orElseThrow(), stamp);
+            context.check("retry veto", !OfflineCultivationService.retryResume(player, token));
+            OfflineProbeEvents.blocked = null;
+            OfflineCultivationService.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
+            OfflineCultivationService.onLogin(new PlayerEvent.PlayerLoggedInEvent(player));
+            OfflineCultivationService.beforeTick(new ServerTickEvent.Pre(() -> true, server));
+            OfflineCultivationService.onServerTick(new ServerTickEvent.Post(() -> true, server));
+            context.expect("held state", CultivationAdvance.query(server, id).orElseThrow(), thawed);
+            context.expect("held settlement", CultivationAdvance.settle(server,
+                    new Request(UUID.randomUUID(), id, thawed.cursor(), thawed.cursor() + 1)).stop(), Stop.BUSY);
+            context.check("no overwrite", player.getData(MxtAttachments.CULTIVATION) == spirit);
+            context.check("stale retry", !OfflineCultivationService.retryResume(player, UUID.randomUUID()));
+            context.check("explicit retry", OfflineCultivationService.retryResume(player, token));
+            context.check("single delivery", !OfflineCultivationService.retryResume(player, token));
+            context.expect("resume stamp", CultivationAdvance.lastApplied(server, id).orElseThrow(), stamp);
+            context.expect("player copy", player.getData(MxtAttachments.CULTIVATION).copy().lastAdvance().orElseThrow(), stamp);
+            TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, context.registries());
+            player.saveWithoutId(output);
+            player.removeData(MxtAttachments.CULTIVATION);
+            player.load(TagValueInput.create(ProblemReporter.DISCARDING, context.registries(), output.buildResult()));
+            context.expect("player save", player.getData(MxtAttachments.CULTIVATION).lastAdvance().orElseThrow(), stamp);
+        } finally {
+            OfflineProbeEvents.paused = OfflineProbeEvents.blocked = null;
+            OfflineProbeEvents.held = null;
+            OfflineCultivationService.deferredSession(server, id).ifPresent(token -> OfflineCultivationService.retryResume(player, token));
+            OfflineCultivationService.onLogin(new PlayerEvent.PlayerLoggedInEvent(player));
+            player.getData(MxtAttachments.CULTIVATION).stopCultivation(method, 0);
+        }
     }
 
     private static void offlineExtension(ProbeContext context) {
@@ -748,6 +900,7 @@ public final class CultivationProbes {
         context.level().addFreshEntity(pig);
         return pig;
     }
+
     private static boolean started(Result<CultivationStep> result) {
         return result instanceof Result.SuccessResult<CultivationStep> step && step.data().started();
     }

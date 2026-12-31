@@ -49,7 +49,7 @@ public final class OfflineCultivationService {
     private OfflineCultivationService() {
     }
 
-    private static OfflineCultivationSavedData data(MinecraftServer server) {
+    static OfflineCultivationSavedData data(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(OfflineCultivationSavedData.TYPE);
     }
 
@@ -63,6 +63,8 @@ public final class OfflineCultivationService {
         OfflineCultivationSavedData saved = data(level.getServer());
         if (saved.sessions.containsKey(player.getUUID())) return;
         CompoundTag extensions = new CompoundTag();
+        if (player.getData(MxtAttachments.TRIBULATION).tribulation().isPresent())
+            extensions.putBoolean("mxt:tribulation", true);
         if (NeoForge.EVENT_BUS.post(new OfflineCultivationEvent.Capture(new Cultivator(player, extensions))).isCanceled())
             return;
         boolean recent = last != null && last.level == level && last.position.equals(player.blockPosition())
@@ -72,7 +74,7 @@ public final class OfflineCultivationService {
                 player.position(), spirit.copy(), player.getData(SaturnAttachments.RESOURCE_HOLDER).copy(),
                 player.getData(MxtAttachments.SPIRIT_IDENTITY).copy(), player.getData(MxtAttachments.TECHNIQUE).copy(),
                 AuraService.getPositionAura(level, player.blockPosition()), recent ? last.amounts : Map.of(), 0, Optional.empty(),
-                Optional.of(OfflineCultivationContext.capture(player, extensions)), false);
+                Optional.of(OfflineCultivationContext.capture(player, extensions)), false, false);
         saved.pending.remove(player.getUUID());
         saved.sessions.put(player.getUUID(), session);
         saved.setDirty();
@@ -98,22 +100,61 @@ public final class OfflineCultivationService {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLogin(PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        OfflineCultivationSavedData saved = data(player.level().getServer());
-        Session session = saved.sessions.remove(player.getUUID());
-        if (session == null) {
-            session = saved.pending.get(player.getUUID());
-            if (session == null || session.delivered) return;
-            saved.pending.remove(player.getUUID());
+        resume(player, null);
+    }
+
+    /**
+     * Returns the held session ID even after a restart. Call on the server thread.
+     */
+    public static Optional<UUID> deferredSession(MinecraftServer server, UUID member) {
+        Session session = data(server).sessions.get(member);
+        return session != null && session.deferred ? Optional.of(session.receipt) : Optional.empty();
+    }
+
+    /**
+     * Retries only the indicated held session for the connected player, firing BeforeResume again.
+     */
+    public static boolean retryResume(ServerPlayer player, UUID sessionId) {
+        MinecraftServer server = player.level().getServer();
+        return server.isSameThread() && server.getPlayerList().getPlayer(player.getUUID()) == player && sessionId != null && resume(player, sessionId);
+    }
+
+    private static boolean resume(ServerPlayer player, UUID retry) {
+        MinecraftServer server = player.level().getServer();
+        UUID id = player.getUUID();
+        OfflineCultivationSavedData saved = data(server);
+        Session session = saved.sessions.getOrDefault(id, saved.pending.get(id));
+        if (session == null || session.delivered || session.deferred == (retry == null)
+                || retry != null && !retry.equals(session.receipt)) return false;
+        Set<UUID> busy = CultivationLedger.get(server).busy;
+        if (!busy.add(id)) return false;
+        try {
+            boolean applied = acknowledged(player, session);
+            boolean hold = !applied && NeoForge.EVENT_BUS.post(new OfflineCultivationEvent.BeforeResume(new Cultivator(player, session.context == null ? new CompoundTag() : session.context.extensions().copy()), session.receipt, session.spirit.lastAdvance())).isCanceled();
+            discard(session);
+            session.body = null;
+            saved.pending.remove(id);
+            saved.setDirty();
+            session.deferred = hold;
+            session.awaitingSave = false;
+            if (hold) {
+                saved.sessions.put(id, session);
+                return false;
+            }
+            saved.sessions.remove(id);
+            if (applied) return false;
+            deliver(player, saved, session);
+            return true;
+        } finally {
+            busy.remove(id);
         }
-        discard(session);
-        session.body = null;
-        saved.setDirty();
-        if (acknowledged(player, session)) return;
+    }
+
+    private static void deliver(ServerPlayer player, OfflineCultivationSavedData saved, Session session) {
         session.awaitingSave = session.delivered = true;
         saved.pending.put(player.getUUID(), session);
         CultivationAttachment previous = player.getData(MxtAttachments.CULTIVATION);
-        double delta = session.spirit.cultivationProgresses().values().doubleStream().sum()
-                - previous.cultivationProgresses().values().doubleStream().sum();
+        double delta = session.spirit.cultivationProgresses().values().doubleStream().sum() - previous.cultivationProgresses().values().doubleStream().sum();
         player.setData(MxtAttachments.CULTIVATION, session.spirit.copy());
         player.setData(SaturnAttachments.RESOURCE_HOLDER, session.resources.copy());
         if (session.context != null) {
@@ -124,8 +165,7 @@ public final class OfflineCultivationService {
         CompoundTag persisted = player.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
         persisted.putString(RECEIPT, session.receipt.toString());
         player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
-        player.sendSystemMessage(Component.translatable("message.mxt.offline_cultivation", session.ticks,
-                String.format(Locale.ROOT, "%+.2f", delta)));
+        player.sendSystemMessage(Component.translatable("message.mxt.offline_cultivation", session.ticks, String.format(Locale.ROOT, "%+.2f", delta)));
     }
 
     private static void discard(Session session) {
@@ -161,6 +201,8 @@ public final class OfflineCultivationService {
     public static void beforeTick(ServerTickEvent.Pre event) {
         MinecraftServer server = event.getServer();
         for (Session session : data(server).sessions.values()) {
+            session.allowed = null;
+            if (session.deferred) continue;
             session.reported = false;
             ServerLevel level = server.getLevel(session.dimension);
             if (level != null && session.spirit.cultivating()) prepare(level, session);
@@ -175,10 +217,25 @@ public final class OfflineCultivationService {
         return true;
     }
 
+    private static boolean allowed(Session session) {
+        if (session.allowed == null) {
+            CompoundTag state = session.context == null ? new CompoundTag() : session.context.extensions();
+            Set<UUID> busy = CultivationLedger.get(((ServerLevel) session.body.level()).getServer()).busy;
+            UUID id = session.body.playerId();
+            if (!busy.add(id)) return false;
+            try {
+                session.allowed = !NeoForge.EVENT_BUS.post(new OfflineCultivationEvent.BeforeTick(new Cultivator(session.body, state), session.receipt)).isCanceled();
+            } finally {
+                busy.remove(id);
+            }
+        }
+        return session.allowed;
+    }
+
     static void collect(ServerLevel level, List<LivingEntity> consumers) {
         for (Session session : data(level.getServer()).sessions.values())
-            if (session.dimension == level.dimension() && session.reported && session.spawned
-                    && !session.avatar.isRemoved() && session.spirit.cultivating()) consumers.add(session.body);
+            if (session.dimension == level.dimension() && session.reported && session.spawned && !session.avatar.isRemoved() && session.spirit.cultivating() && allowed(session))
+                consumers.add(session.body);
     }
 
     @SubscribeEvent
@@ -228,6 +285,9 @@ public final class OfflineCultivationService {
             Holder<Cultivation> action = session.spirit.cultivation().orElse(null);
             ServerLevel level = server.getLevel(session.dimension);
             if (level == null || avatar == null || action == null || !session.spirit.cultivating()) continue;
+            boolean advance = allowed(session);
+            session.allowed = null;
+            if (!advance) continue;
             if (avatar.isRemoved()) prepare(level, session);
             avatar = session.body;
             boolean live = session.reported && session.spawned && level.isPositionEntityTicking(avatar.blockPosition());
@@ -241,10 +301,16 @@ public final class OfflineCultivationService {
                 session.invalid = false;
             }
             if (!live) avatar.setCachedEnvironment(session.environment);
-            FormulaContext context = FormulaContexts.forEntity(avatar);
-            boolean allowed = action.value().tickCondition().test(avatar, context);
-            CultivationMethodService.tick(avatar, session.spirit, session.resources, session.environment, action,
-                    action.value(), level.getGameTime(), context, () -> allowed, live ? null : session.shares);
+            CultivationLedger ledger = CultivationLedger.get(server);
+            if (!ledger.busy.add(avatar.playerId())) continue;
+            try {
+                FormulaContext context = FormulaContexts.forEntity(avatar);
+                boolean allowed = action.value().tickCondition().test(avatar, context);
+                CultivationMethodService.tick(avatar, session.spirit, session.resources, session.environment, action, action.value(), level.getGameTime(), context, () -> allowed, live ? null : session.shares);
+                ledger.normal(avatar.playerId(), level.getGameTime());
+            } finally {
+                ledger.busy.remove(avatar.playerId());
+            }
             session.ticks++;
             session.reported = false;
             if (!session.spirit.cultivating()) discard(session);

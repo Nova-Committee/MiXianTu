@@ -1,5 +1,6 @@
 package com.iafenvoy.mxt.probe.item;
 
+import com.google.gson.JsonObject;
 import com.iafenvoy.mxt.data.item.IdentificationComponent;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
@@ -9,7 +10,6 @@ import com.iafenvoy.mxt.registry.MxtItems;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.item.IdentificationService;
 import com.iafenvoy.mxt.runtime.item.QualityService;
-import com.google.gson.JsonObject;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.component.DataComponentPatch;

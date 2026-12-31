@@ -10,11 +10,13 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.*;
 import net.minecraft.core.Holder;
+import net.minecraft.core.UUIDUtil;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Persisted cultivation progress and the currently selected cultivation method. Progress and the current realm are
@@ -29,7 +31,8 @@ public final class CultivationAttachment extends AbstractChangeTrackable {
             Codec.BOOL.lenientOptionalFieldOf("cultivating", false).forGetter(CultivationAttachment::cultivating),
             Codec.LONG.lenientOptionalFieldOf("cultivate_started_at", 0L).forGetter(CultivationAttachment::cultivateStartedAt),
             Codec.LONG.lenientOptionalFieldOf("next_cultivate_tick", 0L).forGetter(CultivationAttachment::nextCultivateTick),
-            CollectionCodecs.longMap(Cultivation.CODEC).lenientOptionalFieldOf("cultivate_cooldowns", Object2LongMaps.emptyMap()).forGetter(CultivationAttachment::cultivateCooldowns)
+            CollectionCodecs.longMap(Cultivation.CODEC).lenientOptionalFieldOf("cultivate_cooldowns", Object2LongMaps.emptyMap()).forGetter(CultivationAttachment::cultivateCooldowns),
+            AdvanceStamp.CODEC.optionalFieldOf("last_advance").forGetter(CultivationAttachment::lastAdvance)
     ).apply(i, CultivationAttachment::new));
     private final Object2DoubleMap<Holder<Aura>> cultivationProgresses;
     private final Map<Holder<Aura>, Holder<RealmStage>> realmStages;
@@ -38,11 +41,22 @@ public final class CultivationAttachment extends AbstractChangeTrackable {
     private long cultivateStartedAt, nextCultivateTick;
     private final Object2LongMap<Holder<Cultivation>> cultivateCooldowns;
 
-    public CultivationAttachment() {
-        this(Object2DoubleMaps.emptyMap(), Map.of(), Optional.empty(), false, 0L, 0L, Object2LongMaps.emptyMap());
+    private Optional<AdvanceStamp> lastAdvance;
+
+    public Optional<AdvanceStamp> lastAdvance() {
+        return this.lastAdvance;
     }
 
-    private CultivationAttachment(Object2DoubleMap<Holder<Aura>> cultivationProgresses, Map<Holder<Aura>, Holder<RealmStage>> realmStages, Optional<Holder<Cultivation>> cultivation, boolean cultivating, long cultivateStartedAt, long nextCultivateTick, Map<Holder<Cultivation>, Long> cultivateCooldowns) {
+    public void recordAdvance(AdvanceStamp stamp) {
+        this.lastAdvance = Optional.of(stamp);
+        this.markDirty();
+    }
+
+    public CultivationAttachment() {
+        this(Object2DoubleMaps.emptyMap(), Map.of(), Optional.empty(), false, 0L, 0L, Object2LongMaps.emptyMap(), Optional.empty());
+    }
+
+    private CultivationAttachment(Object2DoubleMap<Holder<Aura>> cultivationProgresses, Map<Holder<Aura>, Holder<RealmStage>> realmStages, Optional<Holder<Cultivation>> cultivation, boolean cultivating, long cultivateStartedAt, long nextCultivateTick, Map<Holder<Cultivation>, Long> cultivateCooldowns, Optional<AdvanceStamp> lastAdvance) {
         this.cultivationProgresses = new Object2DoubleOpenHashMap<>(cultivationProgresses);
         this.realmStages = new LinkedHashMap<>(realmStages);
         this.cultivation = cultivation;
@@ -50,11 +64,12 @@ public final class CultivationAttachment extends AbstractChangeTrackable {
         this.cultivateStartedAt = cultivateStartedAt;
         this.nextCultivateTick = nextCultivateTick;
         this.cultivateCooldowns = new Object2LongOpenHashMap<>(cultivateCooldowns);
+        this.lastAdvance = lastAdvance;
     }
 
     public CultivationAttachment copy() {
         return new CultivationAttachment(this.cultivationProgresses, this.realmStages, this.cultivation,
-                this.cultivating, this.cultivateStartedAt, this.nextCultivateTick, this.cultivateCooldowns);
+                this.cultivating, this.cultivateStartedAt, this.nextCultivateTick, this.cultivateCooldowns, this.lastAdvance);
     }
 
     public Object2DoubleMap<Holder<Aura>> cultivationProgresses() {
@@ -146,6 +161,18 @@ public final class CultivationAttachment extends AbstractChangeTrackable {
         this.cultivateStartedAt = 0L;
         this.nextCultivateTick = 0L;
         this.cultivateCooldowns.clear();
+        this.lastAdvance = Optional.empty();
         this.markDirty();
+    }
+
+    /**
+     * Last positive settlement carried by this exact progress snapshot, independent of the ledger.
+     */
+    public record AdvanceStamp(UUID operation, UUID member, long end) {
+        static final Codec<AdvanceStamp> CODEC = RecordCodecBuilder.create(i -> i.group(
+                UUIDUtil.CODEC.fieldOf("operation").forGetter(AdvanceStamp::operation),
+                UUIDUtil.CODEC.fieldOf("member").forGetter(AdvanceStamp::member),
+                Codec.LONG.fieldOf("end").forGetter(AdvanceStamp::end)
+        ).apply(i, AdvanceStamp::new));
     }
 }

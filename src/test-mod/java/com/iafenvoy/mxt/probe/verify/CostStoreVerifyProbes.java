@@ -1,33 +1,35 @@
 package com.iafenvoy.mxt.probe.verify;
 
-import com.iafenvoy.mxt.data.cost.context.AuraSection;
-import com.iafenvoy.mxt.data.cost.context.AuraCostContexts;
-import com.iafenvoy.mxt.data.cost.AuraCostTarget;
-import com.iafenvoy.mxt.data.cost.Costs;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
-
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;
-import com.iafenvoy.saturn.data.cost.Cost;
-import com.iafenvoy.saturn.data.cost.CostPayment;
-import com.iafenvoy.saturn.data.cost.Debit;
-import com.iafenvoy.saturn.data.cost.context.CostContext;
-import com.iafenvoy.saturn.data.cost.context.CostOrigins;
-import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.mxt.data.cost.AuraCostTarget;
+import com.iafenvoy.mxt.data.cost.Costs;
+import com.iafenvoy.mxt.data.cost.context.AuraCostContexts;
+import com.iafenvoy.mxt.data.cost.context.AuraSection;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.probe.verify.AuraHandlerVerifyProbes.Handler;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.resulting.failures.AuraFailure;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.cost.Cost;
+import com.iafenvoy.saturn.data.cost.CostPayment;
+import com.iafenvoy.saturn.data.cost.Debit;
+import com.iafenvoy.saturn.data.cost.context.CostContext;
+import com.iafenvoy.saturn.data.cost.context.CostOrigins;
+import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.runtime.resulting.failures.CostFailure;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.core.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.SimpleContainer;
@@ -153,7 +155,8 @@ public final class CostStoreVerifyProbes {
                 CostOrigins.SCRIPT);
         Result<List<Debit>> large = CostPayment.pay(decodeCosts(registries,
                 "[{\"type\": \"mxt:aura\", \"aura\": \"mxt_test:qi\", \"amount\": 3000000000.25}]"), huge);
-        if (large.getFailure().isPresent()) context.fail("a double bank amount was refused: " + large.getFailure().orElse(null));
+        if (large.getFailure().isPresent())
+            context.fail("a double bank amount was refused: " + large.getFailure().orElse(null));
         context.expect("the bank records the full fractional debit", Costs.auras(large).getOrDefault(qi, 0.0D), 3_000_000_000.25D);
         context.expect("the fractional debit leaves the bank empty", whole.getAmount(qi), 0.0D);
 

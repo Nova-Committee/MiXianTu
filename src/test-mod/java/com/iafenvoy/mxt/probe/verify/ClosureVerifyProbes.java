@@ -1,30 +1,13 @@
 package com.iafenvoy.mxt.probe.verify;
 
 import com.google.gson.JsonElement;
-import com.iafenvoy.mxt.data.cost.context.CostSources;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
-import com.iafenvoy.saturn.registry.SaturnAttachments;
-
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.mxt.attachment.TribulationAttachment;
-import com.iafenvoy.saturn.attachment.TriggerCooldownAttachment;
 import com.iafenvoy.mxt.data.Tribulation;
-import com.iafenvoy.saturn.data.ability.Ability;
-import com.iafenvoy.saturn.api.AbilityHooks;
-import com.iafenvoy.saturn.data.ability.ItemAbilitiesComponent;
-import com.iafenvoy.saturn.data.action.ItemAction;
-import com.iafenvoy.saturn.data.action.builtin.item.AddAbilityAction;
-import com.iafenvoy.saturn.data.condition.EntityCondition;
-import com.iafenvoy.saturn.data.condition.ItemCondition;
 import com.iafenvoy.mxt.data.aura.Aura;
-import com.iafenvoy.saturn.data.context.action.ItemActionContext;
-import com.iafenvoy.saturn.data.cost.context.CostContext;
+import com.iafenvoy.mxt.data.cost.context.CostSources;
 import com.iafenvoy.mxt.data.formation.Formation;
-import com.iafenvoy.saturn.data.resource.Resource;
-import com.iafenvoy.saturn.data.trigger.TriggerContext;
-import com.iafenvoy.saturn.data.trigger.TriggerSignals;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
@@ -34,8 +17,24 @@ import com.iafenvoy.mxt.runtime.artifact.ArtifactService;
 import com.iafenvoy.mxt.runtime.formation.FormationInstance;
 import com.iafenvoy.mxt.runtime.formation.FormationOwners;
 import com.iafenvoy.mxt.runtime.formation.FormationService;
-import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.mxt.runtime.tribulation.TribulationService;
+import com.iafenvoy.saturn.api.AbilityHooks;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.attachment.TriggerCooldownAttachment;
+import com.iafenvoy.saturn.data.ability.Ability;
+import com.iafenvoy.saturn.data.ability.ItemAbilitiesComponent;
+import com.iafenvoy.saturn.data.action.ItemAction;
+import com.iafenvoy.saturn.data.action.builtin.item.AddAbilityAction;
+import com.iafenvoy.saturn.data.condition.EntityCondition;
+import com.iafenvoy.saturn.data.condition.ItemCondition;
+import com.iafenvoy.saturn.data.context.action.ItemActionContext;
+import com.iafenvoy.saturn.data.cost.context.CostContext;
+import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.saturn.data.trigger.TriggerContext;
+import com.iafenvoy.saturn.data.trigger.TriggerSignals;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.runtime.trigger.TriggerDispatcher;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.mojang.serialization.JsonOps;
@@ -109,7 +108,8 @@ public final class ClosureVerifyProbes {
     private static void equippedItemCondition(ProbeContext context) {
         ServerPlayer player = context.player();
         Optional<ICurioStacksHandler> back = CuriosApi.getCuriosInventory(player).flatMap(inventory -> inventory.getStacksHandler("back_weapon"));
-        if (!context.check("player has a Curios back slot", back.filter(slot -> slot.getStacks().getSlots() > 0).isPresent())) return;
+        if (!context.check("player has a Curios back slot", back.filter(slot -> slot.getStacks().getSlots() > 0).isPresent()))
+            return;
         back.orElseThrow().getStacks().setStackInSlot(0, new ItemStack(Items.IRON_SWORD));
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
         FormulaContext formula = FormulaContext.of(player);

@@ -1,12 +1,13 @@
 package com.iafenvoy.mxt.probe.world;
 
 import com.google.gson.JsonElement;
-import com.iafenvoy.saturn.runtime.resulting.Result;
-
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.iafenvoy.mxt.data.item.RiftComponent;
-import com.iafenvoy.mxt.data.rift.*;
+import com.iafenvoy.mxt.data.rift.RiftAppearance;
+import com.iafenvoy.mxt.data.rift.RiftDestination;
+import com.iafenvoy.mxt.data.rift.RiftPlacement;
+import com.iafenvoy.mxt.data.rift.RiftTemplate;
 import com.iafenvoy.mxt.network.payload.RiftEditC2SPayload;
 import com.iafenvoy.mxt.network.payload.RiftEditorS2CPayload;
 import com.iafenvoy.mxt.network.payload.RiftEditorS2CPayload.EditorAction;
@@ -15,6 +16,7 @@ import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.registry.MxtDataComponents;
 import com.iafenvoy.mxt.registry.MxtItems;
 import com.iafenvoy.mxt.runtime.rift.*;
+import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

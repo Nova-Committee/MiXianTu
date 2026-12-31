@@ -1,7 +1,5 @@
 package com.iafenvoy.mxt.probe.world;
 
-import com.iafenvoy.saturn.runtime.resulting.Result;
-
 import com.google.gson.JsonElement;
 import com.iafenvoy.mxt.attachment.RiftChunkAttachment;
 import com.iafenvoy.mxt.attachment.RiftWorldAttachment;
@@ -21,6 +19,7 @@ import com.iafenvoy.mxt.runtime.world.SecretRealmRecord;
 import com.iafenvoy.mxt.runtime.world.SecretRealmRegistry;
 import com.iafenvoy.mxt.runtime.world.SecretRealmService;
 import com.iafenvoy.mxt.screen.rift.RiftEditSession;
+import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -268,7 +267,8 @@ public final class RiftProbes {
             c.expect("binding updates indexed revision", boundLocation.revision(), bound.revision());
             RiftTemplate reshaped = RiftEdits.shape(bound.data(), RiftEdits.transform(bound.data().shape(), Set.of(), new RiftVertex(0, 0), 32, 0, 0, 1, 1, 0));
             Result<RiftRecord> reshapedResult = RiftService.publish(c.level(), bound.id(), bound.revision(), reshaped, null, false);
-            if (!c.check("outline-only move accepted", (reshapedResult instanceof Result.SuccessResult<RiftRecord>))) return;
+            if (!c.check("outline-only move accepted", (reshapedResult instanceof Result.SuccessResult<RiftRecord>)))
+                return;
             RiftRecord finalRecord = reshapedResult.getData().orElseThrow();
             LevelChunk finalChunk = c.level().getChunkAt(BlockPos.containing(shifted.placement().origin().add(32, 1.25, 0)));
             c.expect("outline-only move keeps placement origin", finalRecord.data().placement().origin(), bound.data().placement().origin());
@@ -683,7 +683,8 @@ public final class RiftProbes {
         try {
             ops.add(new ServerOpListEntry(identity, LevelBasedPermissionSet.GAMEMASTER, false));
             RiftEditorService.open(player, null, template(c, 0));
-            if (!c.check("authorized session opens", !sent.isEmpty() && sent.getLast().action() == EditorAction.OPEN)) return;
+            if (!c.check("authorized session opens", !sent.isEmpty() && sent.getLast().action() == EditorAction.OPEN))
+                return;
             UUID token = sent.getLast().token();
             RiftEditorService.handle(player, new RiftEditC2SPayload(UUID.randomUUID(), "submit", 0, RiftExport.template(template(c, 0))));
             c.expect("unknown token cannot create", RiftService.world(c.level()).records().size(), before);
@@ -834,7 +835,8 @@ public final class RiftProbes {
             c.expect("nonliving exact position", item.position(), target);
             c.check("returned entity has cooldown", item.isOnPortalCooldown());
         } finally {
-            if ((result instanceof Result.SuccessResult<RiftRecord>)) RiftService.remove(c.level(), result.getData().orElseThrow().id());
+            if ((result instanceof Result.SuccessResult<RiftRecord>))
+                RiftService.remove(c.level(), result.getData().orElseThrow().id());
             item.discard();
         }
     }

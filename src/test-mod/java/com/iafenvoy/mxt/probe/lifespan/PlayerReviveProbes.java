@@ -1,13 +1,13 @@
 package com.iafenvoy.mxt.probe.lifespan;
 
 import com.iafenvoy.mxt.compat.playerrevive.PlayerRevivePillInteraction;
-import com.iafenvoy.mxt.data.item.PillBinding;
-import com.iafenvoy.mxt.registry.MxtResourceKeys;
-import com.iafenvoy.mxt.runtime.item.PillService;
 import com.iafenvoy.mxt.data.action.builtin.entity.RevivePlayerAction;
 import com.iafenvoy.mxt.data.condition.builtin.entity.PlayerDownedCondition;
+import com.iafenvoy.mxt.data.item.PillBinding;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
+import com.iafenvoy.mxt.registry.MxtResourceKeys;
+import com.iafenvoy.mxt.runtime.item.PillService;
 import com.iafenvoy.saturn.data.context.action.EntityActionContext;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;

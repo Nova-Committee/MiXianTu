@@ -22,16 +22,16 @@ import com.iafenvoy.mxt.runtime.shield.ShieldBurst;
 import com.iafenvoy.mxt.runtime.shield.ShieldExplosions;
 import com.iafenvoy.mxt.runtime.shield.ShieldService;
 import com.iafenvoy.mxt.runtime.shield.ShieldSweep;
-import com.iafenvoy.saturn.data.resource.Resource;
-import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.saturn.data.ability.type.ActiveAbilityType;
 import com.iafenvoy.saturn.data.action.EntityAction;
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.context.action.EntityActionContext;
+import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
-import com.iafenvoy.saturn.data.context.action.EntityActionContext;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.commands.CommandSourceStack;
@@ -199,7 +199,8 @@ public final class ShieldProbes {
         Vec3 center = start.add(5, 0, 0);
         List<SoundEvent> sounds = new ArrayList<>();
         Consumer<PlayLevelSoundEvent.AtPosition> listener = event -> {
-            if (event.getLevel() == c.level() && event.getSource() == SoundSource.BLOCKS && event.getSound() != null) sounds.add(event.getSound().value());
+            if (event.getLevel() == c.level() && event.getSource() == SoundSource.BLOCKS && event.getSound() != null)
+                sounds.add(event.getSound().value());
         };
         NeoForge.EVENT_BUS.addListener(listener);
         try {

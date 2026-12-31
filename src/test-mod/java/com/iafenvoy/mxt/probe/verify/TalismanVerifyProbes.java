@@ -1,15 +1,11 @@
 package com.iafenvoy.mxt.probe.verify;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
-import com.iafenvoy.saturn.registry.SaturnAttachments;
 
 import com.iafenvoy.mxt.MiXianTu;
 import com.iafenvoy.mxt.api.ItemAuraAccess;
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.aura.SpiritStorageComponent;
 import com.iafenvoy.mxt.data.item.TalismanComponent;
 import com.iafenvoy.mxt.data.item.TalismanComponent.TriggerMode;
-import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.mxt.data.talisman.Talisman;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
@@ -19,6 +15,10 @@ import com.iafenvoy.mxt.registry.MxtItems;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.spirit.SpiritSource;
 import com.iafenvoy.mxt.runtime.talisman.TalismanService;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;

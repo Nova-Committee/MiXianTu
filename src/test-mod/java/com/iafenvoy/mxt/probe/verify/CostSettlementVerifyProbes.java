@@ -1,28 +1,24 @@
 package com.iafenvoy.mxt.probe.verify;
-import com.iafenvoy.mxt.runtime.resulting.failures.AuraFailure;
-import com.iafenvoy.mxt.compat.kubejs.MxtKubeJsApi;
-import com.iafenvoy.saturn.registry.SaturnAttachments;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
-import com.iafenvoy.saturn.data.cost.Cost;
-import com.iafenvoy.saturn.data.cost.CostPayment;
-import com.iafenvoy.saturn.data.cost.CostTarget;
-import com.iafenvoy.saturn.data.cost.CostTransaction;
-import com.iafenvoy.saturn.data.cost.Debit;
 
 import com.google.gson.JsonObject;
+import com.iafenvoy.mxt.compat.kubejs.MxtKubeJsApi;
+import com.iafenvoy.mxt.probe.Probe;
+import com.iafenvoy.mxt.probe.ProbeContext;
+import com.iafenvoy.mxt.probe.ProbeDefinitions;
+import com.iafenvoy.mxt.runtime.resulting.failures.AuraFailure;
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.saturn.compat.kubejs.callback.SaturnJsCostCallbacks;
+import com.iafenvoy.saturn.data.cost.*;
 import com.iafenvoy.saturn.data.cost.builtin.JsCost;
 import com.iafenvoy.saturn.data.cost.builtin.ResourceCost;
 import com.iafenvoy.saturn.data.cost.context.CostContext;
 import com.iafenvoy.saturn.data.cost.context.CostOrigins;
 import com.iafenvoy.saturn.data.resource.Resource;
-import com.iafenvoy.mxt.probe.Probe;
-import com.iafenvoy.mxt.probe.ProbeContext;
-import com.iafenvoy.mxt.probe.ProbeDefinitions;
-import com.iafenvoy.saturn.runtime.resulting.Result;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Failures;
+import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.runtime.resulting.failures.CostFailure;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.FormulaVariables;
@@ -33,11 +29,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
 
 public final class CostSettlementVerifyProbes {

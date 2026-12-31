@@ -1,23 +1,23 @@
 package com.iafenvoy.mxt.probe.verify;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
-import com.iafenvoy.saturn.registry.SaturnAttachments;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.mxt.data.aura.Aura;
-import com.iafenvoy.saturn.data.cost.Cost;
-import com.iafenvoy.saturn.data.cost.CostPayment;
-import com.iafenvoy.saturn.data.cost.Debit;
 import com.iafenvoy.mxt.data.cost.Costs;
 import com.iafenvoy.mxt.data.cost.builtin.AuraCost;
-import com.iafenvoy.saturn.data.cost.context.CostContext;
-import com.iafenvoy.saturn.data.cost.context.CostOrigins;
-import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.cost.Cost;
+import com.iafenvoy.saturn.data.cost.CostPayment;
+import com.iafenvoy.saturn.data.cost.Debit;
+import com.iafenvoy.saturn.data.cost.context.CostContext;
+import com.iafenvoy.saturn.data.cost.context.CostOrigins;
+import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.runtime.resulting.failures.CostFailure;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
@@ -62,7 +62,8 @@ public final class CostVerifyProbes {
 
         Result<List<Debit>> plain = CostPayment.pay(decodeCosts(registries,
                 "[{\"id\": \"mxt_test:trigger_probe\", \"amount\": 3}]"), costs);
-        if (plain.getFailure().isPresent()) return "a plain resource cost was refused: " + plain.getFailure().orElse(null);
+        if (plain.getFailure().isPresent())
+            return "a plain resource cost was refused: " + plain.getFailure().orElse(null);
         if (!close(account.get(probe), 97.0D))
             return "a 3-point cost left " + account.get(probe) + " instead of 97";
 
@@ -71,7 +72,8 @@ public final class CostVerifyProbes {
         Result<List<Debit>> repeated = CostPayment.pay(decodeCosts(registries,
                         "[{\"id\": \"mxt_test:qi\", \"amount\": 1}, {\"type\": \"mxt:aura\", \"aura\": \"mxt_test:qi\", \"amount\": 3}]"),
                 costs);
-        if (repeated.getFailure().isPresent()) return "a resource entry plus the aura it names was refused: " + repeated.getFailure().orElse(null);
+        if (repeated.getFailure().isPresent())
+            return "a resource entry plus the aura it names was refused: " + repeated.getFailure().orElse(null);
         if (!close(account.get(qi), 6.0D))
             return "1 + 3 of the same value left " + account.get(qi) + " instead of 6";
 
@@ -101,7 +103,8 @@ public final class CostVerifyProbes {
                 CostContext.of(context.player(), FormulaContext.of(context.player()), CostOrigins.SCRIPT));
         double left = personal.get(probe);
         personal.set(probe, previous, 0.0D, 10_000.0D, -1L, "probe");
-        if (onPlayer.getFailure().isPresent()) return "a payer-paid resource cost was refused: " + onPlayer.getFailure().orElse(null);
+        if (onPlayer.getFailure().isPresent())
+            return "a payer-paid resource cost was refused: " + onPlayer.getFailure().orElse(null);
         if (!close(left, 8.0D)) return "a payer-paid 2-point cost left " + left + " instead of 8";
 
         // The bill is the amount from here on: replacing the resource fee replaces what is charged, and a fee the edit
@@ -127,7 +130,8 @@ public final class CostVerifyProbes {
         if (scaled.scale(transaction -> true, 0.5D).isPresent()) return "scaling a bill failed: " + scaled.failure();
         Result<List<Debit>> half = scaled.pay();
         Result<List<Debit>> again = scaled.pay();
-        if (half.getFailure().isPresent() || again != half) return "paying the same bill twice did not repeat the first answer";
+        if (half.getFailure().isPresent() || again != half)
+            return "paying the same bill twice did not repeat the first answer";
         if (!close(account.get(probe), 98.0D))
             return "a 4-point fee scaled to a half left " + account.get(probe) + " instead of 98";
 

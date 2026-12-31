@@ -1,40 +1,40 @@
 package com.iafenvoy.mxt.probe.formation;
-import com.iafenvoy.mxt.api.OngoingConsumption;
-import com.iafenvoy.mxt.event.FormationEvent;
-import com.iafenvoy.saturn.data.resource.Resource;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
-import net.minecraft.server.level.ServerLevel;
-import net.neoforged.neoforge.common.NeoForge;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import com.iafenvoy.mxt.attachment.ShieldAttachment;
-import com.iafenvoy.mxt.data.aura.Aura;
-import com.iafenvoy.saturn.registry.SaturnAttachments;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.mxt.api.OngoingConsumption;
+import com.iafenvoy.mxt.attachment.ShieldAttachment;
+import com.iafenvoy.mxt.data.aura.Aura;
 import com.iafenvoy.mxt.data.formation.*;
+import com.iafenvoy.mxt.event.FormationEvent;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.registry.MxtAttachments;
 import com.iafenvoy.mxt.registry.MxtResourceKeys;
 import com.iafenvoy.mxt.runtime.formation.*;
-import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.mxt.runtime.resulting.failures.FormationWorldFailure;
+import com.iafenvoy.mxt.runtime.world.BlockAuraService;
 import com.iafenvoy.mxt.testmod.FormationProbeActions;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
-import com.iafenvoy.mxt.runtime.world.BlockAuraService;
 import net.minecraft.core.Holder;
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.List;
 import java.util.Map;
@@ -75,7 +75,7 @@ public final class FormationProbes {
                 FormationCenters.resolveAny(context.level(), center, List.of(fallback, dome)).orElseThrow().formation(), dome);
         BlockAuraService.rebuild(context.level().getChunkAt(center), SectionPos.blockToSectionCoord(center.getY()));
         FormationInstance instance = FormationWorldService.activate(context.level(), center,
-                Identifier.parse("mxt_test:shield_dome"), definition, resources, formula, context.player().getUUID())
+                        Identifier.parse("mxt_test:shield_dome"), definition, resources, formula, context.player().getUUID())
                 .getData().orElseThrow();
         ShieldAttachment.Field opened = shields.fields().getLast();
         context.expect("shield radius", opened.shield().value().radius(), 10.0D);

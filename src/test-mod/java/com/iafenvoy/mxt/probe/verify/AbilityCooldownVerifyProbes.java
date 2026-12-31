@@ -1,19 +1,19 @@
 package com.iafenvoy.mxt.probe.verify;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
-import com.iafenvoy.saturn.registry.SaturnAttachments;
 
-import com.iafenvoy.saturn.attachment.AbilityAttachment;
-import com.iafenvoy.saturn.data.ability.Ability;
-import com.iafenvoy.saturn.data.storage.builtin.ChargesDataStorage;
 import com.google.gson.JsonElement;
-import com.iafenvoy.saturn.data.storage.DataStorageHolder;
-import com.iafenvoy.saturn.data.storage.builtin.CooldownDataStorage;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
+import com.iafenvoy.saturn.attachment.AbilityAttachment;
+import com.iafenvoy.saturn.data.ability.Ability;
+import com.iafenvoy.saturn.data.storage.DataStorageHolder;
+import com.iafenvoy.saturn.data.storage.builtin.ChargesDataStorage;
+import com.iafenvoy.saturn.data.storage.builtin.CooldownDataStorage;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.runtime.ability.AbilityStorage;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
@@ -79,7 +79,8 @@ public final class AbilityCooldownVerifyProbes {
             JsonElement encoded = codec.encodeStart(ops, saved).getOrThrow(error -> new IllegalStateException("a stored value did not encode: " + error));
             DataStorageHolder<Holder<Ability>> read = codec.parse(ops, encoded).getOrThrow(error -> new IllegalStateException("a stored value did not decode: " + error));
             long roundTrip = read.get(ability, CooldownDataStorage.class).map(value -> value.remaining(gameTime)).orElse(-1L);
-            if (roundTrip != 200L) return "a stored cooldown came back as " + roundTrip + " instead of 200 from " + encoded;
+            if (roundTrip != 200L)
+                return "a stored cooldown came back as " + roundTrip + " instead of 200 from " + encoded;
             abilities.grant(ability, source);
             boolean cooling = AbilityStorage.onCooldown(abilities, ability, gameTime);
             abilities.revoke(ability, source);

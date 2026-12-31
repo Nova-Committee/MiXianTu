@@ -1,53 +1,48 @@
 package com.iafenvoy.mxt.probe.verify;
 
 import com.google.gson.JsonElement;
-import com.iafenvoy.saturn.api.wheel.WheelEntryKind;
-import com.iafenvoy.saturn.api.wheel.WheelMenuEntry;
-import com.iafenvoy.saturn.api.wheel.WheelSource;
-import com.iafenvoy.saturn.api.AbilityHooks;
-import com.iafenvoy.saturn.attachment.AbilityAttachment;
-import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
-import com.iafenvoy.saturn.attachment.WheelLayoutAttachment;
-import com.iafenvoy.saturn.data.ability.Ability;
-import com.iafenvoy.saturn.data.resource.Resource;
-import com.iafenvoy.saturn.registry.SaturnAttachments;
-import com.iafenvoy.saturn.registry.SaturnResourceKeys;
-import com.iafenvoy.saturn.runtime.Sources;
-import com.iafenvoy.saturn.runtime.resulting.Failure;
-import com.iafenvoy.saturn.runtime.wheel.WheelService;
-import com.iafenvoy.saturn.runtime.wheel.WheelLayout;
-import com.iafenvoy.saturn.runtime.wheel.WheelSlot;
-import com.iafenvoy.saturn.network.payload.WheelActionC2SPayload;
-import com.iafenvoy.saturn.screen.wheel.WheelConfigurationLayout;
-import com.iafenvoy.saturn.screen.wheel.WheelPage;
-import com.mojang.serialization.JsonOps;
-import io.netty.buffer.Unpooled;
-import net.minecraft.core.Holder;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.network.connection.ConnectionType;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.probe.ProbeDefinitions;
 import com.iafenvoy.mxt.runtime.spirit.SpiritBurstService;
 import com.iafenvoy.mxt.runtime.wheel.MxtWheelSources;
 import com.iafenvoy.mxt.screen.wheel.MxtWheelContent;
-import com.iafenvoy.saturn.runtime.wheel.WheelEntryKinds;
-import com.iafenvoy.saturn.runtime.wheel.WheelSourceTypes;
-import com.iafenvoy.saturn.runtime.wheel.WheelSources;
+import com.iafenvoy.saturn.api.AbilityHooks;
+import com.iafenvoy.saturn.api.wheel.WheelEntryKind;
+import com.iafenvoy.saturn.api.wheel.WheelMenuEntry;
+import com.iafenvoy.saturn.api.wheel.WheelSource;
+import com.iafenvoy.saturn.attachment.AbilityAttachment;
+import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.attachment.WheelLayoutAttachment;
+import com.iafenvoy.saturn.data.ability.Ability;
+import com.iafenvoy.saturn.data.resource.Resource;
+import com.iafenvoy.saturn.network.payload.WheelActionC2SPayload;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import com.iafenvoy.saturn.runtime.Sources;
+import com.iafenvoy.saturn.runtime.resulting.Failure;
+import com.iafenvoy.saturn.runtime.wheel.*;
+import com.iafenvoy.saturn.screen.wheel.WheelConfigurationLayout;
+import com.iafenvoy.saturn.screen.wheel.WheelPage;
 import com.iafenvoy.saturn.util.DefinitionText;
+import com.mojang.serialization.JsonOps;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
-import java.util.List;
-import java.util.Collections;
-import java.util.Optional;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -193,10 +188,13 @@ public final class WheelVerifyProbes {
         ItemStack extensionCarrier = new ItemStack(Items.PAPER);
         Identifier owner = ProbeDefinitions.id("wheel_equipment_hook");
         AbilityHooks.register(owner, new AbilityHooks() {
-            @Override public List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) {
+            @Override
+            public List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) {
                 return entity == player && (stack == handCarrier || stack == headCarrier || stack == extensionCarrier) ? List.of(ability) : List.of();
             }
-            @Override public List<ItemStack> equippedItems(LivingEntity entity) {
+
+            @Override
+            public List<ItemStack> equippedItems(LivingEntity entity) {
                 return entity == player ? List.of(extensionCarrier) : List.of();
             }
         });
@@ -283,7 +281,8 @@ public final class WheelVerifyProbes {
             context.check(name + " visible pool row", layout.bottom() - layout.top() >= WheelConfigurationLayout.CELL);
             context.check(name + " pool separated from slots", layout.bottom() < layout.slotY());
             context.check(name + " slots above done button", layout.slotY(11) + WheelConfigurationLayout.CELL <= size[1] - 34);
-            for (int i = 0; i < 12; i++) context.expect(name + " slot hit " + i, layout.slotAt(layout.x(i) + 1, layout.slotY(i) + 1), i);
+            for (int i = 0; i < 12; i++)
+                context.expect(name + " slot hit " + i, layout.slotAt(layout.x(i) + 1, layout.slotY(i) + 1), i);
             int scroll = layout.maximumScroll(200);
             context.check(name + " long pool scrolls", scroll > 0);
             context.expect(name + " scissor top", layout.optionAt(layout.left() + 1, layout.top() - 1, scroll, 200), -1);
@@ -294,12 +293,34 @@ public final class WheelVerifyProbes {
         }
     }
 
-    private record DispatchKind(Identifier id, Identifier entry, AtomicInteger presses, AtomicInteger directions) implements WheelEntryKind {
-        @Override public Component displayName() { return Component.literal("Dispatch Kind"); }
-        @Override public boolean holdsEntry() { return true; }
-        @Override public boolean exists(RegistryAccess access, Identifier id) { return this.entry.equals(id); }
-        @Override public boolean trigger(ServerPlayer player, WheelSource source, Identifier id) { this.presses.incrementAndGet(); return true; }
-        @Override public boolean directed(ServerPlayer player, WheelSource source, Identifier id, boolean wanted) { this.directions.incrementAndGet(); return true; }
+    private record DispatchKind(Identifier id, Identifier entry, AtomicInteger presses,
+                                AtomicInteger directions) implements WheelEntryKind {
+        @Override
+        public Component displayName() {
+            return Component.literal("Dispatch Kind");
+        }
+
+        @Override
+        public boolean holdsEntry() {
+            return true;
+        }
+
+        @Override
+        public boolean exists(RegistryAccess access, Identifier id) {
+            return this.entry.equals(id);
+        }
+
+        @Override
+        public boolean trigger(ServerPlayer player, WheelSource source, Identifier id) {
+            this.presses.incrementAndGet();
+            return true;
+        }
+
+        @Override
+        public boolean directed(ServerPlayer player, WheelSource source, Identifier id, boolean wanted) {
+            this.directions.incrementAndGet();
+            return true;
+        }
     }
 
     // A page that answers for exactly one entry, so what the shared check does with the page's own answer is what

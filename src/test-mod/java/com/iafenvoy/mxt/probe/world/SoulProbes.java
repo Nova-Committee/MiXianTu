@@ -27,12 +27,7 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Slime;
@@ -250,16 +245,24 @@ public final class SoulProbes {
 
     private static void lifecycle(ProbeContext c) {
         ServerPlayer player = c.player();
-        Consumer<SoulEvent.TransferPre> cancel = event -> { if (event.getEntity() == player) event.setCanceled(true); };
+        Consumer<SoulEvent.TransferPre> cancel = event -> {
+            if (event.getEntity() == player) event.setCanceled(true);
+        };
         NeoForge.EVENT_BUS.addListener(cancel);
         try {
             c.check("cancelled transfer does not activate the source", !SoulService.transfer(player, "cancelled") && !player.getData(MxtAttachments.SOUL).active());
-        } finally { NeoForge.EVENT_BUS.unregister(cancel); }
-        Consumer<EntityJoinLevelEvent> reject = event -> { if (event.getEntity() instanceof SoulEntity) event.setCanceled(true); };
+        } finally {
+            NeoForge.EVENT_BUS.unregister(cancel);
+        }
+        Consumer<EntityJoinLevelEvent> reject = event -> {
+            if (event.getEntity() instanceof SoulEntity) event.setCanceled(true);
+        };
         NeoForge.EVENT_BUS.addListener(reject);
         try {
             c.check("spawn failure does not activate the source", !SoulService.transfer(player, "rejected") && !player.getData(MxtAttachments.SOUL).active());
-        } finally { NeoForge.EVENT_BUS.unregister(reject); }
+        } finally {
+            NeoForge.EVENT_BUS.unregister(reject);
+        }
         AtomicInteger nested = new AtomicInteger();
         Consumer<SoulEvent.TransferPre> reenter = event -> {
             if (event.getEntity() == player) {
@@ -277,8 +280,11 @@ public final class SoulProbes {
             c.expect("duplicate leaves the original manifestation", manifestation(c, player), soul);
             Consumer<SoulEvent.ReclaimPre> keep = event -> event.setCanceled(true);
             NeoForge.EVENT_BUS.addListener(keep);
-            try { c.check("cancelled reclaim keeps the soul", !SoulService.reclaim(player) && !soul.isRemoved()); }
-            finally { NeoForge.EVENT_BUS.unregister(keep); }
+            try {
+                c.check("cancelled reclaim keeps the soul", !SoulService.reclaim(player) && !soul.isRemoved());
+            } finally {
+                NeoForge.EVENT_BUS.unregister(keep);
+            }
             c.check("reclaim removes the soul", SoulService.reclaim(player) && soul.isRemoved());
             c.check("reclaim clears the source and is idempotent", !player.getData(MxtAttachments.SOUL).active() && !SoulService.reclaim(player));
             SoulAttachment attachment = player.getData(MxtAttachments.SOUL);
@@ -307,7 +313,9 @@ public final class SoulProbes {
             c.check("command and service share state", soul.isRemoved() && !c.player().getData(MxtAttachments.SOUL).active());
         } catch (Exception failure) {
             throw new IllegalStateException(failure);
-        } finally { SoulService.reclaim(c.player()); }
+        } finally {
+            SoulService.reclaim(c.player());
+        }
         c.note("commands: permission/default target/create/reclaim OK");
     }
 

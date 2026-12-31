@@ -23,8 +23,8 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -100,7 +100,9 @@ public final class PonderSceneVerifyProbes {
         }
         RuntimeException marker = new IllegalStateException("probe");
         try {
-            PonderPickingCompatibility.withGuiCoordinates(scene, () -> { throw marker; });
+            PonderPickingCompatibility.withGuiCoordinates(scene, () -> {
+                throw marker;
+            });
             leg(context, "picking failure propagates", false);
         } catch (RuntimeException failure) {
             leg(context, "picking failure propagates", failure == marker);

@@ -2,10 +2,10 @@ package com.iafenvoy.mxt.probe.verify;
 
 import com.iafenvoy.mxt.attachment.CultivationAttachment;
 import com.iafenvoy.mxt.attachment.FlightAttachment;
-import com.iafenvoy.mxt.registry.MxtServerKeys;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.registry.MxtAttachments;
+import com.iafenvoy.mxt.registry.MxtServerKeys;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.network.payload.KeybindChangeC2SPayload;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;

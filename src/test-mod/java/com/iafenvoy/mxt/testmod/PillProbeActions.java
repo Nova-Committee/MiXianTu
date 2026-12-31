@@ -1,9 +1,9 @@
 package com.iafenvoy.mxt.testmod;
-import com.iafenvoy.saturn.registry.SaturnRegistries;
 
+import com.iafenvoy.mxt.runtime.item.ItemBindingService;
 import com.iafenvoy.saturn.data.action.EntityAction;
 import com.iafenvoy.saturn.data.context.action.EntityActionContext;
-import com.iafenvoy.mxt.runtime.item.ItemBindingService;
+import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;

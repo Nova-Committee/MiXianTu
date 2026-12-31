@@ -1,7 +1,5 @@
 package com.iafenvoy.mxt.probe.world;
 
-import com.iafenvoy.saturn.runtime.resulting.Result;
-
 import com.iafenvoy.mxt.data.condition.builtin.entity.InSecretRealmEntityCondition;
 import com.iafenvoy.mxt.data.condition.builtin.entity.InSecretRealmEntityCondition.Role;
 import com.iafenvoy.mxt.data.secretrealm.SecretRealm;
@@ -16,6 +14,7 @@ import com.iafenvoy.mxt.runtime.world.SecretRealmRecord;
 import com.iafenvoy.mxt.runtime.world.SecretRealmRegistry;
 import com.iafenvoy.mxt.runtime.world.SecretRealmService;
 import com.iafenvoy.mxt.runtime.world.SecretRealmStructurePlacer;
+import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.core.BlockPos;

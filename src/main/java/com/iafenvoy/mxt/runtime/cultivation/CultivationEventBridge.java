@@ -73,6 +73,23 @@ public final class CultivationEventBridge {
     }
 
     private static void tick(ServerLevel level, LivingEntity entity) {
+        if (!(entity instanceof ServerPlayer player)) {
+            tickMethod(level, entity);
+            return;
+        }
+        if (!player.getExistingData(MxtAttachments.CULTIVATION).map(CultivationAttachment::cultivating).orElse(false))
+            return;
+        if (OfflineCultivationService.deferredSession(level.getServer(), player.getUUID()).isPresent()) return;
+        CultivationLedger ledger = CultivationLedger.get(level.getServer());
+        if (!ledger.busy.add(player.getUUID())) return;
+        try {
+            tickMethod(level, entity);
+        } finally {
+            ledger.busy.remove(player.getUUID());
+        }
+    }
+
+    private static void tickMethod(ServerLevel level, LivingEntity entity) {
         try (ProfilerScope _ = ServerProfiling.scope(MxtProfilerSources.CULTIVATION)) {
             CultivationAttachment spirit = entity.getExistingData(MxtAttachments.CULTIVATION).orElse(null);
             if (spirit == null || !spirit.cultivating()) return;
@@ -88,6 +105,7 @@ public final class CultivationEventBridge {
             Result<CultivationMethodService.CultivationStep> result = CultivationMethodService.tick(entity, spirit, entity.getData(SaturnAttachments.RESOURCE_HOLDER), aura, action, definition,
                     entity.level().getGameTime(), context, () -> mayContinue);
             if (entity instanceof ServerPlayer player) {
+                CultivationLedger.get(level.getServer()).normal(player.getUUID(), level.getGameTime());
                 if (result instanceof Result.SuccessResult<CultivationMethodService.CultivationStep>) {
                     LAST_FAILURES.remove(player.getUUID());
                 } else {

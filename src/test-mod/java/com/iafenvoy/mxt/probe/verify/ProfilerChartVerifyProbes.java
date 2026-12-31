@@ -2,8 +2,8 @@ package com.iafenvoy.mxt.probe.verify;
 
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
-import com.iafenvoy.mxt.screen.profiling.ProfilerChart;
 import com.iafenvoy.mxt.screen.aui.AuiStyles;
+import com.iafenvoy.mxt.screen.profiling.ProfilerChart;
 import com.iafenvoy.saturn.profiling.Profiler;
 import com.iafenvoy.saturn.profiling.ProfilerSource;
 import com.iafenvoy.saturn.profiling.ProfilerWindowSnapshot;
@@ -16,11 +16,8 @@ import it.unimi.dsi.fastutil.longs.LongList;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
+import java.util.*;
 import java.util.List;
-import java.util.Objects;
 
 public final class ProfilerChartVerifyProbes {
     private ProfilerChartVerifyProbes() {

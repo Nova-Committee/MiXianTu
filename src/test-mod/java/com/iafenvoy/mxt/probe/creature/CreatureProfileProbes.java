@@ -1,8 +1,8 @@
 package com.iafenvoy.mxt.probe.creature;
 
 import com.iafenvoy.mxt.attachment.CreatureSpiritAttachment;
-import com.iafenvoy.mxt.data.creature.CreatureProfile;
 import com.iafenvoy.mxt.data.condition.builtin.entity.CreatureProfileEntityCondition;
+import com.iafenvoy.mxt.data.creature.CreatureProfile;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.registry.MxtAttachments;
@@ -20,8 +20,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;

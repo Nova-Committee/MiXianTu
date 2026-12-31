@@ -1,11 +1,9 @@
 package com.iafenvoy.mxt.probe.verify;
 
-import com.iafenvoy.saturn.compat.jade.EntityResourceBarComponentProvider;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.pig.Pig;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
+import com.iafenvoy.saturn.compat.jade.EntityResourceBarComponentProvider;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
@@ -18,6 +16,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.phys.EntityHitResult;
 import snownee.jade.JadeClient;
 import snownee.jade.api.EntityAccessor;
@@ -34,7 +34,8 @@ import java.util.List;
 import java.util.concurrent.Future;
 
 public final class JadeResourceBarProbes {
-    private JadeResourceBarProbes() {}
+    private JadeResourceBarProbes() {
+    }
 
     public static List<Probe> probes() {
         return List.of(Probe.of("verify/jade/entity_resource_bars", JadeResourceBarProbes::tooltip));
@@ -108,5 +109,6 @@ public final class JadeResourceBarProbes {
         context.note(name + ": " + (successful ? "OK" : "MISMATCH"));
     }
 
-    private record Checks(boolean empty, boolean grouped, boolean suppressed, boolean fallback) {}
+    private record Checks(boolean empty, boolean grouped, boolean suppressed, boolean fallback) {
+    }
 }

@@ -2,8 +2,6 @@ package com.iafenvoy.mxt.probe.verify;
 
 import com.iafenvoy.mxt.compat.jade.CultivatorComponentProvider;
 import com.iafenvoy.mxt.compat.jade.CultivatorDataProvider;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.pig.Pig;
 import com.iafenvoy.mxt.probe.Probe;
 import com.iafenvoy.mxt.probe.ProbeContext;
 import com.iafenvoy.mxt.registry.MxtAttachments;
@@ -12,6 +10,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.phys.EntityHitResult;
 import snownee.jade.api.EntityAccessor;
 import snownee.jade.api.ITooltip;
@@ -25,7 +25,8 @@ import java.util.List;
 import java.util.concurrent.Future;
 
 public final class JadeCultivatorProbes {
-    private JadeCultivatorProbes() {}
+    private JadeCultivatorProbes() {
+    }
 
     public static List<Probe> probes() {
         return List.of(Probe.of("verify/jade/cultivator_info", JadeCultivatorProbes::tooltip));

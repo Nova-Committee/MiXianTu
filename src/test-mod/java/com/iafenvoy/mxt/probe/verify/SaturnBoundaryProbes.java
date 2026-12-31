@@ -16,8 +16,8 @@ import com.iafenvoy.saturn.attachment.AbilityAttachment;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.action.NoOpAction;
 import com.iafenvoy.saturn.data.condition.AlwaysCondition;
-import com.iafenvoy.saturn.data.storage.runtime.IdleCountdown;
 import com.iafenvoy.saturn.data.storage.DataStorage;
+import com.iafenvoy.saturn.data.storage.runtime.IdleCountdown;
 import com.iafenvoy.saturn.data.timeline.TimelineContext;
 import com.iafenvoy.saturn.data.timeline.TimelineJump;
 import com.iafenvoy.saturn.data.timeline.TimelineState;
@@ -116,17 +116,25 @@ public final class SaturnBoundaryProbes {
         try {
             AbilityHooks.register(first, new AbilityHooks() {
                 @Override
-                public List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) { return List.of(ability); }
+                public List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) {
+                    return List.of(ability);
+                }
 
                 @Override
-                public List<ItemStack> equippedItems(LivingEntity entity) { return List.of(shared, separate); }
+                public List<ItemStack> equippedItems(LivingEntity entity) {
+                    return List.of(shared, separate);
+                }
             });
             AbilityHooks.register(second, new AbilityHooks() {
                 @Override
-                public List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) { return List.of(ability); }
+                public List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) {
+                    return List.of(ability);
+                }
 
                 @Override
-                public List<ItemStack> equippedItems(LivingEntity entity) { return List.of(shared); }
+                public List<ItemStack> equippedItems(LivingEntity entity) {
+                    return List.of(shared);
+                }
             });
             leg(context, "ability union", AbilityHooks.get().itemAbilities(context.player(), shared).stream().filter(ability::equals).count() == 1);
             List<ItemStack> equipment = AbilityHooks.get().equippedItems(context.player());

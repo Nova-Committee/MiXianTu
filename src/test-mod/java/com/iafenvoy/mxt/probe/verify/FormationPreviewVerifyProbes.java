@@ -17,18 +17,18 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.Collections;
 import java.util.List;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.Objects;
 import java.util.stream.IntStream;
 
@@ -72,7 +72,7 @@ public final class FormationPreviewVerifyProbes {
                 && world.getBounds().minX() == -1 && world.getBounds().maxX() == 3
                 && world.getBounds().minZ() == -1 && world.getBounds().maxZ() == 3
                 && preview.blocks().stream().allMatch(block -> block.offset().getX() >= 0 && block.offset().getX() <= 2
-                        && block.offset().getZ() >= 0 && block.offset().getZ() <= 2));
+                && block.offset().getZ() >= 0 && block.offset().getZ() <= 2));
         leg(context, "floor alternates snow and white concrete", IntStream.range(-1, 4).allMatch(x ->
                 IntStream.range(-1, 4).allMatch(z -> world.getBlockState(new BlockPos(x, 0, z))
                         .is((x + z) % 2 == 0 ? Blocks.SNOW_BLOCK : Blocks.WHITE_CONCRETE))));
